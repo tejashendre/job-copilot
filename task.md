@@ -15,7 +15,10 @@ Choose model and effort BEFORE the first message; switching inside a session re-
 Parallel waves (independent slices can run at the same time, one cloud session each):
 - Wave A, now: 1.2, 1.3, 1.6, 1.7
 - Wave B, after A is merged: 1.4, 1.5, 1.8
-- Wave C: 1.9
+- Wave C: 1.9, 1.10
+
+- [ ] **1.10 Pipeline integration** (S; ARCH 3)
+  Wire the merged pieces into one `jobcopilot collect` run: feeds (1.6) as boards with `expire_feed_jobs`, `refetch_description` for SmartRecruiters jobs (1.7), `enrich_job` and `repost_counts` on every live job, one registry I/O module (merge `runner.load_companies/save_companies` with `registry/store.py` from 1.3). Done when: one local run prints counts per stage and the tests cover the wiring.
 
 - [x] **1.1 ATS adapters** (S; ARCH 4, 12)
   Build `jobcopilot/collect/ats/` with one function per ATS: `fetch(board) -> list[Job]`, raising `BoardError` on failure (never returning [] for a failed fetch).
@@ -23,7 +26,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
   Save one small real response per ATS in `tests/fixtures/ats/` (trim to 2 jobs). HTML to plain text, trimmed to `DESCRIPTION_LIMIT`. Map location to ISO country where clear, else "".
   Done when: offline tests pass for all 8; a `live` test fetches one known board per ATS. (2026-10-12)
 
-- [ ] **1.2 Collector runner and freshness** (O; ARCH 3, 4)
+- [x] **1.2 Collector runner and freshness** (O; ARCH 3, 4)
   `jobcopilot/collect/runner.py`: read `data/companies.csv`, fetch tier-1 boards every run and a rotating seventh of tier-2, concurrency with per-host limits, retry with backoff, circuit breaker per ATS host.
   Merge with the previous `data/jobs_live.jsonl`: keep `first_seen`, update `last_seen`; a job absent from a **successful** fetch is dropped (closed count recorded); a failed board keeps its jobs. Write `data/jobs_live.jsonl` sorted by id, and `data/run_health.json` (`RunHealth`). Update company stats and tiers.
   Set `Job.company` from the registry's `Company.name` (Lever and Ashby return no company name).
@@ -41,10 +44,10 @@ Parallel waves (independent slices can run at the same time, one cloud session e
   Load the UK register of licensed sponsors (GOV.UK CSV) and the Dutch IND public register; fuzzy-match to registry names; set `sponsor_uk` / `sponsor_nl`; unmatched sponsor names become discovery candidates (resolve to ATS, verify, add with `found_via=uk_register|nl_register`).
   Done when: match counts logged; a test covers the name matcher.
 
-- [ ] **1.6 Keyless feeds** (S; ARCH 4)
+- [x] **1.6 Keyless feeds** (S; ARCH 4)
   `jobcopilot/collect/feeds/`: Sweden JobTech, Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK as `ats="feed"`. Respect each feed's rate and attribution rules (keep source URL). 7-day expiry from `preferences.yaml`. Fixtures + offline tests.
 
-- [ ] **1.7 Enrichment** (S; ARCH 6 S0 inputs)
+- [x] **1.7 Enrichment** (S; ARCH 6 S0 inputs)
   `jobcopilot/enrich/`: language of the posting (`langdetect`), seniority from title, location to ISO country beyond the adapters' country-name map (city-only locations such as "Paris" or "Dublin", native names such as "Deutschland", and the European codes the map lacks: AL, AD, BA, LI, MC, MD, ME, MK, RS, SM, UA, XK), salary parse and normalise to EUR/year (monthly vs annual), refetch descriptions where the list endpoint has none (SmartRecruiters), `years_asked`, `languages_required` with level, repost detection, ESCO skill mapping (download the ESCO CSV once into `tests/fixtures` or a cache dir, match skill labels in English; pin the ESCO version). Pure functions, table-driven tests including French, German and Spanish postings.
 
 - [ ] **1.8 Visa engine layers 1-3** (O; ARCH 5)

@@ -16,6 +16,8 @@ The SessionStart hook runs `scripts/install_pkgs.sh` (editable install with dev 
 fails anyway, run `python3 -m pip install -e ".[dev]"` from the repo root, then continue.
 Always run tests as `python3 -m pytest -q`: the bare `pytest` on PATH is a separate tool install
 without this package.
+`langdetect` may fail to build against the system setuptools; if so, install it inside a venv
+(`python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"`) and run tests there.
 Workable (apply.workable.com) blocks cloud IPs with HTTP 429; its live test runs on Tejas's machine.
 
 ## Slice protocol
