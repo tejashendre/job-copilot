@@ -1,0 +1,248 @@
+"""M2 collector runner: read the registry, fetch boards, merge with yesterday's jobs, write data/.
+
+Freshness rule (ARCHITECTURE section 4): absent = gone only after a SUCCESSFUL fetch. A board
+that fails, is skipped by the circuit breaker, or is not in this run's rotation keeps its jobs.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import os
+import threading
+import time
+import zlib
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field, fields
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+
+from jobcopilot.collect import ats as ats_adapters
+from jobcopilot.collect.common import TIMEOUT, BoardError
+from jobcopilot.models import Company, Job, RunHealth
+
+# Engineering defaults for politeness and resilience. They are not measured facts; tune here.
+MAX_WORKERS = 8
+PER_HOST = 2            # concurrent requests per ATS host
+RETRIES = 2             # extra attempts after a transient failure (network, 429, 5xx)
+BACKOFF_SECONDS = 2.0   # wait before retry n is BACKOFF_SECONDS * 2 ** (n - 1)
+BREAKER_THRESHOLD = 5   # transient failures on one ATS host before its remaining boards are skipped
+ROTATION_DAYS = 7       # tier-2 boards are read once per this many days
+
+FetchFn = Callable[[str, str, httpx.Client | None], list[Job]]
+
+
+def _now_iso(now: datetime) -> str:
+    return now.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+
+
+# ---------------------------------------------------------------- files
+
+_COMPANY_FIELDS = [f.name for f in fields(Company)]
+
+
+def load_companies(path: Path) -> list[Company]:
+    out = []
+    with open(path, encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            kw = {}
+            for f in fields(Company):
+                if f.name not in row or row[f.name] is None:
+                    continue
+                raw = row[f.name].strip()
+                if f.type in ("int", int):
+                    kw[f.name] = int(raw) if raw else f.default
+                elif f.type in ("bool", bool):
+                    kw[f.name] = raw.lower() in ("true", "1", "yes")
+                else:
+                    kw[f.name] = raw
+            out.append(Company(**kw))
+    return out
+
+
+def save_companies(path: Path, companies: list[Company]) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=_COMPANY_FIELDS)
+        w.writeheader()
+        for c in sorted(companies, key=lambda c: c.slug):
+            w.writerow({k: getattr(c, k) for k in _COMPANY_FIELDS})
+    os.replace(tmp, path)
+
+
+def load_jobs(path: Path) -> list[Job]:
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as fh:
+        return [Job.from_dict(json.loads(line)) for line in fh if line.strip()]
+
+
+def save_jobs(path: Path, jobs: list[Job]) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        for j in sorted(jobs, key=lambda j: j.id):
+            fh.write(json.dumps(j.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+
+
+def save_health(path: Path, health: RunHealth) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(asdict(health), fh, ensure_ascii=False, indent=1, sort_keys=True)
+        fh.write("\n")
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- selection
+
+def in_rotation(company: Company, now: datetime) -> bool:
+    """Tier 1 every run; tier 2 on one day in ROTATION_DAYS, fixed per slug (crc32 is stable across runs)."""
+    if company.tier <= 1:
+        return True
+    return zlib.crc32(company.slug.encode("utf-8")) % ROTATION_DAYS == now.date().toordinal() % ROTATION_DAYS
+
+
+# ---------------------------------------------------------------- fetching
+
+@dataclass
+class _Breaker:
+    threshold: int
+    failures: dict[str, int] = field(default_factory=dict)
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def is_open(self, host: str) -> bool:
+        with self.lock:
+            return self.failures.get(host, 0) >= self.threshold
+
+    def record(self, host: str, transient_failure: bool) -> None:
+        with self.lock:
+            if transient_failure:
+                self.failures[host] = self.failures.get(host, 0) + 1
+            else:
+                self.failures[host] = 0
+
+
+@dataclass
+class BoardResult:
+    company: Company
+    jobs: list[Job] | None = None   # None = not read successfully; never confuse with []
+    error: str = ""
+
+
+def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, breaker: _Breaker,
+                host_limits: dict[str, threading.Semaphore], sleep: Callable[[float], None]) -> BoardResult:
+    host = company.ats
+    for attempt in range(RETRIES + 1):
+        if breaker.is_open(host):
+            return BoardResult(company, error=f"circuit open for {host}")
+        try:
+            with host_limits[host]:
+                jobs = fetch(company.ats, company.board, client)
+        except BoardError as exc:
+            breaker.record(host, exc.retryable)
+            if exc.retryable and attempt < RETRIES:
+                sleep(BACKOFF_SECONDS * 2 ** attempt)
+                continue
+            return BoardResult(company, error=str(exc))
+        except Exception as exc:  # an adapter bug must fail one board, not the run
+            return BoardResult(company, error=f"unexpected {type(exc).__name__}: {exc}")
+        breaker.record(host, False)
+        return BoardResult(company, jobs=jobs)
+    raise AssertionError("unreachable")
+
+
+def _default_fetch(ats: str, board: str, client: httpx.Client | None) -> list[Job]:
+    return ats_adapters.fetch(ats, board, client=client)
+
+
+# ---------------------------------------------------------------- run
+
+def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = None,
+        sleep: Callable[[float], None] = time.sleep, demote_after_days: int | None = None) -> RunHealth:
+    now = now or datetime.now(timezone.utc)
+    stamp = _now_iso(now)
+    fetch = fetch or _default_fetch
+    if demote_after_days is None:
+        from jobcopilot import config
+        demote_after_days = int(config.preferences()["freshness"]["board_demote_after_days"])
+
+    companies = load_companies(data_dir / "companies.csv")
+    previous = load_jobs(data_dir / "jobs_live.jsonl")
+    health = RunHealth(run_id=now.strftime("%Y%m%dT%H%M%SZ"), started=stamp)
+
+    due = [c for c in companies if c.ats in ats_adapters.ADAPTERS and in_rotation(c, now)]
+    breaker = _Breaker(BREAKER_THRESHOLD)
+    host_limits = {a: threading.Semaphore(PER_HOST) for a in ats_adapters.ADAPTERS}
+
+    with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+            results = list(pool.map(lambda c: fetch_board(c, fetch, client, breaker, host_limits, sleep), due))
+
+    ok_boards: dict[tuple[str, str], BoardResult] = {}
+    for r in results:
+        c = r.company
+        stats = health.per_ats.setdefault(c.ats, {"ok": 0, "failed": 0, "jobs": 0})
+        if r.jobs is None:
+            c.consecutive_failures += 1
+            stats["failed"] += 1
+            health.boards_failed.append(f"{c.slug}: {r.error}")
+            continue
+        ok_boards[(c.ats, c.board.lower())] = r
+        stats["ok"] += 1
+        stats["jobs"] += len(r.jobs)
+        health.boards_ok += 1
+        _update_company(c, r.jobs, now, demote_after_days)
+
+    merged, closed = merge(previous, ok_boards, stamp)
+    health.jobs_seen = sum(len(r.jobs) for r in ok_boards.values())
+    health.jobs_live = len(merged)
+    health.jobs_closed = closed
+    health.boards_failed.sort()
+    health.finished = _now_iso(datetime.now(timezone.utc))
+
+    save_jobs(data_dir / "jobs_live.jsonl", merged)
+    save_companies(data_dir / "companies.csv", companies)
+    save_health(data_dir / "run_health.json", health)
+    return health
+
+
+def merge(previous: list[Job], ok_boards: dict[tuple[str, str], BoardResult], stamp: str) -> tuple[list[Job], int]:
+    """Jobs of successfully read boards are replaced by the fresh fetch; all other jobs are kept."""
+    prev_by_id = {j.id: j for j in previous}
+    out: dict[str, Job] = {}
+    for j in previous:
+        if (j.ats, j.board.lower()) not in ok_boards:
+            out[j.id] = j
+    fresh_ids: set[str] = set()
+    for r in ok_boards.values():
+        for j in r.jobs:
+            old = prev_by_id.get(j.id)
+            j.first_seen = (old.first_seen if old and old.first_seen else stamp)
+            j.last_seen = stamp
+            j.company = r.company.name or j.company
+            out[j.id] = j
+            fresh_ids.add(j.id)
+    closed = sum(1 for j in previous if (j.ats, j.board.lower()) in ok_boards and j.id not in fresh_ids)
+    return list(out.values()), closed
+
+
+def _update_company(c: Company, jobs: list[Job], now: datetime, demote_after_days: int) -> None:
+    passes = sum(1 for j in jobs if j.s0_pass)
+    if passes:
+        c.days_without_pass = 0
+    elif c.last_ok:
+        # Calendar days, so two runs a day add 1 per day, not 0 (12 hours floors to 0 days).
+        elapsed = (now.astimezone(timezone.utc).date() - datetime.fromisoformat(c.last_ok).date()).days
+        c.days_without_pass += max(0, elapsed)
+    c.last_ok = _now_iso(now)
+    c.last_job_count = len(jobs)
+    c.last_pass_count = passes
+    c.consecutive_failures = 0
+    # Tiers move with results (ARCHITECTURE section 4).
+    if passes and c.tier > 1:
+        c.tier = 1
+    elif c.tier <= 1 and c.days_without_pass >= demote_after_days:
+        c.tier = 2
