@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from concurrent.futures import ThreadPoolExecutor
+import logging
+from concurrent.futures import ThreadPoolExecutor, TimeoutError, as_completed
 from urllib.parse import urlparse
 
 import httpx
@@ -14,6 +15,7 @@ from jobcopilot.models import Company
 from jobcopilot.registry.verify import board_job_count
 
 YC_URL = "https://yc-oss.github.io/api/companies/all.json"
+log = logging.getLogger("jobcopilot.registry")
 WORKERS = 24
 
 
@@ -61,15 +63,31 @@ def resolve(entry: dict, client: httpx.Client) -> Company | None:
     return None
 
 
-def discover(entries: list[dict], client: httpx.Client, known: set[str], limit: int | None = None) -> list[Company]:
-    """Hiring, active YC companies whose slug is not already in the registry."""
+BATCH = 100
+BATCH_DEADLINE = 300  # seconds: a stalled connection must not block the whole run
+
+
+def discover(entries: list[dict], client: httpx.Client, known: set[str], limit: int | None = None,
+             on_batch=None) -> list[Company]:
+    """Hiring, active YC companies whose slug is not already in the registry. `on_batch(found_so_far)`
+    is called after every batch so a long run can save progress; a batch that stalls past the deadline
+    is abandoned (its companies are simply not added)."""
     todo = [e for e in entries if e.get("isHiring") and e.get("status") == "Active" and e.get("website")]
     if limit:
         todo = todo[:limit]
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        found = [c for c in pool.map(lambda e: resolve(e, client), todo) if c]
     unique: dict[str, Company] = {}
-    for c in found:
-        if c.slug not in known:
-            unique.setdefault(c.slug, c)
+    for i in range(0, len(todo), BATCH):
+        pool = ThreadPoolExecutor(max_workers=WORKERS)
+        futures = [pool.submit(resolve, e, client) for e in todo[i:i + BATCH]]
+        try:
+            for fut in as_completed(futures, timeout=BATCH_DEADLINE):
+                c = fut.result()
+                if c and c.slug not in known:
+                    unique.setdefault(c.slug, c)
+        except TimeoutError:
+            log.warning("yc batch %d stalled past %ds: abandoned", i // BATCH, BATCH_DEADLINE)
+        pool.shutdown(wait=False, cancel_futures=True)
+        log.info("yc: %d/%d probed, %d boards found", min(i + BATCH, len(todo)), len(todo), len(unique))
+        if on_batch:
+            on_batch(list(unique.values()))
     return list(unique.values())

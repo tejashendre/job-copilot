@@ -54,7 +54,11 @@ def build(path: Path = COMPANIES_PATH, *, use_yc: bool = True, yc_limit: int | N
         if use_yc:
             entries = yc_mod.fetch_yc(client)
             log.info("yc-oss: %d companies listed", len(entries))
-            merged = merge(merged, yc_mod.discover(entries, client, {c.slug for c in merged}, yc_limit))
+            base = merged
+            known = {c.slug for c in base}
+            merged = merge(base, yc_mod.discover(
+                entries, client, known, yc_limit,
+                on_batch=lambda found: write_companies(path, merge(base, found))))
     write_companies(path, merged)
     report = format_counts(merged)
     log.info("\n%s", report)
