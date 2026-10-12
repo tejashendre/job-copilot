@@ -2,7 +2,8 @@
 
 Design: `ARCHITECTURE.md`. Rules for sessions: `CLAUDE.md`. Runbook for Tejas: `docs/CLOUD_RUNBOOK.md`.
 One slice per session. Tick it, log it in `AUDIT_LOG.md`, open a PR, stop.
-"Model": S = Sonnet is enough, O = needs Opus-level reasoning.
+"Model": S = Sonnet 5.5, Medium effort. O = Opus 5.5, High effort. Never Extra/Max unless a slice failed twice.
+Choose model and effort BEFORE the first message; switching inside a session re-reads everything and costs more.
 
 ## Done
 - [x] 0.0 Research, design, V3 removal (tag `v3-final`), clean tree (2026-10-12)
