@@ -19,7 +19,7 @@ CASES = {
     "greenhouse": ("stripe", "greenhouse_stripe.json", r"https://boards-api\.greenhouse\.io/v1/boards/stripe/jobs.*"),
     "lever": ("spotify", "lever_spotify.json", r"https://api\.lever\.co/v0/postings/spotify.*"),
     "ashby": ("ramp", "ashby_ramp.json", r"https://api\.ashbyhq\.com/posting-api/job-board/ramp.*"),
-    "workable": ("example", "workable_example.json", r"https://apply\.workable\.com/api/v1/widget/accounts/example.*"),
+    "workable": ("blueground", "workable_blueground.json", r"https://apply\.workable\.com/api/v1/widget/accounts/blueground.*"),
     "smartrecruiters": ("ubisoft2", "smartrecruiters_ubisoft2.json", r"https://api\.smartrecruiters\.com/v1/companies/ubisoft2/postings.*"),
     "recruitee": ("bunq", "recruitee_bunq.json", r"https://bunq\.recruitee\.com/api/offers/.*"),
     "personio": ("personio-gmbh", "personio_personio-gmbh.xml", r"https://personio-gmbh\.jobs\.personio\.de/xml.*"),
@@ -67,7 +67,7 @@ def test_country_and_remote_mapping():
     tt = _load("teamtailor")[0]
     assert tt.remote == "hybrid" and tt.country == ""  # two countries: not clear
     wk = _load("workable")
-    assert wk[0].country == "IE" and wk[1].country == "" and wk[1].remote == "remote"
+    assert wk[0].country == "GR" and wk[1].country == "AT" and wk[0].company == "Blueground"
 
 
 def _load(ats):
@@ -159,7 +159,7 @@ def test_helpers():
 
 
 # Live tests: run by hand with `pytest -m live`. Never in CI.
-LIVE = {"greenhouse": "stripe", "lever": "spotify", "ashby": "ramp", "workable": "workable",
+LIVE = {"greenhouse": "stripe", "lever": "spotify", "ashby": "ramp", "workable": "blueground",
         "smartrecruiters": "ubisoft2", "recruitee": "bunq", "personio": "personio-gmbh", "teamtailor": "tibber"}
 
 
