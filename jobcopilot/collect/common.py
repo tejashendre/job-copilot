@@ -17,7 +17,14 @@ TIMEOUT = 20.0
 
 
 class BoardError(Exception):
-    """A board could not be read. Callers must not treat this as 'no jobs'."""
+    """A board could not be read. Callers must not treat this as 'no jobs'.
+
+    `retryable` marks transient failures (network errors, HTTP 429 and 5xx) that a retry may fix.
+    """
+
+    def __init__(self, message: str, *, retryable: bool = False) -> None:
+        super().__init__(message)
+        self.retryable = retryable
 
 
 def http_get(url: str, *, client: httpx.Client | None = None, params: dict | None = None) -> httpx.Response:
@@ -26,12 +33,13 @@ def http_get(url: str, *, client: httpx.Client | None = None, params: dict | Non
     try:
         resp = client.get(url, params=params, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     except httpx.HTTPError as exc:
-        raise BoardError(f"request failed: {type(exc).__name__}: {exc}") from exc
+        raise BoardError(f"request failed: {type(exc).__name__}: {exc}", retryable=True) from exc
     finally:
         if own:
             client.close()
     if resp.status_code != 200:
-        raise BoardError(f"HTTP {resp.status_code} from {url}")
+        raise BoardError(f"HTTP {resp.status_code} from {url}",
+                         retryable=resp.status_code == 429 or resp.status_code >= 500)
     return resp
 
 
