@@ -29,3 +29,8 @@
 - Built: jobcopilot/models.py (Company, Job, Event, RunHealth contracts), config.py, cli check-config, config/ (preferences, visa_rules seeded from Career OS with verify status, capability_profile starter, eval_labels), pyproject, CI, CLAUDE.md, docs/CLOUD_RUNBOOK.md, task.md slices 1.1-6.1.
 - Evidence: check-config "48 priority markets, 5 visa rules"; 5/5 contract tests pass (run directly; pytest not installed locally). Found and fixed two YAML boolean bugs: key `off` and Norway `NO` both parsed as False.
 - Next: Tejas pushes the clean orphan branch to a private repo (runbook A), then cloud slice 1.1.
+
+## 2026-10-12 - Repo published (runbook A1)
+- Created private repo tejashendre/job-copilot; pushed main only (1 root commit, 0 tags). V3 history stays local on master and tag v3-final.
+- Evidence: GitHub Actions run 38266325623 "tests" succeeded on main in 14s.
+- Next: Tejas starts cloud session for slice 1.1 (Sonnet).

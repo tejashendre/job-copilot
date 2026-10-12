@@ -7,6 +7,7 @@ One slice per session. Tick it, log it in `AUDIT_LOG.md`, open a PR, stop.
 ## Done
 - [x] 0.0 Research, design, V3 removal (tag `v3-final`), clean tree (2026-10-12)
 - [x] 0.1 Scaffold: contracts (`jobcopilot/models.py`), config loader, `config/` files, CLI `check-config`, contract tests, CI, CLAUDE.md, runbook (2026-10-12)
+- [x] 0.2 Private repo tejashendre/job-copilot created, main pushed, CI green (2026-10-12)
 
 ## Phase 1 - Feed (no keys needed)
 
