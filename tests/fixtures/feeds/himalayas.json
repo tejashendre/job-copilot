@@ -1,0 +1,102 @@
+{
+ "comments": "21/08/2026: Cursor pagination is now available and is the preferred way to page through the feed. Pass the nextCursor value from each response back as ?cursor=. It is faster than offset and will never return the same job twice. The offset parameter is deprecated and will be removed in a future release. 13/03/2026: The API has been updated to include the companySlug field in the response.",
+ "updatedAt": 1791817485,
+ "offset": 0,
+ "limit": 2,
+ "totalCount": 125715,
+ "nextCursor": "MjAyNi0xMC0xMlQxNTowNDowMy45ODA2MTBafDIzOTQ5NzE",
+ "jobs": [
+  {
+   "title": "Research Analyst (Healthcare Finance Sales)",
+   "excerpt": "About Sellers DorseySellers Dorsey is a healthcare impact strategy firm focused on improving care access, quality, and outcomes for our nation’s most vulnerable populations.",
+   "companyName": "Sellers Dorsey",
+   "companySlug": "sellers-dorsey",
+   "companyLogo": "https://cdn-images.himalayas.app/4zx1x6cy38nkur8dpbntu949fjev",
+   "employmentType": "Full Time",
+   "minSalary": 65400,
+   "maxSalary": 90000,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Mid-level"
+   ],
+   "currency": "USD",
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Research-Analyst",
+    "Healthcare-Finance-Analyst",
+    "Medicaid-Analyst",
+    "Sales-Operations-Analyst",
+    "Healthcare-Policy-Analyst",
+    "Healthcare-Research-Analyst",
+    "Financial-Research-Analyst",
+    "Finance"
+   ],
+   "parentCategories": [
+    "Marketing",
+    "Sales",
+    "Finance"
+   ],
+   "description": "<h3>About <a href=\"https://himalayas.app/companies/sellers-dorsey\">Sellers Dorsey</a>\n</h3><p><a href=\"https://himalayas.app/companies/sellers-dorsey\">Sellers Dorsey</a> is a healthcare impact strategy firm focused on improving care access, quality, and outcomes for our nation’s most vulnerable populations. We work with providers, managed care organizations, state entities, and others, to design, implement, fund, and optimize sustainable programs that deliver maximum impact to underserved communities. Built on decades of experience in Medicaid, our team includes former state Medicaid directors, healthcare policy experts, health plan execs, and hospital leaders who know how to navigate the complexities of the system and find creative, impactful solutions that drive the greatest impact for the individuals and communities that need it most.</p><h3>About the Role</h3><p><a href=\"https://himalayas.app/companies/sellers-dorsey\">Sellers Dorsey</a> is seeking a Research Analyst (Healthcare Finance Sales) who will support the Sales team in the firm's National Medicaid Financing practice. As the Research Analyst, you will research hospitals, physicians, and state Medicaid environments and turn that research into reports that help sales staff and leadership decide which Medicaid financing opportunities to pursue and which prospective clients could benefit from the firm's work on enhanced Medicaid funding initiatives. Those initiatives help providers improve access, quality, and equity in healthcare.</p><p>This role is highly visible, produces research for senior leadership with little supervision, and works across functions to keep every output accurate. It also offers a direct path to build deep Medicaid policy, financing, and technical expertise, and its scope can grow over time based on the individual's skills and interests.</p><h3>Key Responsibilities</h3><ul>\n<li><p><strong>Research &amp; Analysis</strong>: Research and analyze Medicaid financing programs and provider financial data from multiple sources, including cost reports and state budget information. Build profiles of hospitals, physicians, and state environments that show where Medicaid financing opportunities exist.</p></li>\n<li><p><strong>Sales Team Reporting</strong>: Create usable custom reports for Sales team staff and leadership to guide prospect identification and pursuit. Work with colleagues across functions to confirm that reports are technically accurate and delivered on time.</p></li>\n<li><p>",
+   "pubDate": 1791817485,
+   "expiryDate": 1797001485,
+   "applicationLink": "https://himalayas.app/companies/sellers-dorsey/jobs/research-analyst-healthcare-finance-sales",
+   "guid": "https://himalayas.app/companies/sellers-dorsey/jobs/research-analyst-healthcare-finance-sales"
+  },
+  {
+   "title": "Security Officer Trainee",
+   "excerpt": "This is a remote position. Job Title: Security Officer TraineeAbout the RoleAs a Security Officer Trainee, you will gain hands-on experience in modern cybersecurity practices while supporting our mission to secure cloud-native environments.",
+   "companyName": "AccuKnox",
+   "companySlug": "accuknox",
+   "companyLogo": "https://cdn-images.himalayas.app/ex4ecle9ww6enjrgyx4p12da38bj",
+   "employmentType": "Intern",
+   "minSalary": null,
+   "maxSalary": null,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Entry-level"
+   ],
+   "currency": "INR",
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Cybersecurity-Specialist",
+    "Security-Analyst",
+    "Information-Security-Analyst",
+    "Security-Officer",
+    "Security-Trainee",
+    "Entry-Level-Security-Officer",
+    "Entry-Level-Security-Personnel",
+    "Security-Guard"
+   ],
+   "parentCategories": [
+    "Developer"
+   ],
+   "description": "<h3>This is a remote position.</h3><h3>Job Title: Security Officer Trainee</h3><h4>About the Role</h4><p>As a Security Officer Trainee, you will gain hands-on experience in modern cybersecurity practices while supporting our mission to secure cloud-native environments. This role offers exposure to compliance standards, threat analysis, and security frameworks, making it ideal for individuals starting their career in cybersecurity.</p><hr><h3>Key Responsibilities<ul>\n<li><p>Security Monitoring &amp; Analysis: Assist in monitoring, detecting, and analyzing potential threats, vulnerabilities, and security incidents.</p></li>\n<li><p>Compliance &amp; Governance: Learn and apply industry compliance and governance standards (PCI-DSS, SOC2, GDPR, CCPA, HIPAA, etc.).</p></li>\n<li><p>Threat Intelligence: Understand and research current and emerging threats, attack vectors (ransomware, zero-day exploits, etc.).</p></li>\n<li><p>Security Hardening: Support implementation of zero trust security principles and cloud security best practices.</p></li>\n<li><p>Incident Response Support: Participate in incident triage, log analysis, and escalation processes.</p></li>\n<li><p>Collaboration: Work with cross-functional teams (Product, Engineering, Operations, Support) to ensure security best practices are followed.</p></li>\n</ul>\n<hr>\n<br>\n</h3><h3>Requirements</h3><h3>Knowledge, Skills &amp; Qualifications<ul>\n<li><p>Familiarity with cloud platforms (AWS, GCP, Azure) and Linux-based systems.</p></li>\n<li><p>Basic understanding of security frameworks (MITRE, CIS, OWASP, NIST, STIGs).</p></li>\n<li><p>Knowledge of Docker, Kubernetes (K8s), and cloud VM/network provisioning.</p></li>\n<li><p>Exposure to tools such as Falco, Trivy, KubeArmor, or similar security products (preferred).</p></li>\n<li><p>Basic scripting or automation knowledge (bash, Python, or similar).</p></li>\n<li><p>Strong analytical, problem-solving, and communication skills.</p></li>\n<li><p>Bachelor's degree in Computer Science, Information Security, or related field (cybersecurity certifications a plus).</p></li>\n</ul>\n<hr>\n</h3><h3>Bonus Points For<ul>\n<li><p>Contributions to open-source security projects.</p></li>\n<li><p>Participation in Capture the Flag (CTF) competitions or security workshops.</p></li>\n<li><p>Familiarity with tools like Terraform, Ansible, or Vault.</p></li>\n<li><p>Writing security-related blogs, research papers, or reports.</p></li>\n</ul>\n<hr>\n<br>\n</h3><h3>Benefits</h3><div><h3>What You’ll Gai",
+   "pubDate": 1791817443,
+   "expiryDate": 1797001442,
+   "applicationLink": "https://himalayas.app/companies/accuknox/jobs/security-officer-trainee",
+   "guid": "https://himalayas.app/companies/accuknox/jobs/security-officer-trainee"
+  }
+ ]
+}
