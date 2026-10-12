@@ -11,11 +11,11 @@ One slice per session. Tick it, log it in `AUDIT_LOG.md`, open a PR, stop.
 
 ## Phase 1 - Feed (no keys needed)
 
-- [ ] **1.1 ATS adapters** (S; ARCH 4, 12)
+- [x] **1.1 ATS adapters** (S; ARCH 4, 12)
   Build `jobcopilot/collect/ats/` with one function per ATS: `fetch(board) -> list[Job]`, raising `BoardError` on failure (never returning [] for a failed fetch).
   Greenhouse (`boards-api.greenhouse.io/v1/boards/{b}/jobs?content=true`), Lever (`api.lever.co/v0/postings/{b}?mode=json`), Ashby (`api.ashbyhq.com/posting-api/job-board/{b}?includeCompensation=true`), Workable, SmartRecruiters, Recruitee, Personio, Teamtailor.
   Save one small real response per ATS in `tests/fixtures/ats/` (trim to 2 jobs). HTML to plain text, trimmed to `DESCRIPTION_LIMIT`. Map location to ISO country where clear, else "".
-  Done when: offline tests pass for all 8; a `live` test fetches one known board per ATS.
+  Done when: offline tests pass for all 8; a `live` test fetches one known board per ATS. (2026-10-12)
 
 - [ ] **1.2 Collector runner and freshness** (O; ARCH 3, 4)
   `jobcopilot/collect/runner.py`: read `data/companies.csv`, fetch tier-1 boards every run and a rotating seventh of tier-2, concurrency with per-host limits, retry with backoff, circuit breaker per ATS host.
