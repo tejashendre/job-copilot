@@ -1,0 +1,1689 @@
+{
+ "offers": [
+  {
+   "sharing_image": null,
+   "position": 1639,
+   "locations_question": "What is your preferred work location?",
+   "published_at": "2026-10-07 14:22:19 UTC",
+   "options_photo": "off",
+   "country": "Netherlands",
+   "city": "Amsterdam",
+   "options_phone": "required",
+   "locations_question_type": "multiple_choice",
+   "location": "Amsterdam, Noord-Holland, Netherlands",
+   "created_at": "2026-10-07 12:50:46 UTC",
+   "employment_type_code": "fulltime_permanent",
+   "options_cv": "off",
+   "location_question_visible": false,
+   "guid": "2lk9v",
+   "locations": [
+    {
+     "id": 39979,
+     "name": "Amsterdam",
+     "state": "Noord-Holland",
+     "country": "Netherlands",
+     "city": "Amsterdam",
+     "translations": {
+      "en": {
+       "name": "Amsterdam",
+       "city": "Amsterdam",
+       "postal_code": null,
+       "street": null,
+       "note": null
+      }
+     },
+     "country_code": "NL",
+     "state_code": "NH",
+     "postal_code": null,
+     "street": null,
+     "note": null
+    }
+   ],
+   "max_hours": 40,
+   "close_at": null,
+   "experience_code": "student_college",
+   "options_cover_letter": "off",
+   "sharing_title": "Technical Website Intern",
+   "max_hours_per_week": "40",
+   "highlight": null,
+   "salary": {
+    "max": null,
+    "min": null,
+    "period": null,
+    "currency": null
+   },
+   "postal_code": null,
+   "tags": [],
+   "dynamic_fields": [],
+   "state_name": "Noord-Holland",
+   "careers_url": "https://careers.bunq.com/o/technical-website-intern",
+   "min_hours": 40,
+   "options_salutation": "off",
+   "state_code": "NH",
+   "careers_apply_url": "https://careers.bunq.com/o/technical-website-intern/c/new",
+   "on_site": false,
+   "company_name": "bunq",
+   "mailbox_email": "job.2lk9v@bunq.recruitee.com",
+   "locations_question_required": true,
+   "description": "<p>Our users lands on <a rel=\"noopener\" target=\"_blank\" href=\"http://bunq.com\">bunq.com</a> with one need. If the page is slow, broken, or behaves differently in their browser, they leave. If it's inaccessible, they can't sign up at all. As our Technical Website Intern, you help keep the site underneath fast, accessible, and reliable, so our users find the one proposition that fits their and signs up for exactly what they get.</p><p>Up for this? Kick off your application by taking our assessment and find out if bunq is your perfect match! 🚀</p><p style=\"min-height: 1.7em;\"></p><p><strong>Take ownership</strong></p><p>As our Technical Website Intern, you'll contribute to Website Growth by strengthening the shared component library behind bunq.com.</p><ul><li><p>Clean up deprecated components and duplicated patterns, merging them into single typed components without changing how they look 🧹</p></li><li><p>Fix accessibility, performance, and browser-compatibility defects found by QC before they ever reach Eva 🔧</p></li><li><p>Help keep Core Web Vitals on Good for our key conversion pages ⚡</p></li><li><p>Write the missing tests with Vitest and Playwright, and keep our quality gates green ✅</p></li><li><p>Use AI to move faster, and review what it produces critically before it ships 🤖</p></li><li><p>Learn our stack the right way: React, Framer property controls, atomic design, and design tokens 🧩</p></li></ul><p style=\"min-height: 1.7em;\"></p>",
+   "slug": "technical-website-intern",
+   "remote": false,
+   "requirements": "<ul><li><p>You have a solid understanding of HTML, CSS, and TypeScript</p></li><li><p>You know your web fundamentals: the DOM, the cascade, responsive layout, how browsers render, and what Core Web Vitals measure</p></li><li><p>You understand the basics of automated testing and you're keen to learn Vitest and Playwright</p></li><li><p>You use AI for coding and testing, and you have the judgment to catch when its output is wrong</p></li><li><p>You know the basics of React and you're eager to learn it properly, along with atomic design and design tokens</p></li><li><p>You care about the details that make a site work for everyone, whatever browser or device our users use</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><em>Curious to see how we make life easy? - try the <a rel=\"noopener\" target=\"_blank\" href=\"https://app.adjust.com/1tyd4x67?fallback=https%3A%2F%2Fwww.bunq.com%2F&redirect_macos=https%3A%2F%2Fwww.bunq.com%2F\">bunq app</a>, it only takes 5 minutes to sign up.</em></p><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪🏼</p><p>🤟 Great, international colleagues who share your mindset</p><p>💻 A MacBook so you can Get Shit Done with us</p><p>🥦 Delicious lunches from our fabulous in-house chefs with vegan and vegetarian options</p><p>🍻 Friday drinks and other celebrations - bunq style</p><p style=\"min-height: 1.7em;\"></p><p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace.</em></p><p style=\"min-height: 1.7em;\"></p>",
+   "category_code": "banking",
+   "options_title": "off",
+   "updated_at": "2026-10-12 13:19:42 UTC",
+   "open_questions": [
+    {
+     "id": 4426744,
+     "position": 1,
+     "options": {},
+     "required": true,
+     "body": "What is your github handle",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What is your github handle"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420817,
+     "position": 2,
+     "options": {},
+     "required": true,
+     "body": "What country do you currently live in?",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What country do you currently live in?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420818,
+     "position": 3,
+     "options": {},
+     "required": false,
+     "body": "<p>🇳🇱 Netherlands: To be eligible for an internship, you need to be either an EU/EEA/Swiss citizen or hold a valid Dutch residence permit with full working rights, and you'll need to be enrolled at a local university. You will need to be available for more than X months. We are not able to sponsor visas or work permits, so you will need to already have the right to work in the Netherlands.<br /></p>\n\n",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>🇳🇱 Netherlands: To be eligible for an internship, you need to be either an EU/EEA/Swiss citizen or hold a valid Dutch residence permit with full working rights, and you'll need to be enrolled at a local university. You will need to be available for more than X months. We are not able to sponsor visas or work permits, so you will need to already have the right to work in the Netherlands.<br /></p>\n\n"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420819,
+     "position": 4,
+     "options": {},
+     "required": true,
+     "body": "Which option best describes your situation?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which option best describes your situation?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808304,
+       "position": 0,
+       "body": "NL: I am a EU/EEA/Swiss citizen",
+       "translations": {
+        "en": {
+         "body": "NL: I am a EU/EEA/Swiss citizen"
+        }
+       }
+      },
+      {
+       "id": 6808305,
+       "position": 1,
+       "body": "NL: non-EU/EEA/Swiss citizen enrolled in a Dutch university",
+       "translations": {
+        "en": {
+         "body": "NL: non-EU/EEA/Swiss citizen enrolled in a Dutch university"
+        }
+       }
+      },
+      {
+       "id": 6808306,
+       "position": 2,
+       "body": "NL: non-EU/EEA/Swiss citizen, not enrolled in a Dutch university",
+       "translations": {
+        "en": {
+         "body": "NL: non-EU/EEA/Swiss citizen, not enrolled in a Dutch university"
+        }
+       }
+      },
+      {
+       "id": 6808307,
+       "position": 3,
+       "body": "NL: I am on a spousal visa / search year visa / under the reduced salary criterion",
+       "translations": {
+        "en": {
+         "body": "NL: I am on a spousal visa / search year visa / under the reduced salary criterion"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420820,
+     "position": 5,
+     "options": {},
+     "required": true,
+     "body": "Are you available for an internship of 6 months?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Are you available for an internship of 6 months?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808308,
+       "position": 0,
+       "body": "Yes, I am",
+       "translations": {
+        "en": {
+         "body": "Yes, I am"
+        }
+       }
+      },
+      {
+       "id": 6808309,
+       "position": 1,
+       "body": "No, I am not",
+       "translations": {
+        "en": {
+         "body": "No, I am not"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420821,
+     "position": 6,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 For the first 3 months, all new hires are required to be in the office 5 days a week to complete the onboarding process, get to know everyone, and immerse <strong>themselves in the culture of bunq. After that, the work arrangement will be hybrid, with 3 days in the office and 2 days working from home.</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 For the first 3 months, all new hires are required to be in the office 5 days a week to complete the onboarding process, get to know everyone, and immerse <strong>themselves in the culture of bunq. After that, the work arrangement will be hybrid, with 3 days in the office and 2 days working from home.</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420822,
+     "position": 7,
+     "options": {},
+     "required": true,
+     "body": "Do you agree and confirm with the above mentioned terms (hybrid way of working and standard working hours)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you agree and confirm with the above mentioned terms (hybrid way of working and standard working hours)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808310,
+       "position": 0,
+       "body": "Yes, I agree with the stated terms",
+       "translations": {
+        "en": {
+         "body": "Yes, I agree with the stated terms"
+        }
+       }
+      },
+      {
+       "id": 6808311,
+       "position": 1,
+       "body": "No, I do not agree with the initial in-office and then hybrid setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the initial in-office and then hybrid setup"
+        }
+       }
+      },
+      {
+       "id": 6808312,
+       "position": 2,
+       "body": "No, I do not agree with the working hours setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the working hours setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420823,
+     "position": 8,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420824,
+     "position": 9,
+     "options": {},
+     "required": true,
+     "body": "How do you assess your writing and speaking English skills?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you assess your writing and speaking English skills?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808313,
+       "position": 0,
+       "body": "Beginner",
+       "translations": {
+        "en": {
+         "body": "Beginner"
+        }
+       }
+      },
+      {
+       "id": 6808314,
+       "position": 1,
+       "body": "Intermediate",
+       "translations": {
+        "en": {
+         "body": "Intermediate"
+        }
+       }
+      },
+      {
+       "id": 6808315,
+       "position": 2,
+       "body": "Upper Intermediate",
+       "translations": {
+        "en": {
+         "body": "Upper Intermediate"
+        }
+       }
+      },
+      {
+       "id": 6808316,
+       "position": 3,
+       "body": "Advanced",
+       "translations": {
+        "en": {
+         "body": "Advanced"
+        }
+       }
+      },
+      {
+       "id": 6808317,
+       "position": 4,
+       "body": "Native",
+       "translations": {
+        "en": {
+         "body": "Native"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420825,
+     "position": 10,
+     "options": {},
+     "required": true,
+     "body": "Have you previously worked at bunq?",
+     "kind": "boolean",
+     "translations": {
+      "en": {
+       "body": "Have you previously worked at bunq?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420826,
+     "position": 11,
+     "options": {},
+     "required": false,
+     "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4420827,
+     "position": 12,
+     "options": {},
+     "required": true,
+     "body": "How do you usually approach your work, its impact, and solving challenges?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you usually approach your work, its impact, and solving challenges?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808320,
+       "position": 0,
+       "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects",
+       "translations": {
+        "en": {
+         "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects"
+        }
+       }
+      },
+      {
+       "id": 6808321,
+       "position": 1,
+       "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed",
+       "translations": {
+        "en": {
+         "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed"
+        }
+       }
+      },
+      {
+       "id": 6808322,
+       "position": 2,
+       "body": "I work mostly on my own, support team goals, and deal with common issues",
+       "translations": {
+        "en": {
+         "body": "I work mostly on my own, support team goals, and deal with common issues"
+        }
+       }
+      },
+      {
+       "id": 6808323,
+       "position": 3,
+       "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes",
+       "translations": {
+        "en": {
+         "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes"
+        }
+       }
+      },
+      {
+       "id": 6808324,
+       "position": 4,
+       "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems",
+       "translations": {
+        "en": {
+         "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems"
+        }
+       }
+      },
+      {
+       "id": 6808325,
+       "position": 5,
+       "body": "I lead projects across teams, align people, and create tools that help others solve problems faster",
+       "translations": {
+        "en": {
+         "body": "I lead projects across teams, align people, and create tools that help others solve problems faster"
+        }
+       }
+      },
+      {
+       "id": 6808326,
+       "position": 6,
+       "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change",
+       "translations": {
+        "en": {
+         "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420828,
+     "position": 13,
+     "options": {},
+     "required": true,
+     "body": "Which of the following statements best describes your approach to using AI in a professional context?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which of the following statements best describes your approach to using AI in a professional context?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808327,
+       "position": 0,
+       "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment.",
+       "translations": {
+        "en": {
+         "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment."
+        }
+       }
+      },
+      {
+       "id": 6808328,
+       "position": 1,
+       "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks.",
+       "translations": {
+        "en": {
+         "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks."
+        }
+       }
+      },
+      {
+       "id": 6808329,
+       "position": 2,
+       "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team.",
+       "translations": {
+        "en": {
+         "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team."
+        }
+       }
+      },
+      {
+       "id": 6808330,
+       "position": 3,
+       "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI.",
+       "translations": {
+        "en": {
+         "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420882,
+     "position": 14,
+     "options": {},
+     "required": true,
+     "body": "At which year of university are you in?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "At which year of university are you in?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808438,
+       "position": 0,
+       "body": "Bachelor's 1st year",
+       "translations": {
+        "en": {
+         "body": "Bachelor's 1st year"
+        }
+       }
+      },
+      {
+       "id": 6808439,
+       "position": 1,
+       "body": "Bachelor's 2nd year",
+       "translations": {
+        "en": {
+         "body": "Bachelor's 2nd year"
+        }
+       }
+      },
+      {
+       "id": 6808440,
+       "position": 2,
+       "body": "Bachelor's 3rd year (HBO/ applied sciences)",
+       "translations": {
+        "en": {
+         "body": "Bachelor's 3rd year (HBO/ applied sciences)"
+        }
+       }
+      },
+      {
+       "id": 6808599,
+       "position": 3,
+       "body": "Bachelor's final year (research university / WO)",
+       "translations": {
+        "en": {
+         "body": "Bachelor's final year (research university / WO)"
+        }
+       }
+      },
+      {
+       "id": 6808441,
+       "position": 4,
+       "body": "Bachelor's final year (HBO/ applied sciences)",
+       "translations": {
+        "en": {
+         "body": "Bachelor's final year (HBO/ applied sciences)"
+        }
+       }
+      },
+      {
+       "id": 6808442,
+       "position": 5,
+       "body": "Master 1st year",
+       "translations": {
+        "en": {
+         "body": "Master 1st year"
+        }
+       }
+      },
+      {
+       "id": 6808443,
+       "position": 6,
+       "body": "Master 2nd year",
+       "translations": {
+        "en": {
+         "body": "Master 2nd year"
+        }
+       }
+      },
+      {
+       "id": 6808444,
+       "position": 7,
+       "body": "Graduate",
+       "translations": {
+        "en": {
+         "body": "Graduate"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420890,
+     "position": 15,
+     "options": {},
+     "required": true,
+     "body": "Have you written HTML, CSS, and TypeScript (or JavaScript) in a project, course, or job?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Have you written HTML, CSS, and TypeScript (or JavaScript) in a project, course, or job?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808457,
+       "position": 0,
+       "body": "I haven't used them",
+       "translations": {
+        "en": {
+         "body": "I haven't used them"
+        }
+       }
+      },
+      {
+       "id": 6808458,
+       "position": 1,
+       "body": "Only in a course or tutorial",
+       "translations": {
+        "en": {
+         "body": "Only in a course or tutorial"
+        }
+       }
+      },
+      {
+       "id": 6808600,
+       "position": 2,
+       "body": "In personal or school projects",
+       "translations": {
+        "en": {
+         "body": "In personal or school projects"
+        }
+       }
+      },
+      {
+       "id": 6808601,
+       "position": 3,
+       "body": "In a job or internship",
+       "translations": {
+        "en": {
+         "body": "In a job or internship"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4421027,
+     "position": 16,
+     "options": {},
+     "required": true,
+     "body": "Do you regularly use AI tools for coding or testing?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you regularly use AI tools for coding or testing?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808637,
+       "position": 0,
+       "body": "Yes",
+       "translations": {
+        "en": {
+         "body": "Yes"
+        }
+       }
+      },
+      {
+       "id": 6808638,
+       "position": 1,
+       "body": "No",
+       "translations": {
+        "en": {
+         "body": "No"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4421060,
+     "position": 17,
+     "options": {},
+     "required": true,
+     "body": "Have you worked with React before, or written automated tests (for example Vitest, Jest, or Playwright)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Have you worked with React before, or written automated tests (for example Vitest, Jest, or Playwright)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808676,
+       "position": 0,
+       "body": "No, I have no knowledge on React.",
+       "translations": {
+        "en": {
+         "body": "No, I have no knowledge on React."
+        }
+       }
+      },
+      {
+       "id": 6808677,
+       "position": 1,
+       "body": "No, but I have basic knowledge and willing to learn.",
+       "translations": {
+        "en": {
+         "body": "No, but I have basic knowledge and willing to learn."
+        }
+       }
+      },
+      {
+       "id": 6808678,
+       "position": 2,
+       "body": "Yes, I have more than basic knowledge and have worked with React before.",
+       "translations": {
+        "en": {
+         "body": "Yes, I have more than basic knowledge and have worked with React before."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4420833,
+     "position": 18,
+     "options": {},
+     "required": true,
+     "body": "How did you first hear about this role?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How did you first hear about this role?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6808347,
+       "position": 0,
+       "body": "I found it myself on bunq's careers website",
+       "translations": {
+        "en": {
+         "body": "I found it myself on bunq's careers website"
+        }
+       }
+      },
+      {
+       "id": 6808348,
+       "position": 1,
+       "body": "A current bunq employee told me about it",
+       "translations": {
+        "en": {
+         "body": "A current bunq employee told me about it"
+        }
+       }
+      },
+      {
+       "id": 6808349,
+       "position": 2,
+       "body": "A former bunq employee referred me",
+       "translations": {
+        "en": {
+         "body": "A former bunq employee referred me"
+        }
+       }
+      },
+      {
+       "id": 6808350,
+       "position": 3,
+       "body": "A bunq recruiter reached out to me",
+       "translations": {
+        "en": {
+         "body": "A bunq recruiter reached out to me"
+        }
+       }
+      },
+      {
+       "id": 6808351,
+       "position": 4,
+       "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)",
+       "translations": {
+        "en": {
+         "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)"
+        }
+       }
+      },
+      {
+       "id": 6808352,
+       "position": 5,
+       "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)",
+       "translations": {
+        "en": {
+         "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)"
+        }
+       }
+      },
+      {
+       "id": 6808353,
+       "position": 6,
+       "body": "News or media coverage",
+       "translations": {
+        "en": {
+         "body": "News or media coverage"
+        }
+       }
+      },
+      {
+       "id": 6808354,
+       "position": 7,
+       "body": "At an event where bunq was present",
+       "translations": {
+        "en": {
+         "body": "At an event where bunq was present"
+        }
+       }
+      },
+      {
+       "id": 6808355,
+       "position": 8,
+       "body": "Through my university (ad, newsletter, event)",
+       "translations": {
+        "en": {
+         "body": "Through my university (ad, newsletter, event)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "country_code": "NL",
+   "department": null,
+   "id": 2774877,
+   "education_code": "bachelor_degree",
+   "title": "Technical Website Intern",
+   "sharing_description": "Our users lands on bunq.com with one need. If the page is slow, broken, or behaves differently in their browser, they leave. If it's inaccessible, they can't sign up at all. As our Technical Website I",
+   "cover_image": null,
+   "status": "published",
+   "hybrid": true,
+   "min_hours_per_week": "40"
+  },
+  {
+   "sharing_image": null,
+   "position": 1634,
+   "locations_question": "What is your preferred work location?",
+   "published_at": "2026-10-05 16:05:18 UTC",
+   "options_photo": "off",
+   "country": "Belgium",
+   "city": "Brussels",
+   "options_phone": "required",
+   "locations_question_type": "single_choice",
+   "location": "Brussels, Brussels, Belgium",
+   "created_at": "2026-10-05 15:45:18 UTC",
+   "employment_type_code": "fulltime_permanent",
+   "options_cv": "off",
+   "location_question_visible": false,
+   "guid": "wgtlr",
+   "locations": [
+    {
+     "id": 39964,
+     "name": "Brussels",
+     "state": "Brussels",
+     "country": "Belgium",
+     "city": "Brussels",
+     "translations": {
+      "en": {
+       "name": "Brussels",
+       "city": "Brussels",
+       "postal_code": null,
+       "street": null,
+       "note": null
+      }
+     },
+     "country_code": "BE",
+     "state_code": "BRU",
+     "postal_code": null,
+     "street": null,
+     "note": null
+    }
+   ],
+   "max_hours": 40,
+   "close_at": null,
+   "experience_code": "experienced",
+   "options_cover_letter": "off",
+   "sharing_title": "Deputy AML Manager - Belgium",
+   "max_hours_per_week": "40",
+   "highlight": null,
+   "salary": {
+    "max": null,
+    "min": null,
+    "period": null,
+    "currency": null
+   },
+   "postal_code": null,
+   "tags": [],
+   "dynamic_fields": [],
+   "state_name": "Brussels",
+   "careers_url": "https://careers.bunq.com/o/deputy-aml-manager-belgium",
+   "min_hours": 40,
+   "options_salutation": "off",
+   "state_code": "BRU",
+   "careers_apply_url": "https://careers.bunq.com/o/deputy-aml-manager-belgium/c/new",
+   "on_site": false,
+   "company_name": "bunq",
+   "mailbox_email": "job.wgtlr@bunq.recruitee.com",
+   "locations_question_required": true,
+   "description": "<p><strong>Ready to Get Shit Done?</strong></p><p>At bunq, we're more than just a bank, we're transforming how people experience banking across Europe. Our users deserve to bank like locals, no matter where they are. We started Belgium with local IBANs, but we're now upgrading to full-branch status, which means taking on direct regulatory standing, deeper compliance obligations, and new accountability to Belgium's NBB (National Bank of Belgium) and financial regulators.</p><p style=\"min-height: 1.7em;\"></p><p>As AML Manager Belgium, your mission is to lead Belgium through this compliance transition, ensuring we move seamlessly from our lighter vIBAN model to full-branch operations while maintaining regulatory trust and operational excellence. You'll be the accountable person who owns Belgium's entire compliance footprint, AML/CFT operational readiness, integrity-risk assessment (SIRA), and financial-crime reporting (FIU), all operating at full-branch regulatory standards.</p><p><strong>Take Ownership</strong></p><p>As AML Belgium, you'll own:</p><ul><li><p>Transition Belgium to full-branch compliance model, migrate from vIBAN-era compliance systems to full-branch operations, ensuring seamless readiness for NBB oversight and maintaining zero regulatory findings during the upgrade.</p></li><li><p>Own Belgium's SIRA, AML/CFT, and FIU obligations end-to-end, establish Belgium-localized SIRA integrity-risk assessments, AML/CFT gap analysis, and FIU financial-crime reporting, using AI-first mechanisms to deliver what traditional banks staff with a local team.</p></li><li><p>Prepare Belgium's AML program for regulatory inspection readiness, maintain audit trails, evidence documentation, and control testing for NBB oversight.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><strong>What You'll Work on Right Away</strong></p><ol><li><p>Full-Branch Compliance Readiness Audit : Conduct a comprehensive audit of Belgium's current compliance posture under vIBAN model, identify gaps for full-branch requirements (NBB, FSMA, Ombudsfin), and deliver a remediation roadmap with specific AI-driven solutions.</p></li><li><p>Belgium-Localized SIRA &amp; FIU Systems : Design and implement Belgium-specific SIRA integrity-risk controls and FIU financial-crime reporting mechanisms, using AI tooling to automate what possible and keeping humans in the loop for judgment calls and escalations.</p></li></ol>",
+   "slug": "deputy-aml-manager-belgium",
+   "remote": false,
+   "requirements": "<p>Do You Have What It Takes?</p><ul><li><p>Deep Belgian AML/CFT &amp; regulatory expertise - You understand NBB requirements, FSMA rules, local banking regulations, and their practical application; you can translate Belgian regulatory language into operational compliance controls.</p></li><li><p>Proven ownership of compliance programs end-to-end - You've built or scaled a compliance program (not just supported one), managing operational readiness, risk assessment, and regulatory reporting as the accountable person.</p></li><li><p>Proven ability to manage AML inspections and regulatory audits, preparing evidence, audit trails, and control documentation for regulator scrutiny.</p></li><li><p>AI-first operating mindset - You're comfortable building compliance operations using AI and automation (not traditional local headcount), and you can design mechanisms that let AI handle routine workflows while you focus on exceptions and regulatory judgment.</p></li><li><p>Fluency in Dutch, French, or both + English - You can navigate Belgian regulatory communication and engage with local stakeholders in their language; English fluency for bunq-wide collaboration.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><em>Curious to see how we make life easy? - try the <a rel=\"noopener\" target=\"_blank\" href=\"https://app.adjust.com/1tyd4x67?fallback=https%3A%2F%2Fwww.bunq.com%2F&redirect_macos=https%3A%2F%2Fwww.bunq.com%2F\">bunq app</a>, it only takes 5 minutes to sign up.</em></p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Your space to perform</strong></p><p style=\"text-align:start;\">We give you the space and the tools you need to succeed 💪🏼</p><p style=\"text-align:start;\">🤟 Great, international colleagues who share your mindset</p><p style=\"text-align:start;\">🌟 Make lasting impact by working on complex &amp; exciting challenges</p><p style=\"text-align:start;\">👩‍💻 Remote setup: after 3 weeks onboarding in Amsterdam (“AMS”) office, work 2 weeks a quarter in AMS - the rest of time you can work in Belgium.</p><p style=\"text-align:start;\">📚 We support growth with bunq Academy and €1500 annual learning budget</p><p style=\"text-align:start;\">🚌 Travel expenses are covered for AMS visits</p><p style=\"text-align:start;\">💻 A MacBook so you can Get Shit Done with us</p><p style=\"text-align:start;\">🧘 €60 monthly allowance that rolls over monthly and resets annually, replacing the phone/internet line above</p><p style=\"text-align:start;\">🍹 Frequent epic events, including an annual bunq weekend away</p><p style=\"min-height: 1.7em;\"></p><p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p><p style=\"min-height: 1.7em;\"></p>",
+   "category_code": "banking",
+   "options_title": "off",
+   "updated_at": "2026-10-08 10:14:42 UTC",
+   "open_questions": [
+    {
+     "id": 4415333,
+     "position": 1,
+     "options": {},
+     "required": true,
+     "body": "What country do you currently live in?",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What country do you currently live in?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415334,
+     "position": 2,
+     "options": {},
+     "required": false,
+     "body": "<p>For this role, we’re not sponsoring visas at the moment.</p>\n<p><br />But no worries, you can explore exciting opportunities in the Netherlands or Türkiye instead! Check them out at <strong><strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong></strong>🌍✨<br /></p>\n",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>For this role, we’re not sponsoring visas at the moment.</p>\n<p><br />But no worries, you can explore exciting opportunities in the Netherlands or Türkiye instead! Check them out at <strong><strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong></strong>🌍✨<br /></p>\n"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415335,
+     "position": 3,
+     "options": {},
+     "required": true,
+     "body": "Are you eligible to work in the country you're applying to, without requiring sponsorship or a visa?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Are you eligible to work in the country you're applying to, without requiring sponsorship or a visa?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799405,
+       "position": 0,
+       "body": "I do not require visa sponsorship",
+       "translations": {
+        "en": {
+         "body": "I do not require visa sponsorship"
+        }
+       }
+      },
+      {
+       "id": 6799406,
+       "position": 1,
+       "body": "I require visa sponsorship",
+       "translations": {
+        "en": {
+         "body": "I require visa sponsorship"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415336,
+     "position": 4,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415337,
+     "position": 5,
+     "options": {},
+     "required": true,
+     "body": "How do you assess your writing and speaking English skills?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you assess your writing and speaking English skills?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799407,
+       "position": 0,
+       "body": "Beginner",
+       "translations": {
+        "en": {
+         "body": "Beginner"
+        }
+       }
+      },
+      {
+       "id": 6799408,
+       "position": 1,
+       "body": "Intermediate",
+       "translations": {
+        "en": {
+         "body": "Intermediate"
+        }
+       }
+      },
+      {
+       "id": 6799409,
+       "position": 2,
+       "body": "Upper Intermediate",
+       "translations": {
+        "en": {
+         "body": "Upper Intermediate"
+        }
+       }
+      },
+      {
+       "id": 6799410,
+       "position": 3,
+       "body": "Advanced",
+       "translations": {
+        "en": {
+         "body": "Advanced"
+        }
+       }
+      },
+      {
+       "id": 6799411,
+       "position": 4,
+       "body": "Native",
+       "translations": {
+        "en": {
+         "body": "Native"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415338,
+     "position": 6,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: </strong> </p>\n<strong><p>🇧🇪 Belgium: an indefinite contract. </p></strong>\n<p><strong><br />💡 <strong>This role will be remote within the country you have applied to, but we'd love for you to join us in our Amsterdam office as well ✈️ You will spend the first 3 weeks of your onboarding in Amsterdam, and two weeks per quarter after 🌈</strong></strong></p>\n\n\n\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>\n<p><br /></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: </strong> </p>\n<strong><p>🇧🇪 Belgium: an indefinite contract. </p></strong>\n<p><strong><br />💡 <strong>This role will be remote within the country you have applied to, but we'd love for you to join us in our Amsterdam office as well ✈️ You will spend the first 3 weeks of your onboarding in Amsterdam, and two weeks per quarter after 🌈</strong></strong></p>\n\n\n\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>\n<p><br /></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415339,
+     "position": 7,
+     "options": {},
+     "required": true,
+     "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799412,
+       "position": 0,
+       "body": "Yes, I agree with the proposed setup.",
+       "translations": {
+        "en": {
+         "body": "Yes, I agree with the proposed setup."
+        }
+       }
+      },
+      {
+       "id": 6799413,
+       "position": 1,
+       "body": "No, I do not agree with the initial 3 weeks in Amsterdam office and then hybrid setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the initial 3 weeks in Amsterdam office and then hybrid setup"
+        }
+       }
+      },
+      {
+       "id": 6799414,
+       "position": 2,
+       "body": "No, I do not agree with the contract duration / setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the contract duration / setup"
+        }
+       }
+      },
+      {
+       "id": 6799415,
+       "position": 3,
+       "body": "No, I do not agree with the working hours setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the working hours setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415340,
+     "position": 8,
+     "options": {},
+     "required": true,
+     "body": "What are your salary expectations? (gross, annual, in EUR/GBP)",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What are your salary expectations? (gross, annual, in EUR/GBP)"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415341,
+     "position": 9,
+     "options": {},
+     "required": false,
+     "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, mentioning <strong>EUR </strong>or <strong>GBP</strong>!</p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, mentioning <strong>EUR </strong>or <strong>GBP</strong>!</p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415342,
+     "position": 10,
+     "options": {},
+     "required": true,
+     "body": "Have you previously worked at bunq?",
+     "kind": "boolean",
+     "translations": {
+      "en": {
+       "body": "Have you previously worked at bunq?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415343,
+     "position": 11,
+     "options": {},
+     "required": false,
+     "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4415344,
+     "position": 12,
+     "options": {},
+     "required": true,
+     "body": "How do you usually approach your work, its impact, and solving challenges?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you usually approach your work, its impact, and solving challenges?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799418,
+       "position": 0,
+       "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects",
+       "translations": {
+        "en": {
+         "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects"
+        }
+       }
+      },
+      {
+       "id": 6799419,
+       "position": 1,
+       "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed",
+       "translations": {
+        "en": {
+         "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed"
+        }
+       }
+      },
+      {
+       "id": 6799420,
+       "position": 2,
+       "body": "I work mostly on my own, support team goals, and deal with common issues",
+       "translations": {
+        "en": {
+         "body": "I work mostly on my own, support team goals, and deal with common issues"
+        }
+       }
+      },
+      {
+       "id": 6799421,
+       "position": 3,
+       "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes",
+       "translations": {
+        "en": {
+         "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes"
+        }
+       }
+      },
+      {
+       "id": 6799422,
+       "position": 4,
+       "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems",
+       "translations": {
+        "en": {
+         "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems"
+        }
+       }
+      },
+      {
+       "id": 6799423,
+       "position": 5,
+       "body": "I lead projects across teams, align people, and create tools that help others solve problems faster",
+       "translations": {
+        "en": {
+         "body": "I lead projects across teams, align people, and create tools that help others solve problems faster"
+        }
+       }
+      },
+      {
+       "id": 6799424,
+       "position": 6,
+       "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change",
+       "translations": {
+        "en": {
+         "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415345,
+     "position": 13,
+     "options": {},
+     "required": true,
+     "body": "Which of the following statements best describes your approach to using AI in a professional context?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which of the following statements best describes your approach to using AI in a professional context?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799425,
+       "position": 0,
+       "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment.",
+       "translations": {
+        "en": {
+         "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment."
+        }
+       }
+      },
+      {
+       "id": 6799426,
+       "position": 1,
+       "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks.",
+       "translations": {
+        "en": {
+         "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks."
+        }
+       }
+      },
+      {
+       "id": 6799427,
+       "position": 2,
+       "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team.",
+       "translations": {
+        "en": {
+         "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team."
+        }
+       }
+      },
+      {
+       "id": 6799428,
+       "position": 3,
+       "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI.",
+       "translations": {
+        "en": {
+         "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415346,
+     "position": 14,
+     "options": {},
+     "required": true,
+     "body": "How would you rate your practical proficiency with Belgian AML/CFT regulation (NBB requirements) and experience managing compliance transitions or upgrades from lighter to stricter regulatory models?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How would you rate your practical proficiency with Belgian AML/CFT regulation (NBB requirements) and experience managing compliance transitions or upgrades from lighter to stricter regulatory models?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799429,
+       "position": 0,
+       "body": "I've managed regulatory transitions or branch upgrades, worked directly with NBB or similar national regulators, and can navigate Belgian AML/CFT rules with confidence.",
+       "translations": {
+        "en": {
+         "body": "I've managed regulatory transitions or branch upgrades, worked directly with NBB or similar national regulators, and can navigate Belgian AML/CFT rules with confidence."
+        }
+       }
+      },
+      {
+       "id": 6799430,
+       "position": 1,
+       "body": "I have Belgian AML/CFT compliance experience; I understand NBB requirements and have supported or led compliance changes.",
+       "translations": {
+        "en": {
+         "body": "I have Belgian AML/CFT compliance experience; I understand NBB requirements and have supported or led compliance changes."
+        }
+       }
+      },
+      {
+       "id": 6799431,
+       "position": 2,
+       "body": "I have AML/CFT experience, including some Belgian market familiarity; I'm ready to lead a transition.",
+       "translations": {
+        "en": {
+         "body": "I have AML/CFT experience, including some Belgian market familiarity; I'm ready to lead a transition."
+        }
+       }
+      },
+      {
+       "id": 6799432,
+       "position": 3,
+       "body": "Limited Belgian AML/CFT experience or no track record with regulatory transitions; my background is primarily generic AML or non-compliance roles.",
+       "translations": {
+        "en": {
+         "body": "Limited Belgian AML/CFT experience or no track record with regulatory transitions; my background is primarily generic AML or non-compliance roles."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415347,
+     "position": 15,
+     "options": {},
+     "required": true,
+     "body": "How familiar and practised are you with running AML operational readiness, SIRA integrity-risk assessments, and FIU financial-crime reporting end-to-end alone, using AI and automation instead of a local compliance team?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar and practised are you with running AML operational readiness, SIRA integrity-risk assessments, and FIU financial-crime reporting end-to-end alone, using AI and automation instead of a local compliance team?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799433,
+       "position": 0,
+       "body": "I've built or scaled compliance operations using AI/automation as core tooling; I've managed AML, risk assessment, and reporting workflows across a team or solo.",
+       "translations": {
+        "en": {
+         "body": "I've built or scaled compliance operations using AI/automation as core tooling; I've managed AML, risk assessment, and reporting workflows across a team or solo."
+        }
+       }
+      },
+      {
+       "id": 6799434,
+       "position": 1,
+       "body": "I have running compliance operations experience and understand how to leverage automation; I'm comfortable making AI-first design decisions.",
+       "translations": {
+        "en": {
+         "body": "I have running compliance operations experience and understand how to leverage automation; I'm comfortable making AI-first design decisions."
+        }
+       }
+      },
+      {
+       "id": 6799435,
+       "position": 2,
+       "body": "I understand compliance operations and automation basics; I'm ready to deepen my AI-first approach.",
+       "translations": {
+        "en": {
+         "body": "I understand compliance operations and automation basics; I'm ready to deepen my AI-first approach."
+        }
+       }
+      },
+      {
+       "id": 6799436,
+       "position": 3,
+       "body": "I haven't operated compliance solo or primarily rely on manual processes and headcount rather than AI/automation.",
+       "translations": {
+        "en": {
+         "body": "I haven't operated compliance solo or primarily rely on manual processes and headcount rather than AI/automation."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415348,
+     "position": 16,
+     "options": {},
+     "required": true,
+     "body": "How familiar and practised are you with preparing compliance programs for regulatory inspection readiness and managing AML compliance audits or inspection responses?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar and practised are you with preparing compliance programs for regulatory inspection readiness and managing AML compliance audits or inspection responses?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799438,
+       "position": 0,
+       "body": "I've prepared AML programs for inspection, documented control evidence, managed inspection responses, and addressed compliance gaps.",
+       "translations": {
+        "en": {
+         "body": "I've prepared AML programs for inspection, documented control evidence, managed inspection responses, and addressed compliance gaps."
+        }
+       }
+      },
+      {
+       "id": 6799439,
+       "position": 1,
+       "body": "I have direct experience responding to regulatory audits and inspections-preparing evidence, documenting controls, and leading remediation.",
+       "translations": {
+        "en": {
+         "body": "I have direct experience responding to regulatory audits and inspections-preparing evidence, documenting controls, and leading remediation."
+        }
+       }
+      },
+      {
+       "id": 6799478,
+       "position": 2,
+       "body": "I've managed supervisory meetings and built regulator relationships; audit preparation is an area I'd develop in this role.",
+       "translations": {
+        "en": {
+         "body": "I've managed supervisory meetings and built regulator relationships; audit preparation is an area I'd develop in this role."
+        }
+       }
+      },
+      {
+       "id": 6799479,
+       "position": 3,
+       "body": "I have audit experience and understand inspection processes; I'm ready to lead inspection readiness and deepen my expertise.",
+       "translations": {
+        "en": {
+         "body": "I have audit experience and understand inspection processes; I'm ready to lead inspection readiness and deepen my expertise."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415349,
+     "position": 17,
+     "options": {},
+     "required": true,
+     "body": "Please indicate your proficiency in Dutch or/and French (speaking, reading, writing):",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Please indicate your proficiency in Dutch or/and French (speaking, reading, writing):"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799440,
+       "position": 0,
+       "body": "No proficiency - I do not speak or understand the language.",
+       "translations": {
+        "en": {
+         "body": "No proficiency - I do not speak or understand the language."
+        }
+       }
+      },
+      {
+       "id": 6799441,
+       "position": 1,
+       "body": "Basic - I can understand and use simple phrases; limited for work. (A1–A2)",
+       "translations": {
+        "en": {
+         "body": "Basic - I can understand and use simple phrases; limited for work. (A1–A2)"
+        }
+       }
+      },
+      {
+       "id": 6799442,
+       "position": 2,
+       "body": "Conversational - I can hold everyday conversations and handle routine tasks. (B1–B2)",
+       "translations": {
+        "en": {
+         "body": "Conversational - I can hold everyday conversations and handle routine tasks. (B1–B2)"
+        }
+       }
+      },
+      {
+       "id": 6799443,
+       "position": 3,
+       "body": "Fluent / Professional - I can work, present, write, and negotiate comfortably. (C1)",
+       "translations": {
+        "en": {
+         "body": "Fluent / Professional - I can work, present, write, and negotiate comfortably. (C1)"
+        }
+       }
+      },
+      {
+       "id": 6799444,
+       "position": 4,
+       "body": "Native / Bilingual - Mother tongue or equivalent; full professional and cultural fluency. (C2)",
+       "translations": {
+        "en": {
+         "body": "Native / Bilingual - Mother tongue or equivalent; full professional and cultural fluency. (C2)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4415350,
+     "position": 18,
+     "options": {},
+     "required": true,
+     "body": "How did you first hear about this role?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How did you first hear about this role?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 6799445,
+       "position": 0,
+       "body": "I found it myself on bunq's careers website",
+       "translations": {
+        "en": {
+         "body": "I found it myself on bunq's careers website"
+        }
+       }
+      },
+      {
+       "id": 6799446,
+       "position": 1,
+       "body": "A current bunq employee told me about it",
+       "translations": {
+        "en": {
+         "body": "A current bunq employee told me about it"
+        }
+       }
+      },
+      {
+       "id": 6799447,
+       "position": 2,
+       "body": "A former bunq employee referred me",
+       "translations": {
+        "en": {
+         "body": "A former bunq employee referred me"
+        }
+       }
+      },
+      {
+       "id": 6799448,
+       "position": 3,
+       "body": "A bunq recruiter reached out to me",
+       "translations": {
+        "en": {
+         "body": "A bunq recruiter reached out to me"
+        }
+       }
+      },
+      {
+       "id": 6799449,
+       "position": 4,
+       "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)",
+       "translations": {
+        "en": {
+         "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)"
+        }
+       }
+      },
+      {
+       "id": 6799450,
+       "position": 5,
+       "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)",
+       "translations": {
+        "en": {
+         "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)"
+        }
+       }
+      },
+      {
+       "id": 6799451,
+       "position": 6,
+       "body": "News or media coverage",
+       "translations": {
+        "en": {
+         "body": "News or media coverage"
+        }
+       }
+      },
+      {
+       "id": 6799452,
+       "position": 7,
+       "body": "At an event where bunq was present",
+       "translations": {
+        "en": {
+         "body": "At an event where bunq was present"
+        }
+       }
+      },
+      {
+       "id": 6799453,
+       "position": 8,
+       "body": "Through my university (ad, newsletter, event)",
+       "translations": {
+        "en": {
+         "body": "Through my university (ad, newsletter, event)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "country_code": "BE",
+   "department": null,
+   "id": 2771751,
+   "education_code": "professional",
+   "title": "Deputy AML Manager - Belgium",
+   "sharing_description": "Ready to Get Shit Done?At bunq, we're more than just a bank, we're transforming how people experience banking across Europe. Our users deserve to bank like locals, no matter where they are. We started",
+   "cover_image": null,
+   "status": "published",
+   "hybrid": true,
+   "min_hours_per_week": "40"
+  }
+ ]
+}

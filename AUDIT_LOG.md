@@ -39,3 +39,8 @@
 - First cloud session failed at "Setup script failed": the environment setup script ran `pip install -e ".[dev]"` outside the repo folder.
 - Fix per Claude Code docs: SessionStart hook (.claude/settings.json) runs scripts/install_pkgs.sh from $CLAUDE_PROJECT_DIR, cloud-only, never exits non-zero; added [build-system] to pyproject; .gitattributes keeps .sh as LF. Local dry-run: "Would install jobcopilot-4.0.0".
 - Next: Tejas clears the environment setup script and starts a new session for slice 1.1.
+
+## 2026-10-12 - Slice 1.1 ATS adapters
+- Built jobcopilot/collect/ (common.py, ats/ with 8 adapters: greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor); BoardError on every failed fetch. Known limits: SmartRecruiters list has no description (empty, refetch on demand); Personio has no country; Workable fixture is hand-written (live API returned 429 from the build network).
+- Evidence: pytest 68 passed, 8 live deselected; 7 of 8 fixtures are real responses trimmed to 2 jobs; `pytest -m live`: 7 passed, Workable failed with HTTP 429 (run it by hand from another network).
+- Next: slice 1.2 Collector runner and freshness.
