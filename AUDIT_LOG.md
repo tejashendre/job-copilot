@@ -34,3 +34,8 @@
 - Created private repo tejashendre/job-copilot; pushed main only (1 root commit, 0 tags). V3 history stays local on master and tag v3-final.
 - Evidence: GitHub Actions run 38266325623 "tests" succeeded on main in 14s.
 - Next: Tejas starts cloud session for slice 1.1 (Sonnet).
+
+## 2026-10-12 - Fix cloud session start
+- First cloud session failed at "Setup script failed": the environment setup script ran `pip install -e ".[dev]"` outside the repo folder.
+- Fix per Claude Code docs: SessionStart hook (.claude/settings.json) runs scripts/install_pkgs.sh from $CLAUDE_PROJECT_DIR, cloud-only, never exits non-zero; added [build-system] to pyproject; .gitattributes keeps .sh as LF. Local dry-run: "Would install jobcopilot-4.0.0".
+- Next: Tejas clears the environment setup script and starts a new session for slice 1.1.

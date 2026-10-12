@@ -11,6 +11,10 @@ rules do not exist in the cloud, so the ones that matter are restated here.
 3. The `ARCHITECTURE.md` sections the slice names. Do not read the whole file unless the slice says so.
 4. `jobcopilot/models.py`: the data contracts. Do not change a field without updating ARCHITECTURE.md section 12 in the same PR.
 
+## Environment
+The SessionStart hook runs `scripts/install_pkgs.sh` (editable install with dev extras). If an import
+fails anyway, run `pip install -e ".[dev]"` from the repo root, then continue.
+
 ## Slice protocol
 1. Branch `slice/<id>-<short-name>` from `main`.
 2. Build only what the slice lists. No refactors outside it, no extra features.

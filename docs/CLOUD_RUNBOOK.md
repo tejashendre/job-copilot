@@ -19,7 +19,9 @@ grant permissions on your accounts.
 3. **(you) Create the cloud environment** at https://claude.ai/code (environment settings):
    - Name: `job-copilot`
    - Network access: **Full** (the collector calls hundreds of job-board domains; "Trusted" only allows package registries and GitHub)
-   - Setup script: `pip install -e ".[dev]"`
+   - Setup script: **leave empty**. Setup scripts run outside the repo folder, so a project
+     install there fails the whole session (seen 12 Oct 2026). The repo installs itself instead,
+     through the SessionStart hook in `.claude/settings.json` -> `scripts/install_pkgs.sh`.
    - Environment variables: none yet. Phase 3 adds free API keys as **network secrets** (Pro/Max), so sessions use them without seeing them.
 
 ## B. Running one slice
