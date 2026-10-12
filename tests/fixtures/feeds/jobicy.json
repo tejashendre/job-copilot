@@ -1,0 +1,58 @@
+{
+ "apiVersion": "2.2.19",
+ "documentationUrl": "https://jobi.cy/apidocs",
+ "friendlyNotice": "Thanks for using Jobicy API! Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons redirect to the original job URL provided in this feed. That’s all! You might be building something amazing, we wish you the best of luck!",
+ "jobCount": 2,
+ "lastUpdate": "2026-10-12T12:37:19+00:00",
+ "nextCursor": "AgAAAABqzP9eAAAAAGrM1H8AAAAAAAJd8pGStyjVOt7ULMvdFdHp_0xjGsH--7hP_G6cSgT0AUpIbrlH5HJ5FUJ8eofqmzK8hJYZxgpGNmIwZOHJ78saUrM",
+ "hasMore": true,
+ "appliedFilters": {
+  "count": 2
+ },
+ "jobs": [
+  {
+   "id": 155123,
+   "url": "https://jobicy.com/jobs/155123-affiliates-business-development-manager-germany",
+   "jobSlug": "155123-affiliates-business-development-manager-germany",
+   "jobTitle": "Affiliates Business Development Manager - Germany",
+   "companyName": "OKX",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/c6a69151-221-1.png",
+   "jobIndustry": [
+    "Business Development"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Austria,  Germany",
+   "jobLevel": "Any",
+   "jobExcerpt": "Who We Are At OKX, we believe that the future will be reshaped by crypto, and ultimately contribute to every individual's freedom. OKX is a leading crypto exchange, and the developer of OKX Wallet, giving millions access to crypto trading and decentralized crypto applications (dApps). OKX is also a trusted brand by hundreds of large&hellip;",
+   "jobDescription": "<h3><strong>Who We Are</strong></h3>\n<p>At <a href=\"https://jobicy.com/company/okx\" target=\"_blank\" rel=\"noopener\">OKX</a>, we believe that the future will be reshaped by crypto, and ultimately contribute to every individual's freedom.</p>\n<p>OKX is a leading crypto exchange, and the developer of OKX Wallet, giving millions access to crypto trading and decentralized crypto applications (dApps). OKX is also a trusted brand by hundreds of large institutions seeking access to crypto markets. We are safe and reliable, backed by our Proof of Reserves.</p>\n<p>Across our multiple offices globally, we are united by our core principles: <em>We Before Me</em>, <em>Do the Right Thing</em>, and <em>Get Things Done</em>. These shared values drive our culture, shape our processes, and foster a friendly, rewarding, and diverse environment.</p>\n<p>OKX is part of OKG, a group that brings the value of Blockchain to users around the world, through our leading products OKX, OKX Wallet, OKLink and more.</p>\n<h3><strong>About the Opportunity</strong></h3>\n<p>We are looking for a dedicated and proactive Business Development Manager to join our team, specifically focused on high-volume Affiliates, Trading Communities and KOLs.</p>\n<p>As a Business Development Manager, you will play a key role in expanding our network of Affiliates (Key Opinion Leaders, Trading Communities, Traffic Websites), and (secondarily) VIP clients - in Germany. This role is responsible for those partnerships from a to z.</p>\n<h3><strong>What You'll Be Doing</strong></h3>\n<p><strong>Primary goal: </strong>maximize revenue in the region through onboarding and retention of affiliates.</p>\n<p><strong>Secondary: </strong>Expand the user base and grow awareness of the OKX brand</p>\n<p><strong>Affiliate Recruitment:</strong> Proactively search for and attract new affiliates, KOLs and trading/crypto communities and influencers, fostering strategic partnerships to enhance our network.</p>\n<p><strong>Results-Driven Approach: </strong>Implement strategies and campaigns to drive measurable results, focusing on creating content, increasing trading volume, acquiring new users, and promoting active transactions through affiliate channels.</p>\n<p><strong>Relationship Building:</strong> Manage and enhance relationships with local crypto influencers and KOLs, being in contact with them frequently, build partnerships with influencers for the purpose of user acquisition</p>\n<p><strong>Partnership Expansion: </strong>Initiate ",
+   "pubDate": "2026-10-12T12:37:19+00:00"
+  },
+  {
+   "id": 155122,
+   "url": "https://jobicy.com/jobs/155122-applied-scientist-pro-growth",
+   "jobSlug": "155122-applied-scientist-pro-growth",
+   "jobTitle": "Applied Scientist, Pro Growth",
+   "companyName": "Thumbtack",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2021/05/Jobicy-210503180426-842530.jpg",
+   "jobIndustry": [
+    "Data Science & Analytics"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Canada",
+   "jobLevel": "Senior",
+   "jobExcerpt": "Thumbtack helps millions of people confidently care for their homes. Thumbtack is the one app you need to take care of and improve your home - from personalized guidance to AI tools and a best-in-class hiring experience. Every day in every county of the U.S., people turn to Thumbtack to complete urgent repairs, seasonal maintenance&hellip;",
+   "jobDescription": "<h3><strong><a href=\"https://jobicy.com/company/thumbtack\" target=\"_blank\" rel=\"noopener\">Thumbtack</a> helps millions of people confidently care for their homes.</strong></h3>\n<p>Thumbtack is the one app you need to take care of and improve your home - from personalized guidance to AI tools and a best-in-class hiring experience. Every day in every county of the U.S., people turn to Thumbtack to complete urgent repairs, seasonal maintenance and bigger improvements. We help homeowners know which projects to do, when to do them and who to hire from our growing community of 300,000 local service businesses. If making an impact inspires you, join us. Imagine what we’ll build together.</p>\n<h3><strong>About the Applied Science Team</strong></h3>\n<p>We’re looking for applied scientists with deep expertise in machine learning, optimization, building data products, and/or statistical models. As part of a small product team you will have full ownership over your domain, so you should be a person who dreams big, then executes well.</p>\n<p>At Thumbtack, the Applied Science team is responsible for a wide variety of problems spanning AI, machine learning, statistics, and computer science:</p>\n<ul>\n<li>\n<p><em>Improve customer and service provider matching.</em> Matching and optimization algorithms are fundamental to Thumbtack’s product: we now service millions of matches per week. Identifying better matches between customers and service providers has an incredible impact on the experience of customers and professionals transacting on our platform.</p>\n</li>\n<li>\n<p><em>Model complex relationships in the presence of many confounding factors.</em> Predictive modeling problems are everywhere across our product. Our team works to scope, design and implement machine learning models to support Thumbtack’s product and marketing.</p>\n</li>\n<li>\n<p><em>Characterize marketplace dynamics.</em> Thumbtack’s marketplaces consist of thousands of active markets across our service categories and U.S. cities. Via exploratory data analysis and experimental design, our team works to understand trends and behaviors within these markets.</p>\n</li>\n<li>\n<p><em>Build AI features.</em> Use state-of-the-art approaches such as large language models (LLMs), reinforcement learning and agentic workflows to enhance customer / pro experience, increase acquisition and marketplace efficiency, and to automate and enhance internal processes.</p>\n</li>\n<li>\n<p><em>Build a healthy marketplace.</em> We evol",
+   "pubDate": "2026-10-12T12:37:19+00:00",
+   "salaryMin": 161500,
+   "salaryMax": 209000,
+   "salaryCurrency": "CAD",
+   "salaryPeriod": "yearly"
+  }
+ ],
+ "statusCode": 200,
+ "success": true
+}
