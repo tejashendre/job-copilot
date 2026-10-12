@@ -55,3 +55,4 @@ applications_v3/
 # SQLite write-ahead journal, transient.
 *.sqlite3-journal
 *.egg-info/
+.cache/

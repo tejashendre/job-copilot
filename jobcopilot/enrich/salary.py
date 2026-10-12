@@ -1,0 +1,106 @@
+"""Salary from posting text: amounts, currency, period, and EUR per year.
+
+A currency marker is required, so bare numbers never count. The period must be stated near the
+amount; the one inference allowed is that a stated amount of 15,000 or more with no period is
+annual. Day and hour rates keep their period but get no EUR/year figure (working time is unknown).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+ANNUAL_FLOOR = 15_000
+
+_CURRENCIES = {
+    "€": "EUR", "eur": "EUR", "euro": "EUR", "euros": "EUR",
+    "£": "GBP", "gbp": "GBP",
+    "$": "USD", "usd": "USD", "us$": "USD",
+    "chf": "CHF", "fr.": "CHF",
+    "sek": "SEK", "nok": "NOK", "dkk": "DKK", "pln": "PLN", "zł": "PLN", "czk": "CZK", "kč": "CZK",
+    "huf": "HUF", "ron": "RON", "bgn": "BGN", "isk": "ISK",
+    "cad": "CAD", "c$": "CAD", "aud": "AUD", "a$": "AUD", "nzd": "NZD", "sgd": "SGD", "s$": "SGD",
+}
+_CUR = r"(?:€|£|us\$|c\$|a\$|s\$|\$|zł|kč|fr\.|eur(?:os?)?|gbp|usd|chf|sek|nok|dkk|pln|czk|huf|ron|bgn|isk|cad|aud|nzd|sgd)"
+_NUM = r"\d{1,3}(?:[.,'’  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
+def _amt(n: str, k: str) -> str:
+    return rf"(?P<{n}>{_NUM})\s?(?P<{k}>k\b)?"
+
+_SPAN = re.compile(
+    rf"(?:(?P<c1>{_CUR})\s?)?" + _amt("a", "ka")
+    + rf"(?:\s?(?:-|–|\u2014|to|bis|à|a|and|und|et)\s?(?:(?P<c2>{_CUR})\s?)?" + _amt("b", "kb") + r")?"
+    + rf"(?:\s?(?P<c3>{_CUR})(?![a-z]))?",
+    re.IGNORECASE,
+)
+
+_PERIODS = [
+    ("hour", r"per hour|hourly|an hour|/\s?h(?:ou)?r\b|/h\b|pro stunde|par heure|por hora|stündlich|l'heure"),
+    ("day", r"per day|daily|a day|/\s?day|pro tag|par jour|por d[ií]a|täglich"),
+    ("month", r"per month|monthly|a month|/\s?(?:month|mo)\b|pro monat|monatlich|par mois|mensuel|por mes|mensual|al mes|/\s?mois|brut mensuel|per maand|per m[eå]nad"),
+    ("year", r"per year|per annum|annual|yearly|a year|p\.?a\.?\b|/\s?(?:year|yr)\b|pro jahr|j[aä]hrlich|im jahr|par an|annuel|/\s?an\b|por a[nñ]o|anual|al a[nñ]o|per jaar|per [aå]r|/\s?[aå]r\b|brutto jahr"),
+]
+
+
+@dataclass
+class Salary:
+    min: float
+    max: float
+    currency: str
+    period: str          # year | month | day | hour | ""
+    eur_year: float | None
+
+
+def _to_float(token: str, k: bool) -> float:
+    """Amount from "50,000", "50.000", "3.500,50", "90'000", "50 000" or "4200.5"; `k` multiplies by 1000."""
+    t = token.replace("\u2019", "'")
+    seps = [i for i, c in enumerate(t) if c in ".,"]
+    decimal = ""
+    if seps:
+        last = seps[-1]
+        tail = t[last + 1:]
+        kinds = {t[i] for i in seps}
+        if len(kinds) > 1 or (len(seps) == 1 and len(tail) != 3):
+            decimal = tail  # the last separator is the decimal mark
+            t = t[:last]
+    whole = re.sub(r"[.,' \u00a0]", "", t)
+    value = float(f"{whole}.{decimal}" if decimal else whole)
+    return value * 1000 if k else value
+
+
+def _period_near(text: str, start: int, end: int) -> str:
+    window = text[max(0, start - 25): end + 45].lower()
+    best, best_pos = "", len(window) + 1
+    for name, pattern in _PERIODS:
+        m = re.search(pattern, window)
+        if m and m.start() < best_pos:
+            best, best_pos = name, m.start()
+    return best
+
+
+def parse_salary(text: str, rates: dict[str, float] | None = None) -> Salary | None:
+    """First salary stated in `text`, or None. `rates` = units of currency per 1 EUR (see fx.py)."""
+    for m in _SPAN.finditer(text or ""):
+        cur = m.group("c1") or m.group("c2") or m.group("c3")
+        if not cur:
+            continue
+        try:
+            lo = _to_float(m.group("a"), bool(m.group("ka")))
+            hi = _to_float(m.group("b"), bool(m.group("kb"))) if m.group("b") else lo
+        except ValueError:
+            continue
+        if m.group("b") and not m.group("kb") and m.group("ka") and hi < 1000:
+            hi *= 1000  # "50k - 70" style
+        if hi < lo:
+            lo, hi = hi, lo
+        period = _period_near(text, m.start(), m.end())
+        if not period and lo >= ANNUAL_FLOOR:
+            period = "year"
+        currency = _CURRENCIES[cur.lower()]
+        factor = {"year": 1, "month": 12}.get(period)
+        eur = None
+        if factor and rates and currency in rates:
+            eur = round((lo + hi) / 2 * factor / rates[currency], 2)
+        if not period and not eur and lo < 100:
+            continue  # a stray small number next to a currency sign, not a pay figure
+        return Salary(lo, hi, currency, period, eur)
+    return None

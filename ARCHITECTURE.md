@@ -197,7 +197,7 @@ commits only to the `data` branch, so `main` history stays code-only.
 
 **Stack:** Python 3.12, `httpx` and `pyyaml` at the core. Optional groups added by the slice
 that needs them: `enrich` (langdetect), `match` (fastembed), `site` (FastAPI, uvicorn, Jinja),
-`dev` (pytest, respx). Tests that touch real APIs carry `@pytest.mark.live` and never run in CI.
+`dev` (pytest, respx, langdetect so enrichment tests run in CI). Tests that touch real APIs carry `@pytest.mark.live` and never run in CI.
 
 **Config gotcha (found 12 Oct 2026):** YAML reads bare `NO`, `ON`, `OFF`, `YES` as booleans.
 Country code `NO` must be quoted, and no config key may be named `off`. A test guards this.
