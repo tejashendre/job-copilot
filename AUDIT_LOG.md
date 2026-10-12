@@ -44,3 +44,8 @@
 - Built jobcopilot/collect/ (common.py, ats/ with 8 adapters: greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor); BoardError on every failed fetch. Known limits: SmartRecruiters list has no description (empty, refetch on demand); Personio has no country; Workable fixture is hand-written (live API returned 429 from the build network).
 - Evidence: pytest 68 passed, 8 live deselected; 7 of 8 fixtures are real responses trimmed to 2 jobs; `pytest -m live`: 7 passed, Workable failed with HTTP 429 (run it by hand from another network).
 - Next: slice 1.2 Collector runner and freshness.
+
+## 2026-10-12 - Review and merge of slice 1.1 (PR #1)
+- Cloud session (Sonnet) built 8 ATS adapters, 68 offline tests; cost about $1 of the $100 cloud credit. Local review fixed one bug: the Workable live test used board "workable" (HTTP 404 from any network); replaced the hand-written fixture with a real capture of board "blueground" (8 jobs) fetched from the home network. CI green; squash-merged as df98c39.
+- Branch protection is unavailable on a private repo on the free GitHub plan (API 403). CLAUDE.md now forbids pushing to main, moves log entries into PR bodies so parallel slices do not conflict, and fixes the install and test commands.
+- Next: Wave A in parallel: 1.2 (Opus), 1.3, 1.6, 1.7 (Sonnet).

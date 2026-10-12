@@ -15,3 +15,6 @@
 - Mistral Vibe CLI is open source; Devstral 2 is free only on the Experiment plan (trains on data; Tejas accepts this). (2026-10-12)
 - YAML 1.1 (PyYAML) parses bare NO/ON/OFF/YES as booleans: Norway "NO" became False and a key named `off` became False. Quote codes; guard with a test. (2026-10-12)
 - Cloud sessions do not see ~/.claude/CLAUDE.md; owner rules must be restated in the repo CLAUDE.md. (2026-10-12)
+- Slice 1.1 on Sonnet cost about $1 of cloud credit for 8 adapters and 68 tests. Budget is not the constraint; review quality is. (2026-10-12)
+- Workable blocks cloud IPs (HTTP 429, Cloudflare 1015) but answers from the home network; capture Workable fixtures locally. (2026-10-12)
+- Private repos on the free GitHub plan cannot use branch protection or rulesets (API 403); protection is a rule in CLAUDE.md. (2026-10-12)

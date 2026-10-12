@@ -11,6 +11,11 @@ One slice per session. Tick it, log it in `AUDIT_LOG.md`, open a PR, stop.
 
 ## Phase 1 - Feed (no keys needed)
 
+Parallel waves (independent slices can run at the same time, one cloud session each):
+- Wave A, now: 1.2, 1.3, 1.6, 1.7
+- Wave B, after A is merged: 1.4, 1.5, 1.8
+- Wave C: 1.9
+
 - [x] **1.1 ATS adapters** (S; ARCH 4, 12)
   Build `jobcopilot/collect/ats/` with one function per ATS: `fetch(board) -> list[Job]`, raising `BoardError` on failure (never returning [] for a failed fetch).
   Greenhouse (`boards-api.greenhouse.io/v1/boards/{b}/jobs?content=true`), Lever (`api.lever.co/v0/postings/{b}?mode=json`), Ashby (`api.ashbyhq.com/posting-api/job-board/{b}?includeCompensation=true`), Workable, SmartRecruiters, Recruitee, Personio, Teamtailor.
@@ -20,6 +25,7 @@ One slice per session. Tick it, log it in `AUDIT_LOG.md`, open a PR, stop.
 - [ ] **1.2 Collector runner and freshness** (O; ARCH 3, 4)
   `jobcopilot/collect/runner.py`: read `data/companies.csv`, fetch tier-1 boards every run and a rotating seventh of tier-2, concurrency with per-host limits, retry with backoff, circuit breaker per ATS host.
   Merge with the previous `data/jobs_live.jsonl`: keep `first_seen`, update `last_seen`; a job absent from a **successful** fetch is dropped (closed count recorded); a failed board keeps its jobs. Write `data/jobs_live.jsonl` sorted by id, and `data/run_health.json` (`RunHealth`). Update company stats and tiers.
+  Set `Job.company` from the registry's `Company.name` (Lever and Ashby return no company name).
   CLI: `jobcopilot collect`. Done when: tests prove (a) a vanished job disappears, (b) a failed board keeps its jobs, (c) a timeout is never read as an empty board.
 
 - [ ] **1.3 Registry seed** (S; ARCH 4)
@@ -38,7 +44,7 @@ One slice per session. Tick it, log it in `AUDIT_LOG.md`, open a PR, stop.
   `jobcopilot/collect/feeds/`: Sweden JobTech, Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK as `ats="feed"`. Respect each feed's rate and attribution rules (keep source URL). 7-day expiry from `preferences.yaml`. Fixtures + offline tests.
 
 - [ ] **1.7 Enrichment** (S; ARCH 6 S0 inputs)
-  `jobcopilot/enrich/`: language of the posting (`langdetect`), seniority from title, salary parse and normalise to EUR/year (monthly vs annual), `years_asked`, `languages_required` with level, repost detection, ESCO skill mapping (download the ESCO CSV once into `tests/fixtures` or a cache dir, match skill labels in English; pin the ESCO version). Pure functions, table-driven tests including French, German and Spanish postings.
+  `jobcopilot/enrich/`: language of the posting (`langdetect`), seniority from title, location to ISO country beyond the adapters' country-name map (city-only locations such as "Paris" or "Dublin", native names such as "Deutschland", and the European codes the map lacks: AL, AD, BA, LI, MC, MD, ME, MK, RS, SM, UA, XK), salary parse and normalise to EUR/year (monthly vs annual), refetch descriptions where the list endpoint has none (SmartRecruiters), `years_asked`, `languages_required` with level, repost detection, ESCO skill mapping (download the ESCO CSV once into `tests/fixtures` or a cache dir, match skill labels in English; pin the ESCO version). Pure functions, table-driven tests including French, German and Spanish postings.
 
 - [ ] **1.8 Visa engine layers 1-3** (O; ARCH 5)
   `jobcopilot/visa/`: route and threshold from `config/visa_rules.yaml` (stale after 90 days), employer licence from the registry flags, posting-text signals (positive and negative phrases, quoted). Output `visa` OPEN/CHECK/CLOSED and `visa_reason`. Never CLOSED on missing salary alone.

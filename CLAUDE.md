@@ -13,13 +13,19 @@ rules do not exist in the cloud, so the ones that matter are restated here.
 
 ## Environment
 The SessionStart hook runs `scripts/install_pkgs.sh` (editable install with dev extras). If an import
-fails anyway, run `pip install -e ".[dev]"` from the repo root, then continue.
+fails anyway, run `python3 -m pip install -e ".[dev]"` from the repo root, then continue.
+Always run tests as `python3 -m pytest -q`: the bare `pytest` on PATH is a separate tool install
+without this package.
+Workable (apply.workable.com) blocks cloud IPs with HTTP 429; its live test runs on Tejas's machine.
 
 ## Slice protocol
-1. Branch `slice/<id>-<short-name>` from `main`.
+1. Work on the branch the session gives you (for example `claude/...`), created from `main`.
+   Never push to `main` directly: it is unprotected on the free GitHub plan, so this rule is the protection.
 2. Build only what the slice lists. No refactors outside it, no extra features.
 3. `pytest -q` must pass. Tests that call real job-board APIs are marked `@pytest.mark.live` and are run by hand, never in CI. Every network adapter also gets an offline test against a saved fixture in `tests/fixtures/`.
-4. Tick the slice in `task.md`, append a 3-line entry to `AUDIT_LOG.md` (what was built, evidence such as test counts or measured numbers, next slice).
+4. Do NOT edit `task.md` or `AUDIT_LOG.md`: slices run in parallel and those files would conflict.
+   Put a 3-line log entry (built / evidence with numbers / follow-ups) at the top of the PR body;
+   the reviewer copies it into `AUDIT_LOG.md` and ticks `task.md` when merging.
 5. Open a pull request titled `Slice <id>: <name>`, with the measured results in the body. Then stop.
 6. If the slice is ambiguous or blocked, do not guess: write the question in the PR body under "Blocked", commit what is done, and stop.
 

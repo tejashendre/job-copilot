@@ -8,9 +8,9 @@ fi
 
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/..}" || exit 0
 
-if ! pip install -q -e ".[dev]" 2>/tmp/pip_err.txt; then
+if ! python3 -m pip install -q -e ".[dev]" 2>/tmp/pip_err.txt; then
   # Ubuntu 24.04 can mark the system Python as externally managed.
-  pip install -q --break-system-packages -e ".[dev]" 2>>/tmp/pip_err.txt \
+  python3 -m pip install -q --break-system-packages -e ".[dev]" 2>>/tmp/pip_err.txt \
     || echo "install_pkgs: pip install failed, see /tmp/pip_err.txt"
 fi
 exit 0
