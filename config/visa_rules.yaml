@@ -1,0 +1,49 @@
+# One row per country route. Every number needs an official source and a check date.
+# status: verified | verify (seeded from Career OS, recheck against the official source) | unverified
+# Rows older than 90 days are treated as stale by the visa engine.
+# Never invent a threshold: leave it null until an official source is read.
+
+rules:
+  - country: FR
+    route: "Passeport talent - salarie qualifie"
+    threshold_eur_year: 39582
+    employer_licence_required: false
+    source: "Career OS 4.6a, ministerial decree of August 2025"
+    checked_on: "2026-08-28"
+    status: verify
+    notes: "No reduced young-graduate figure. ESCP Grade de Master qualifies."
+
+  - country: NL
+    route: "Highly skilled migrant, reduced criterion for recent graduates"
+    threshold_eur_year: 37464   # EUR 3,122/month excluding holiday allowance, x12
+    employer_licence_required: true   # employer must be an IND recognised sponsor
+    source: "Career OS 4.6a; IND public register of recognised sponsors"
+    checked_on: "2026-08-28"
+    status: verify
+    notes: "Graduates within three years of graduation."
+
+  - country: DE
+    route: "EU Blue Card, recent graduate rate"
+    threshold_eur_year: 45934.20
+    employer_licence_required: false
+    source: "Career OS 4.6a"
+    checked_on: "2026-08-28"
+    status: verify
+    notes: "German usually expected in business roles. Recheck the 2026 figure."
+
+  - country: GB
+    route: "Skilled Worker"
+    threshold_eur_year: null
+    employer_licence_required: true   # employer must be on the UK register of licensed sponsors
+    source: ""
+    checked_on: ""
+    status: unverified
+
+  - country: IE
+    route: "Critical Skills / General Employment Permit"
+    threshold_eur_year: null
+    employer_licence_required: false
+    source: ""
+    checked_on: ""
+    status: unverified
+    notes: "Career OS 4.6a marks Ireland closed for this profile; read the reason before relying on any route."

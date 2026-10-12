@@ -1,0 +1,206 @@
+# Job Copilot - Architecture
+
+**Version 4.0, 12 October 2026. The only architecture document.** V3 was removed from
+the working tree on this date; it is recoverable from git tag `v3-final` (commit
+`d5f5475`). Nothing in V3 is a source of truth any more.
+
+## 0. Purpose
+
+Every open job worth Tejas's attention, from all of Europe and the English-speaking
+markets where he can get work rights, lands in one job system on his own website
+(hosted on his Oracle Cloud VPS). Each job arrives with a visa verdict, a
+point-by-point fit map and a plan to reach the people who hire. Old jobs disappear
+by themselves. Tailored applications come later, on top of the same data.
+
+## 1. Principles
+
+1. The employer's own ATS is the truth; every other board only tells us a company exists.
+2. **Targeting is generous, claims are strict.** Only legal, language and licence
+   barriers block. Years of experience, preferred qualifications and tools never block.
+3. AI only where nothing cheaper works; never depend on one provider.
+4. Everything the system decides is logged and explainable.
+5. The system drafts; Tejas sends. No auto-apply, no auto-message.
+6. Personal data lives in `config/`, never in code.
+
+## 2. Module map (no overlaps, nothing missing)
+
+| # | Module | Owns |
+|---|---|---|
+| M1 | Registry | Which employers exist and where their job boards are |
+| M2 | Collection | Reading jobs, freshness, expiry, run health |
+| M3 | Enrichment | Language, seniority, salary, requirements, ESCO skills, ghost-job signals, company facts. Zero AI |
+| M4 | Visa | Route and salary per country, employer licence, posting signals, form knockout questions, truthful answer strategy |
+| M5 | Matching | Stages S0 to S3 |
+| M6 | AI router | Which free model answers which call; quotas; failover |
+| M7 | Dossier | Point-by-point fit map, value pitch options, reach plan |
+| M8 | Application kit | Form answers, CV and cover note (later stage) |
+| M9 | Reach | People, warm paths, follow-up cadence |
+| M10 | Logger | Event log; Pipeline, Gaps, What-works, Market Fit Map |
+| M11 | Website | The job system on Tejas's site: Today page, actions, views |
+| M12 | Operations | Schedules, hosting, secrets, monitoring |
+| M13 | Governance | Claims, privacy, terms of service, human approval |
+
+## 3. Data flow
+
+```
+ GitHub Actions (twice daily, free)                 Oracle VPS (Docker Compose)
+ ---------------------------------                  ---------------------------
+ M1 registry  -> data/companies.csv                 M11 website  (custom domain, login)
+ M2 collect   -> M3 enrich -> M4 visa                 pulls the `data` branch on a schedule
+ M5 S0,S1 (no AI) -> M6 S2 triage                     writes decisions to events.jsonl
+            -> data/jobs_live.jsonl (rewritten)       backs events.jsonl up daily
+            -> data/run_health.json                 n8n: glue only (reminders, Telegram later)
+ commit data/ to the `data` branch only (keeps `main` history to code)
+```
+
+Single-writer rule: Actions alone writes jobs; the website alone writes decisions.
+They never edit the same file.
+
+## 4. Coverage (M1, M2)
+
+| Layer | Sources | Role |
+|---|---|---|
+| A. Employer ATS | Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, Pinpoint, Workday | Truth. Closed jobs vanish from the payload |
+| B. Official feeds | Sweden JobTech, Norway NAV, France Travail, UK Reed, Adzuna (19 countries), Germany Arbeitsagentur (unofficial endpoint), Canada Job Bank (monthly), Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK | Employers without a public ATS |
+| C. Discovery | Common Crawl index of ATS hosts, yc-oss (~5,700 YC companies), UK sponsor register (~126,000), Dutch IND register, Built In / Station F / WTTJ / LinkedIn (via Apify free credit) as hints | Adds companies to M1, never jobs |
+
+Country priority: all of Europe; then English-speaking markets with realistic work
+routes (UK, Ireland, Canada, Australia, New Zealand, US, Singapore). India off by default.
+
+Robustness: tiered reading (priority boards every run, others in weekly rotation,
+tiers move with results); per-host rate limits, backoff and circuit breakers; a
+run-health file naming every failure; **absent = gone only after a successful fetch**;
+feed jobs expire after 7 days unless seen again and are liveness-checked with
+Playwright CLI; dedupe on company + normalised title + city.
+
+Honest limit: only employers that publish on a public ATS board or an official feed
+can be read without a login. The first registry run measures how many that is.
+
+## 5. Visa (M4)
+
+Most postings never mention visas; the real filter is the HR question on the form.
+Verified 12 Oct 2026: Greenhouse's public API returns the form (`?questions=true`), and
+Datadog's carries a required "Are you legally authorised to work full-time in the
+country where this job is based?". The knockout is visible before applying.
+
+| Layer | Output |
+|---|---|
+| 1. Route math from `config/visa_rules.yaml` (route, threshold, official source, `checked_on`) | Route possible at this salary? |
+| 2. Employer licence where required (UK, NL registers) | Licensed / not / not required |
+| 3. Posting text signals (positive and negative phrases, quoted) | Signal |
+| 4. Form pre-read: knockout present, required, free-text box | KNOCKOUT-RISK |
+| 5. Truthful answer + per-country clarification text | Prepared answers |
+| 6. Outcomes per company and question type | Feeds What-works |
+
+Verdict: **OPEN**, **CHECK**, **CLOSED**. Strong-fit jobs with a knockout go to "reach
+first". Work status is never misstated.
+
+## 6. Matching (M5) and AI router (M6)
+
+```
+ S0 rules, 0 tokens       closed, language, visa CLOSED, duplicates, ghost signals
+ S1 scoring, 0 tokens     ESCO skill overlap + local embeddings vs capability profile
+                          + freshness. Ranks; never blocks on soft requirements
+ S2 triage, cheap LLM     5-10 jobs per call -> requirement map
+ S3 dossier, strong LLM   ~30 best jobs/day -> Fit-and-Reach dossier
+```
+
+Free capacity (October 2026, community-measured, changes without notice):
+
+| Rung | Provider | Approx. free capacity | Use |
+|---|---|---|---|
+| 0 | Rules, ESCO, local embeddings | Unlimited | S0, S1 |
+| 1 | Groq Llama 3.1 8B | ~14,400 req/day | S2 |
+| 1 | Gemini Flash-Lite | ~500 req/day | S2 |
+| 1 | Mistral Experiment plan (training on our data accepted) | Per console | S2, S3 |
+| 1 | Cloudflare Workers AI | 10,000 neurons/day | S2 overflow |
+| 1 | OpenRouter free models | 50 req/day | S2 overflow |
+| 2 | Gemini 3.x Flash | ~20 req/day | S3 |
+| 2 | Groq Llama 3.3 70B | ~1,000 req/day | S3 |
+| 3 | A paid subscription, if Tejas chooses one later | - | Application kit |
+
+Router: per-provider daily quota ledger; failover before a limit; batching; send
+extracted requirements, not full postings; schema-validated JSON, one retry, then
+the next rung; results cached by job hash forever; if all quotas are spent, jobs wait
+for the next run. Only the public-safe capability profile is sent to any provider.
+No model runs on the Oracle VPS.
+
+**Evaluation set:** 30 jobs labelled by Tejas (apply / maybe / no + reason). Every rule
+or prompt change must keep agreement with the labels, and no fitting job may be
+blocked on a soft requirement.
+
+## 7. Fit-and-Reach dossier (M7, M9)
+
+1. **Gates**: visa verdict, language, licence.
+2. **Point-by-point fit map**: each requirement -> PROVEN / TRANSFERABLE / BRIDGEABLE
+   (with a 30/60/90-day plan) / HARD-MISSING -> evidence or bridge -> talking point.
+3. **Value pitch**: three generated options in one template ("You are hiring because
+   [problem]. In 90 days I would [deliverable], the way I [proof]."), plus a question
+   version for outreach. Labelled hypotheses; the first conversation tests them.
+4. **Reach plan**: hiring manager, 2-3 team members, recruiter; legitimate places to
+   find them; angle per person; one proof-of-work idea; warm paths first (ESCP,
+   Zalando, PitchBook alumni); new jobs first; follow-ups at day 5 and 12, then stop.
+
+## 8. Application kit (M8) - later stage
+
+Form questions pre-read, `config/answers.yaml`, long answers drafted from the dossier,
+truthful CV changes as changed LaTeX blocks on `resume/master_resume.tex`, cover note,
+optional Playwright fill that stops before Submit. Records which CV and answers went where.
+
+## 9. Logger (M10)
+
+`events.jsonl`, append-only: seen, judged, shown, skipped(reason), saved, applied,
+form_question, contacted, replied, interview, rejected(stage, reason), offer, gap_found.
+Views: **Pipeline**, **Gaps** (recurring missing requirements across best matches = the
+learning list), **What works** (rates by country, channel, angle; repeated skip reasons
+proposed as rules, adopted only on approval), **Market Fit Map** (weekly: which role
+families have the most strong, visa-OPEN fits, and how demand moves).
+
+## 10. Repository layout
+
+```
+ARCHITECTURE.md  CLAUDE.md  AGENTS.md  README.md  task.md  AUDIT_LOG.md  LEARNINGS.md
+pyproject.toml   docs/CLOUD_RUNBOOK.md
+config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labels.csv
+             seed_boards.csv (1.3)  answers.yaml (phase 6)
+jobcopilot/  models.py  config.py  cli.py
+             registry/ collect/ enrich/ visa/ match/ ai/ dossier/ site/   (added by slices)
+data/        companies.csv  jobs_live.jsonl  run_health.json   (on the `data` branch)
+tests/       test_contracts.py, one test file per module, fixtures/
+resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
+.github/workflows/ci.yml   collect.yml (4.1)
+```
+
+## 11. Build phases
+
+| Phase | Content | Needs from Tejas |
+|---|---|---|
+| **1. Feed** | M1 registry, M2 collectors, M3 enrichment, M4 visa layers 1-3, M5 S0-S1, `data/` files, run health, tests | Nothing to start. Later: API keys for Reed, Adzuna, NAV, France Travail |
+| **2. Website** | M11 job system with Today page, Apply/Save/Skip, M10 logger and views; runs locally first | Nothing to start |
+| **3. AI** | M6 router, S2 and S3, M7 dossier, M4 layer 4 (form pre-read) | Free API keys; 30 evaluation labels; starter capability profile |
+| **4. Automation** | GitHub Actions schedule, private repo, security pass | A private GitHub repo |
+| **5. Oracle** | Website container on the VPS behind his domain and login; n8n glue | VPS access details |
+| **6. Applications** | M8 application kit, M9 follow-ups, Telegram | Decisions on subscription and Telegram |
+
+## 12. Contracts and stack
+
+**Contracts** live in `jobcopilot/models.py` and are the only shapes modules exchange:
+`Company` (one row of `data/companies.csv`), `Job` (one line of `data/jobs_live.jsonl`,
+id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (one line of
+`events.jsonl`), `RunHealth` (`data/run_health.json`). Adding a field: update models.py,
+this section and a test in the same PR. `Job.from_dict` ignores unknown fields so old and
+new files stay readable.
+
+**Storage:** flat files in git. `jobs_live.jsonl` is sorted by id so daily diffs stay small;
+descriptions are trimmed to 6,000 characters and refetched on demand. The scheduled run
+commits only to the `data` branch, so `main` history stays code-only.
+
+**Stack:** Python 3.12, `httpx` and `pyyaml` at the core. Optional groups added by the slice
+that needs them: `enrich` (langdetect), `match` (fastembed), `site` (FastAPI, uvicorn, Jinja),
+`dev` (pytest, respx). Tests that touch real APIs carry `@pytest.mark.live` and never run in CI.
+
+**Config gotcha (found 12 Oct 2026):** YAML reads bare `NO`, `ON`, `OFF`, `YES` as booleans.
+Country code `NO` must be quoted, and no config key may be named `off`. A test guards this.
+
+**Repo privacy:** the GitHub repo starts from a clean orphan commit. V3 history (career
+documents, profile files) stays local under tag `v3-final` and is never pushed.

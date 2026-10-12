@@ -1,0 +1,56 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.aux
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.pdf
+applications/**/Resume.pdf
+applications/**/Cover_Letter.pdf
+Job_Copilot/applications/**/*.pdf
+archive/old_v2/secrets_inventory_private.md
+
+# Generated runtime state. Large, reproducible, never source of truth.
+runtime/
+tmp/
+output/
+source_reports/
+
+# P0 item 8. The twelve exported markdown reports, moved here out of the repo root.
+# Ignored because every one of them is a pure function of the SQLite database:
+# each carries a machine-written header and is rewritten wholesale on every run, so
+# tracking them produced a twelve-file diff on every `python -m job_copilot_v3 run`
+# and buried the four hand-written documents that ARE source of truth
+# (README.md, DECISIONS.md, TJ_CAREER_OS.md, P0_BUILD_PLAN.md - all still tracked).
+# Caveat, stated rather than hidden: the database is itself ignored above, so a
+# fresh clone cannot regenerate these. That is already true of runtime/ and
+# source_reports/; the database is protected by the backup job, not by git.
+reports/
+# NOT ignored: the SourceSansPro fonts in the project root are required by
+# master_resume.tex and master_cover_letter.tex. Ignoring them once already broke
+# every cover letter compile. Only fonts outside the root are excluded.
+**/fonts/*.otf
+**/fonts/*.ttf
+
+
+# Disposable. Holds files the live system does not use, plus packets for roles
+# that later scored No. Some generated packet filenames exceed the Windows path
+# limit, which git cannot index.
+_ARCHIVE/
+applications_v3/
+
+# SQLite write-ahead journal, transient.
+*.sqlite3-journal

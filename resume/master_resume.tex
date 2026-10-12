@@ -1,0 +1,258 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Author: Tejas Hendre                                 %
+% MASTER RESUME V2                                     %
+% Management Consulting | Business Transformation      %
+% Strategy | Customer & Commercial Transformation      %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[a4paper,10pt]{article}
+
+% =====================================================
+% FONT ENCODING & ATS TEXT EXTRACTION
+% =====================================================
+\usepackage[T1]{fontenc}
+
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+% =====================================================
+% TYPOGRAPHY
+% =====================================================
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage[final]{microtype}
+
+% Avoid awkward word splitting
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=0.6em
+
+% =====================================================
+% COLOUR SYSTEM
+% =====================================================
+\usepackage{xcolor}
+
+\definecolor{headerblue}{HTML}{1F3A5F}
+\definecolor{linkblue}{HTML}{145DA0}
+\definecolor{bodytext}{HTML}{222222}
+
+\color{bodytext}
+
+% =====================================================
+% PAGE GEOMETRY
+% =====================================================
+\usepackage[
+    a4paper,
+    left=0.45in,
+    right=0.45in,
+    top=0.10in,
+    bottom=0.10in
+]{geometry}
+
+\pagestyle{empty}
+\raggedbottom
+
+% =====================================================
+% DOCUMENT STRUCTURE
+% =====================================================
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% =====================================================
+% SECTION FORMATTING
+% =====================================================
+\titleformat{\section}
+    {\color{headerblue}\large\bfseries}
+    {}
+    {0em}
+    {}
+    [\color{headerblue}\titlerule]
+
+% Stronger visual separation between major sections.
+% {left}{space before}{space after}
+\titlespacing*{\section}
+    {0pt}
+    {0.78em}
+    {0.48em}
+
+% =====================================================
+% BULLET FORMATTING
+% =====================================================
+% topsep controls separation between role metadata and
+% the bullet block.
+%
+% itemsep controls breathing room between achievements.
+\setlist[itemize]{
+    leftmargin=1.12em,
+    labelsep=0.42em,
+    topsep=0.22em,
+    itemsep=0.30em,
+    parsep=0pt,
+    partopsep=0pt
+}
+
+% =====================================================
+% CONTROLLED SPACING SYSTEM
+% =====================================================
+
+% Header to first section
+\newcommand{\headerGap}{\vspace{0.30em}}
+
+% Employer / role to employer / role
+\newcommand{\roleGap}{\vspace{0.55em}}
+
+% Education entry to education entry
+\newcommand{\educationGap}{\vspace{0.34em}}
+
+% Project / engagement to project / engagement
+\newcommand{\projectGap}{\vspace{0.28em}}
+
+% Compact separation inside non-list content
+\newcommand{\contentGap}{\vspace{0.18em}}
+
+% =====================================================
+% HYPERLINK SYSTEM
+% =====================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue,
+    pdfborder={0 0 0},
+    pdfauthor={Tejas Hendre},
+    pdftitle={Tejas Hendre Resume},
+    pdfsubject={Professional Resume}
+}
+
+\urlstyle{same}
+
+% =====================================================
+% DOCUMENT
+% =====================================================
+
+\begin{document}
+
+
+% =====================================================
+% Header
+% =====================================================
+
+\begin{center}
+
+\textbf{\LARGE Tejas Hendre} \\[0.30em]
+\textbf{Management Consultant} \textbullet{} Strategy \& Business Transformation \textbullet{} Customer \& Commercial Transformation \\[0.22em]
+Mumbai, India \textbar{} Open to Relocation \textbar{} \href{mailto:tejas.hendre@edu.escp.eu}{tejas.hendre@edu.escp.eu} \textbar{} +91 9869609014 \textbar{} \href{https://linkedin.com/in/tejashendre}{LinkedIn} \textbar{} \href{https://www.tejashendre.com/}{tejashendre.com}
+
+\end{center}
+% =====================================================
+% Professional Experience
+% =====================================================
+\section{Professional Experience}
+
+\textbf{Partner Consulting Intern, Fashion Brand Consulting} \textbar{} \textbf{Zalando SE} \hfill \textbf{Berlin, Germany} \\
+\textit{Europe's Leading Online Fashion Platform, 27 Markets} \hfill \textit{Jan 2026 to Apr 2026}
+
+\begin{itemize}
+    \item Resolved \textbf{40+ Salesforce partner cases} across catalogue, inventory, billing, contract and compliance workflows, coordinating Legal, Finance, IT, ZPS and Partner Care to clear operational blockers.
+    \item Assessed prospective Partner Program brands across assortment, pricing, digital presence and market positioning, producing structured evaluations ahead of onboarding decisions.
+    \item Analysed GMV, NMV, pricing, availability, assortment and stock performance in \textbf{MicroStrategy}, translating findings into KPI reporting and strategic presentations for partner reviews.
+    \item Presented Gemini and workflow-automation use cases, identifying an \textbf{estimated opportunity of up to 15 aggregate team hours weekly} across recurring manual routines.
+\end{itemize}
+
+\vspace{0.3em}
+
+\textbf{Independent Career Strategy and Profile Optimization Consultant} \hfill \textbf{Madrid - Berlin / Remote} \\
+\textit{Independent Practice} \hfill \textit{Jan 2025 to Mar 2026}
+
+\begin{itemize}
+    \item Advised \textbf{more than a dozen professionals} on ambiguous positioning and career-transition problems, using discovery, evidence structuring and option evaluation to develop practical market strategies and execution plans.
+    \item Rebuilt fragmented career histories into coherent market identities and implementation systems; clients reported interviews, employment outcomes across \textbf{India and Europe}, and compensation gains.
+\end{itemize}
+
+\vspace{0.3em}
+
+\textbf{Data Analyst} \textbar{} \textbf{PitchBook Data, a Morningstar company} \hfill \textbf{Mumbai, India} \\
+\textit{Private Markets Data \& Intelligence} \hfill \textit{Mar 2023 to Aug 2024}
+
+\begin{itemize}
+    \item Redesigned an AI-assisted research workflow with human quality controls, reducing turnaround from \textbf{48 to 24 hours} while increasing monthly coverage from \textbf{270+ to 300+ companies} and maintaining \textbf{99--100\% SLA}.
+    \item Researched and validated \textbf{3,000+ private companies} across VC, PE, M\&A, SPAC, SaaS, GenAI and ClimateTech, evaluating \textbf{8--14 investment-relevant metrics} per company.
+    \item Produced research supporting institutional investment and commercial due diligence connected with \textbf{\$800M+ in transaction value}.
+    \item Collaborated with Product, Engineering, Sales, QA and Data Operations to improve enterprise data quality and workflow consistency.
+\end{itemize}
+
+\vspace{0.3em}
+
+\textbf{Earlier Experience} \hfill \textit{2022 to 2023} \\
+\textbf{Nestlé India}, \textit{Corporate Affairs \& Sustainability Intern} \textbar{} \textbf{Infra.Market}, \textit{Category Management Intern}
+
+% --------- Selected Projects ---------
+\section*{Projects}
+
+\begin{itemize}
+
+    \item \textbf{Job Copilot, AI-Assisted Workflow System:}
+    Specified fit logic, evidence checks, risk flags, and human-approval gates; completed \textbf{62/62 acceptance tests} and corrected two scoring failures through regression testing.
+
+    \item \textbf{\href{https://www.canva.com/design/DAG1yEa_LDE/GkXmZVTIYrU1lEIbU7dYpA/view}{Salesforce Insurance CRM Transformation \textbar{} ESCP Team Project:}}
+    Contributed to an AI-enabled CRM business case projecting \textbf{EUR 1.6B net benefit across 45M customers}.
+
+\end{itemize}
+
+% --------- Education ---------
+\section*{Education}
+
+\textbf{ESCP Business School} \textbar{}
+\textit{FT \#4 European Business School} \hfill \textbf{Madrid \& Berlin} \\
+MSc in Digital Project Management \& Consulting \textbar{} \textbf{GPA: 3.70/4.00} \hfill \textit{2024 to 2026} \\
+French Grade de Master / DEAMIE
+
+\textbf{Imperial College Business School} \textbar{}
+\textit{QS \#2 World, \#1 UK \& Europe} \hfill
+\textbf{London, UK} \\
+Summer School in Business Strategy \& Consulting \textbar{} \textbf{50\% Scholarship} \hfill \textit{2021}
+
+\textbf{D. G. Ruparel College, University of Mumbai} \hfill \textbf{Mumbai, India} \\
+Bachelor of Management Studies, Finance
+\textbar{}
+\textbf{CGPA: 8.33/10}
+\hfill
+\textit{2017 to 2020}
+
+% --------- Skills & Certifications ---------
+\section*{Skills \& Certifications}
+
+\textbf{Business \& Commercial:}
+Business Analysis, Partner Operations, Process Improvement, Commercial Analysis, Stakeholder Coordination, Research \& Synthesis, Business-Case Modelling \\
+\textbf{Enterprise Systems \& Analytics:}
+Salesforce CRM, CRM Workflows, MicroStrategy, Microsoft Excel, KPI Analysis \\
+\textbf{AI \& Workflow Exposure:}
+ChatGPT, Claude Code, AI Output Evaluation, Google Apps Script, n8n \& APIs  (Basic) \\
+\textbf{Languages:}
+English (C2), Hindi \& Marathi (Native), Spanish (B1), German (A1 to A2), French (A1) \\
+\textbf{Credentials:}
+McKinsey Forward, Google Project Management, CS50 HarvardX, Lean Six Sigma Green Belt (Simplilearn), INSIDE LVMH, CAPM (In Progress)
+
+% --------- Leadership & Interests ---------
+\section*{Leadership \& Interests}
+
+\begin{itemize}
+
+    \item \textbf{HPAIR Delegate \& Impact Challenge Winner:} Selected among \textbf{180+} international delegates at Harvard University.
+
+    \item \textbf{Rotaract Club Co-Founder:}
+    Scaled the organisation from \textbf{8 to 40+ members}, launched \textbf{10+} social-impact projects.
+
+    \item \textbf{ESCP Student Ambassador:}
+    Supported Career Services at career fairs and employer events engaging \textbf{50+ companies}.
+    
+     \item\textbf{Interests:} PADI-Certified Scuba Diving, Salsa \& Bachata Dance, Finance \& Markets, E-sports, Formula 1
+     
+    \end{itemize} 
+
+\end{document}

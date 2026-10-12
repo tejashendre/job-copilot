@@ -1,0 +1,31 @@
+# AUDIT_LOG.md - Job Copilot
+
+## 2026-10-12 - V4 research and proposal (slice S0)
+- Read: ARCHITECTURE.md, SEARCH_ENGINE_DESIGN.md, job_discovery_system_architecture.md, find_roles.py, ats_direct.py header, Career Strategy 2026-10-12 direction, OS modules 02 and 04 (sections 2.1-2.4, 4.1, 4.6a). Web research on Built In, LinkedIn guest API, WTTJ, hiring.cafe, Instahyre, remote feeds, Adzuna/Jooble, Supabase free tier, Apify, Playwright CLI, OpenHands, career-ops.
+- Wrote JOB_COPILOT_V4_PLAN.md and bootstrapped task.md, AUDIT_LOG.md, LEARNINGS.md. No code changed, nothing cloned, nothing sent.
+- Next: Tejas answers plan section 7, question 1 first (Supabase project).
+
+## 2026-10-12 - Plan revision after second brief (slice S1)
+- Read OS RESUME_TAILORING_SYSTEM.md (sections 1, 4-6, 10, RS-06, RS-07) and 08 (claim rules, 6.7a, 6.8). Researched company-list sources: yc-oss, UK sponsor register, Common Crawl ATS discovery (repomesh/ashby-job-scraper).
+- Rewrote JOB_COPILOT_V4_PLAN.md: identity-free matching on OS seven-layer framework, file-based storage in git, archive manifest. No files moved yet.
+- Next: Tejas approves P1 archive manifest (plan section 7).
+
+## 2026-10-12 - Plan revision 3 (slice S2)
+- Brief: Europe + English-speaking scope, India off; potential over old evidence; custom fit + outreach framework; free-LLM limits; logger with gap learning.
+- Research: Gemini 3.x Flash free about 20 RPD, Flash-Lite about 500 (community measurement, Google removed the table); Groq 8B about 14,400 RPD; official feeds: Sweden JobTech, NAV, Reed, Canada Job Bank, BA (unofficial). Plan rewritten; no files moved.
+- Next: Tejas gives go for P1 archive.
+
+## 2026-10-12 - Plan revision 4 (slice S3)
+- Verified live: Greenhouse ?questions=true exposes form questions; Datadog job carries a required work-authorisation question. Found Windows task JobCopilot-DailyShortlist still active (would break on archive).
+- Research: ESCO taxonomy, Oracle A1 local LLM (estimates only), Cloudflare/HF free tiers, referral and early-apply evidence, Blue Card/Talent employer obligations (vendor sources). Plan rewritten as 13-module map; no files moved.
+- Next: Tejas approves P1 (disable task, commit, archive).
+
+## 2026-10-12 - P1 clean slate (slice P1)
+- Disabled Windows task JobCopilot-DailyShortlist. Commit d5f5475 snapshots all V3 work incl. uncommitted edits; tag v3-final. git rm of 204 tracked files; applications_v3/, reports/, caches sent to Recycle Bin (not permanently deleted).
+- Kept: resume/ (tex, fonts, logo, PDF), .env, .env.example, new .gitignore. New ARCHITECTURE.md v4.0 (Oracle = website host, no model on VPS, Mistral Experiment plan allowed), AGENTS.md tool router, README.md.
+- Next: Phase 1.1 package skeleton.
+
+## 2026-10-12 - Slice 0.1 scaffold for cloud build
+- Built: jobcopilot/models.py (Company, Job, Event, RunHealth contracts), config.py, cli check-config, config/ (preferences, visa_rules seeded from Career OS with verify status, capability_profile starter, eval_labels), pyproject, CI, CLAUDE.md, docs/CLOUD_RUNBOOK.md, task.md slices 1.1-6.1.
+- Evidence: check-config "48 priority markets, 5 visa rules"; 5/5 contract tests pass (run directly; pytest not installed locally). Found and fixed two YAML boolean bugs: key `off` and Norway `NO` both parsed as False.
+- Next: Tejas pushes the clean orphan branch to a private repo (runbook A), then cloud slice 1.1.

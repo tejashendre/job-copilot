@@ -1,0 +1,2 @@
+job_url,label,reason
+# label: apply | maybe | no. Tejas fills 30 rows in phase 3 (slice 3.2). Every rule or prompt change must keep agreeing with these.

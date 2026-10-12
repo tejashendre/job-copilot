@@ -1,0 +1,39 @@
+# What Tejas wants. Edited by Tejas, read by code. Nothing here is a title or keyword list.
+# Defaults are permissive on purpose: the evidence and direction work is still in progress.
+
+markets:
+  # Priority 1: every European country (ISO 3166-1 alpha-2). Russia and Belarus left out.
+  europe: [AL, AD, AT, BA, BE, BG, CH, CY, CZ, DE, DK, EE, ES, FI, FR, GB, GR, HR, HU, IE,
+           IS, IT, LI, LT, LU, LV, MC, MD, ME, MK, MT, NL, "NO", PL, PT, RO, RS, SE, SI, SK,
+           SM, UA, XK]
+  # Priority 2: English-speaking markets with realistic work routes.
+  english_speaking: [US, CA, AU, NZ, SG]
+  # Off by default. Add a code here to switch a market on.
+  switched_off: [IN]
+  # Gulf states are an income stop, not a destination (Career OS 2.1). Off unless added above.
+
+remote:
+  # A remote job is kept when its hiring region includes a priority market,
+  # or when it states "anywhere" / "worldwide".
+  accept_worldwide: true
+  accept_region_terms: ["europe", "emea", "eu", "uk", "worldwide", "anywhere", "global"]
+
+hard_exclusions:
+  # The ONLY things that drop a job in S0. Soft requirements never appear here.
+  internships: true
+  executive_titles: false        # VP / Director / Head of are down-ranked, not dropped
+  required_languages_except: [en]  # drop when another language is required at fluent level
+  engineering_build_roles: true  # software/ML engineering where coding is the core job
+
+languages:
+  # Tejas's levels (Career OS 1.10). Used to judge "required at fluent level" only.
+  en: C2
+  es: B1
+  de: A2
+  fr: A1
+  hi: native
+  mr: native
+
+freshness:
+  feed_job_expiry_days: 7        # layer B jobs unseen this long are closed
+  board_demote_after_days: 60    # a board with no S0 pass this long drops to tier 2
