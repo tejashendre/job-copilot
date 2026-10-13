@@ -75,6 +75,19 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - [x] **2.2 Logger views** (S; ARCH 10)
   Pipeline, Gaps (from `years_asked`, `languages_required`, missing skills now; from S2 maps later), What-works, Market Fit Map (weekly aggregate by ESCO occupation or title family x visa).
 
+## Phase 4b - Wave F: scale and precision (from the first real runs, 13 Oct 2026)
+
+Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 pass, 81 min; GitHub run 2,073 ok, 206 failed (Recruitee breaker), 96,121 live, 65 min, publish rejected (jobs_live.jsonl 328 MB, GitHub limit 100 MB). Sizes: all jobs full text 336 MB; gzipped 104 MB; top 3,000 shown jobs with 1,500-char descriptions 6 MB.
+
+- [ ] **4.2 Data volume, run time and publish** (O; ARCH 3, 4, 12)
+  The full working file never goes to git: keep it gzipped (`jobs_live.jsonl.gz`) in the Actions cache (restore newest, save per run), and read it back at the start of each run. Publish a slim `data/site_jobs.jsonl`: S0 pass, visa not CLOSED, status live, top `site.max_jobs` (new key in preferences.yaml, default 3000) by visa then S1, description trimmed to 1,500 characters; a test asserts the file for 100,000 synthetic jobs stays under 20 MB. The `data` branch is force-pushed as one orphan commit each run (no history growth). The site reads `site_jobs.jsonl` when present. Tier fix: almost every board became tier 1 because any S0 pass promotes it; promote only boards whose best S1 score is in the top quarter, cap tier 1 at `max_tier1_boards` (new key, default 1500), so a run reads tier 1 plus a seventh of the rest. Recruitee: pace per host (it tripped the breaker on GitHub) and log the breaker reason in run health. Done when: one manual workflow run finishes under 45 minutes and publishes successfully.
+
+- [ ] **2.3 Today page usability** (S; ARCH 10)
+  Default view: the 50 best new jobs since the last visit, then pages of 50 (`?page=`). Filters: country, visa verdict, remote. Group the same title at the same company across cities into one row ("3 locations"). Each row expands to show the description and the visa reasoning. Works on a phone screen. Done when: the page for a 3,000-job file is under 500 KB and loads in under 2 s locally.
+
+- [ ] **1.14 Precision fixes** (S; ARCH 5, 6)
+  Salary: "up to", "bis zu", "jusqu'à", "hasta", commission, Provision, OTE, variable, bonus wording marks the figure as not guaranteed; keep it in a separate field and never use it for a visa OPEN (real case: Cyrus Digital, "bis zu 100.000 EUR pro Jahr realistisch" via commission). Regulated professions: new S0 hard exclusion `regulated_professions: true` in preferences.yaml (doctor/médecin/Arzt, nurse/infirmier/Pflegefachkraft, pharmacist/pharmacien/Apotheker, lawyer/avocat/Rechtsanwalt/solicitor, licensed teacher), title words as language data in match/roles.py (real case: "Médecin Généraliste" ranked in the top 25). Table tests from the real phrases.
+
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 
 - [ ] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked.
