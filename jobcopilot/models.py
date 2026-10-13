@@ -87,6 +87,7 @@ class Job:
     salary_currency: str = ""
     salary_period: str = ""        # year | month | day | hour
     salary_eur_year: float | None = None
+    salary_source: str = ""         # "posting" = the source's own salary fields; "text" = parsed from the description
     # figure with "up to", commission, OTE, bonus or variable wording: never used for a visa verdict
     salary_variable_eur_year: float | None = None
     salary_variable_raw: str = ""

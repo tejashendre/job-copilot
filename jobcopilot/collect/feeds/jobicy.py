@@ -29,7 +29,7 @@ def fetch(client: httpx.Client | None = None, *, count: int = 100) -> list[Job]:
                 location_raw=" ".join((j.get("jobGeo") or "").split()), remote="remote",
                 department=", ".join(j.get("jobIndustry") or []), employment_type=", ".join(j.get("jobType") or []),
                 posted_at=iso_date(j.get("pubDate")),
-                salary_min=lo, salary_max=hi,
+                salary_min=lo, salary_max=hi, salary_source="posting" if (lo or hi) else "",
                 salary_currency=(j.get("salaryCurrency") or "") if (lo or hi) else "",
                 salary_period=salary_period(j.get("salaryPeriod")) if (lo or hi) else "",
                 description=html_to_text(j.get("jobDescription") or j.get("jobExcerpt") or "")[:DESCRIPTION_LIMIT],

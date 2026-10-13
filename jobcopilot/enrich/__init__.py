@@ -19,10 +19,18 @@ def enrich_job(job: Job, *, rates: dict[str, float] | None = None, skills=None) 
     job.seniority = seniority_from_title(job.title)
     if not job.country:
         job.country = location_to_country(job.location_raw)
-    sal = parse_salary(job.description, rates)
-    if sal:
-        job.salary_min, job.salary_max = sal.min, sal.max
-        job.salary_currency, job.salary_period, job.salary_eur_year = sal.currency, sal.period, sal.eur_year
+    # A salary parsed from text is re-derived on every run, so a corrected rule reaches jobs kept from
+    # earlier runs (a stale figure once kept a commission ceiling as a visa-OPEN salary). A salary the
+    # source gave in its own fields (salary_source "posting") is data, not a parse, and is kept.
+    if job.salary_source != "posting":
+        job.salary_min = job.salary_max = job.salary_eur_year = None
+        job.salary_currency = job.salary_period = job.salary_source = ""
+        sal = parse_salary(job.description, rates)
+        if sal:
+            job.salary_min, job.salary_max = sal.min, sal.max
+            job.salary_currency, job.salary_period, job.salary_eur_year = sal.currency, sal.period, sal.eur_year
+            job.salary_source = "text"
+    job.salary_variable_eur_year = job.salary_variable_raw = None
     var = parse_variable_salary(job.description, rates)
     if var:
         job.salary_variable_eur_year = var.eur_year

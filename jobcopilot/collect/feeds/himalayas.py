@@ -48,7 +48,7 @@ def _job(j: dict) -> Job:
         location_raw=region, remote="remote",
         department=", ".join(j.get("parentCategories") or []), employment_type=j.get("employmentType") or "",
         posted_at=iso_date(epoch_to_ms(j.get("pubDate"))),
-        salary_min=lo, salary_max=hi,
+        salary_min=lo, salary_max=hi, salary_source="posting" if (lo or hi) else "",
         salary_currency=(j.get("currency") or "") if (lo or hi) else "",
         salary_period=salary_period(j.get("salaryPeriod")) if (lo or hi) else "",
         description=html_to_text(j.get("description") or j.get("excerpt") or "")[:DESCRIPTION_LIMIT],

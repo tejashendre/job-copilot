@@ -208,7 +208,7 @@ id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (
 `events.jsonl`), `RunHealth` (`data/run_health.json`; `skipped` lists keyed feeds not read because
 their key is missing, as "feed: missing NAME", which is not a failure; `breakers` maps each host whose
 circuit opened to the failure count and last error). `Job` salary fields: `salary_min/max/currency/period/eur_year` hold the guaranteed base figure;
-`salary_variable_eur_year` and `salary_variable_raw` hold a not-guaranteed one. Adding a field: update models.py,
+`salary_variable_eur_year` and `salary_variable_raw` hold a not-guaranteed one. `salary_source` says where the base figure came from: "posting" (the source's own salary fields, kept) or "text" (parsed from the description, re-derived on every run so a corrected rule reaches jobs kept from earlier runs). Adding a field: update models.py,
 this section and a test in the same PR. `Job.from_dict` ignores unknown fields so old and
 new files stay readable.
 

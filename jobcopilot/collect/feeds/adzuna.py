@@ -49,7 +49,7 @@ def fetch(client: httpx.Client | None = None, *, env=None, countries: list[str] 
                         department=(j.get("category") or {}).get("label") or "",
                         employment_type=j.get("contract_time") or j.get("contract_type") or "",
                         posted_at=iso_date(j.get("created")),
-                        salary_min=lo, salary_max=hi,
+                        salary_min=lo, salary_max=hi, salary_source="posting" if (lo or hi) else "",
                         salary_currency=CURRENCY.get(cc, "EUR") if (lo or hi) else "",
                         salary_period="year" if (lo or hi) else "",
                         description=html_to_text(j.get("description") or "")[:DESCRIPTION_LIMIT],
