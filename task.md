@@ -67,9 +67,9 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 
 ## Phase 2 - Website (local first)
 
-- [ ] **2.1 Today page** (S; ARCH 3, 11)
+- [x] **2.1 Today page** (S; ARCH 3, 11)
   `jobcopilot/site/`: FastAPI + Jinja, server-rendered, no JS framework. Today = new since last visit, visa OPEN first, then S1 score. Apply / Save / Skip(reason) append to `events.jsonl` (path from env). Basic auth from env. `jobcopilot serve`.
-- [ ] **2.2 Logger views** (S; ARCH 10)
+- [x] **2.2 Logger views** (S; ARCH 10)
   Pipeline, Gaps (from `years_asked`, `languages_required`, missing skills now; from S2 maps later), What-works, Market Fit Map (weekly aggregate by ESCO occupation or title family x visa).
 
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
