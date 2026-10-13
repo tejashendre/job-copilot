@@ -105,7 +105,9 @@ first". Work status is never misstated.
 Layers 1-3 (`jobcopilot/visa/`, slice 1.8): each route in the job's country is judged on
 salary and licence, the best route wins. CLOSED comes only from a stated salary below a fresh
 threshold (`checked_on` within 90 days); a figure under 15,000 EUR/yr is read as a benefit,
-not pay. Missing salary, missing or stale rule, unmatched licence and negative posting text
+not pay. A figure next to "up to", "bis zu", commission, OTE, bonus or variable wording is stored
+apart (`salary_variable_eur_year`, `salary_variable_raw`) and never judged, so it cannot make a visa
+OPEN (slice 1.14). Missing salary, missing or stale rule, unmatched licence and negative posting text
 give CHECK, since the engine does not know the candidate's current permit. Posting phrases
 are regular expressions under `signals` in `config/visa_rules.yaml`; matches are quoted in
 `visa_reason`.
@@ -205,7 +207,8 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (one line of
 `events.jsonl`), `RunHealth` (`data/run_health.json`; `skipped` lists keyed feeds not read because
 their key is missing, as "feed: missing NAME", which is not a failure; `breakers` maps each host whose
-circuit opened to the failure count and last error). Adding a field: update models.py,
+circuit opened to the failure count and last error). `Job` salary fields: `salary_min/max/currency/period/eur_year` hold the guaranteed base figure;
+`salary_variable_eur_year` and `salary_variable_raw` hold a not-guaranteed one. Adding a field: update models.py,
 this section and a test in the same PR. `Job.from_dict` ignores unknown fields so old and
 new files stay readable.
 

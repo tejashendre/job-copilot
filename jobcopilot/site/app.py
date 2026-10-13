@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import secrets
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -32,18 +32,24 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": "Basic"})
 
     @app.get("/")
-    def index(request: Request, all: int = 0, _: None = Depends(auth)):
+    def index(request: Request, all: int = 0, page: int = 1, country: str = "", visa: str = "",
+              remote: str = "", _: None = Depends(auth)):
         jobs = store.load_jobs(data_dir)
         path = store.events_path()
         events = store.read_events(path)
-        shown = store.today(jobs, events, include_seen=bool(all))
+        view = store.today_page(jobs, events, include_seen=bool(all), country=country, visa=visa,
+                                remote=remote, page=page)
         since = store.last_visit(events)
+        query = {k: v for k, v in (("all", "1" if all else ""), ("country", country), ("visa", visa),
+                                   ("remote", remote)) if v}
         response = TEMPLATES.TemplateResponse(request, "today.html", {
-            "jobs": shown, "since": since, "show_all": bool(all)})
+            **view, "since": since, "show_all": bool(all), "country": country, "visa": visa,
+            "remote": remote, "query": urlencode(query)})
         # Opening the page counts as a visit: the next one shows only what arrives after this.
-        # Viewing the full list does not move the marker.
-        if not all:
-            store.append_event(path, Event(ts=store.now_iso(), type="shown", payload={"count": len(shown)}))
+        # Viewing the full list, or paging past the first page, does not move the marker.
+        if not all and view["page"] == 1:
+            store.append_event(path, Event(ts=store.now_iso(), type="shown",
+                                           payload={"count": len(view["rows"])}))
         return response
 
     @app.post("/jobs/{job_id}/{action}")
