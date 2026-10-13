@@ -1,0 +1,26 @@
+[
+ {
+  "name": "CircuitHub",
+  "slug": "circuithub",
+  "website": "https://circuithub.com",
+  "all_locations": "London, England, United Kingdom",
+  "isHiring": true,
+  "status": "Active"
+ },
+ {
+  "name": "Acme Robotics Ltd",
+  "slug": "acme-robotics",
+  "website": "https://www.acme-robotics.io/about",
+  "all_locations": "Paris, France",
+  "isHiring": true,
+  "status": "Active"
+ },
+ {
+  "name": "Dormant Co",
+  "slug": "dormant",
+  "website": "https://dormant.example",
+  "all_locations": "Berlin, Germany",
+  "isHiring": false,
+  "status": "Active"
+ }
+]

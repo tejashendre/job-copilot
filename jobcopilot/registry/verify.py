@@ -1,0 +1,32 @@
+"""Live verification of a board: a board is written to the registry only if its API answers."""
+
+from __future__ import annotations
+
+import threading
+from collections import defaultdict
+
+import httpx
+
+from jobcopilot.collect.ats import ADAPTERS
+from jobcopilot.collect.common import BoardError, TIMEOUT
+
+HOST_LIMIT = 4  # concurrent requests per ATS host: polite by default
+_sems: dict[str, threading.Semaphore] = defaultdict(lambda: threading.Semaphore(HOST_LIMIT))
+_lock = threading.Lock()
+
+
+def make_client() -> httpx.Client:
+    return httpx.Client(timeout=TIMEOUT, follow_redirects=True,
+                        limits=httpx.Limits(max_connections=32, max_keepalive_connections=16))
+
+
+def board_job_count(ats: str, board: str, client: httpx.Client) -> int | None:
+    """Number of jobs when the board answers, None when it does not (404, 429, timeout, bad payload).
+    A failed read is never an empty board."""
+    with _lock:
+        sem = _sems[ats]
+    with sem:
+        try:
+            return len(ADAPTERS[ats](board, client=client))
+        except BoardError:
+            return None

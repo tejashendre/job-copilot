@@ -1,0 +1,534 @@
+slug,name,ats,board,domain,country_hq,tier,found_via,sponsor_uk,sponsor_nl,last_ok,last_job_count,last_pass_count,days_without_pass,consecutive_failures
+ashby:9-mothers,9 Mothers,ashby,9-mothers,9mothers.com,US,2,yc,false,false,,7,0,0,0
+ashby:abacum,Abacum,ashby,abacum,abacum.ai,US,2,yc,false,false,,15,0,0,0
+ashby:abundant,Abundant,ashby,abundant,abundant.ai,US,2,yc,false,false,,9,0,0,0
+ashby:accord,Accord,ashby,accord,inaccord.com,US,2,yc,false,false,,5,0,0,0
+ashby:adaptyv,Adaptyv,ashby,adaptyv,adaptyvbio.com,CH,2,yc,false,false,,32,0,0,0
+ashby:afterquery,AfterQuery,ashby,afterquery,afterquery.com,US,2,yc,false,false,,39,0,0,0
+ashby:agave,Agave,ashby,agave,useagave.com,US,2,yc,false,false,,10,0,0,0
+ashby:agentmail,AgentMail,ashby,agentmail,agentmail.to,US,2,yc,false,false,,8,0,0,0
+ashby:aios,AIOS,ashby,aios,aiosmedical.com,,2,yc,false,false,,18,0,0,0
+ashby:aiprise,AiPrise,ashby,aiprise,aiprise.com,US,2,yc,false,false,,16,0,0,0
+ashby:airgoods,Airgoods,ashby,airgoods,airgoods.com,US,2,yc,false,false,,2,0,0,0
+ashby:alan,Alan,ashby,alan,,FR,1,manual,false,false,,118,0,0,0
+ashby:ambral,Ambral,ashby,ambral,ambral.com,US,2,yc,false,false,,3,0,0,0
+ashby:andromedasurgical,Andromeda Surgical,ashby,andromedasurgical,andromedasurgical.com,US,2,yc,false,false,,3,0,0,0
+ashby:anima,Anima,ashby,anima,animahealth.com,,2,yc,false,false,,8,0,0,0
+ashby:answerthis,AnswerThis,ashby,answerthis,answerthis.io,US,2,yc,false,false,,2,0,0,0
+ashby:anthrogen,Anthrogen,ashby,anthrogen,anthrogen.com,US,2,yc,false,false,,8,0,0,0
+ashby:apolink,Apolink,ashby,apolink,apolink.space,US,2,yc,false,false,,4,0,0,0
+ashby:aragorn,Aragorn AI,ashby,aragorn,aragorn.ai,US,2,yc,false,false,,1,0,0,0
+ashby:arini,Arini,ashby,arini,arini.ai,US,2,yc,false,false,,2,0,0,0
+ashby:arketa,Arketa,ashby,arketa,arketa.com,,2,yc,false,false,,8,0,0,0
+ashby:arq,ARQ,ashby,arq,arqfinance.com,GB,2,yc,false,false,,30,0,0,0
+ashby:artie,Artie,ashby,artie,artie.com,US,2,yc,false,false,,5,0,0,0
+ashby:artisan,Artisan,ashby,artisan,artisan.co,US,2,yc,false,false,,4,0,0,0
+ashby:artosai,Artos,ashby,artosai,artosai.com,US,2,yc,false,false,,5,0,0,0
+ashby:ashby,Ashby,ashby,ashby,ashbyhq.com,,2,yc,false,false,,67,0,0,0
+ashby:asimov,Asimov,ashby,asimov,tryasimov.ai,,2,yc,false,false,,6,0,0,0
+ashby:assembly,Assembly,ashby,assembly,assembly.com,US,2,yc,false,false,,4,0,0,0
+ashby:astro-mechanica,Astro Mechanica,ashby,astro-mechanica,astromecha.co,US,2,yc,false,false,,24,0,0,0
+ashby:atlas,Atlas,ashby,atlas,atlascard.com,US,2,yc,false,false,,6,0,0,0
+ashby:atob,AtoB,ashby,atob,atob.com,US,2,yc,false,false,,9,0,0,0
+ashby:atomic,Atomic,ashby,atomic,atomicvest.com,,2,yc,false,false,,11,0,0,0
+ashby:auctor,Auctor,ashby,auctor,getauctor.com,US,2,yc,false,false,,11,0,0,0
+ashby:aurelian,Aurelian,ashby,aurelian,aurelian.com,US,2,yc,false,false,,8,0,0,0
+ashby:authzed,authzed,ashby,authzed,authzed.com,,2,yc,false,false,,5,0,0,0
+ashby:automat,Automat,ashby,automat,runautomat.com,US,2,yc,false,false,,7,0,0,0
+ashby:avallon,Avallon AI,ashby,avallon,avallon.ai,US,2,yc,false,false,,4,0,0,0
+ashby:avoca,Avoca,ashby,avoca,avoca.ai,US,2,yc,false,false,,27,0,0,0
+ashby:axle-health,Axle Health,ashby,axle-health,axlehealth.com,US,2,yc,false,false,,4,0,0,0
+ashby:backmarket,Back Market,ashby,backmarket,,FR,1,manual,false,false,,33,0,0,0
+ashby:belvo,Belvo,ashby,belvo,belvo.com,,2,yc,false,false,,2,0,0,0
+ashby:benepass,Benepass,ashby,benepass,getbenepass.com,US,2,yc,false,false,,4,0,0,0
+ashby:beyondreachlabs,Beyond Reach Labs,ashby,beyondreachlabs,beyondreachlabs.com,US,2,yc,false,false,,6,0,0,0
+ashby:bild-ai,Bild AI,ashby,bild-ai,bild.ai,US,2,yc,false,false,,4,0,0,0
+ashby:blacksmith,Blacksmith,ashby,blacksmith,blacksmith.sh,,2,yc,false,false,,20,0,0,0
+ashby:bland,Bland AI,ashby,bland,bland.com,US,2,yc,false,false,,16,0,0,0
+ashby:blee,Blee,ashby,blee,blee.com,US,2,yc,false,false,,5,0,0,0
+ashby:blissway,Blissway,ashby,blissway,blissway.com,US,2,yc,false,false,,11,0,0,0
+ashby:bolna,Bolna AI,ashby,bolna,bolna.ai,IN,2,yc,false,false,,5,0,0,0
+ashby:bootloop,BootLoop,ashby,bootloop,bootloop.ai,US,2,yc,false,false,,1,0,0,0
+ashby:brainbaselabs,Brainbase Labs,ashby,brainbaselabs,brainbaselabs.com,US,2,yc,false,false,,6,0,0,0
+ashby:bree,Bree,ashby,bree,trybree.com,CA,2,yc,false,false,,13,0,0,0
+ashby:brettonai,Bretton AI,ashby,brettonai,bretton.com,US,2,yc,false,false,,6,0,0,0
+ashby:broccoli,Broccoli AI,ashby,broccoli,broccoli.com,US,2,yc,false,false,,33,0,0,0
+ashby:brumby,Brumby (Formerly GrazeMate),ashby,brumby,brumby,AU,2,yc,false,false,,5,0,0,0
+ashby:bunkerhillhealth,Bunkerhill Health,ashby,bunkerhillhealth,bunkerhillhealth.com,US,2,yc,false,false,,6,0,0,0
+ashby:camber,Camber,ashby,camber,camber.health,US,2,yc,false,false,,15,0,0,0
+ashby:cambio,Cambio,ashby,cambio,cambio.ai,US,2,yc,false,false,,7,0,0,0
+ashby:cambly,Cambly,ashby,cambly,cambly.com,US,2,yc,false,false,,7,0,0,0
+ashby:campfire,Campfire,ashby,campfire,campfire.ai,US,2,yc,false,false,,51,0,0,0
+ashby:candidhealth,Candid Health,ashby,candidhealth,joincandidhealth.com,US,2,yc,false,false,,36,0,0,0
+ashby:capimoney,Capi Money,ashby,capimoney,capimoney.com,GB,2,yc,false,false,,7,0,0,0
+ashby:capy,Capy,ashby,capy,capy.ai,US,2,yc,false,false,,2,0,0,0
+ashby:cardboard,Cardboard,ashby,cardboard,cardboard.ai,IN,2,yc,false,false,,7,0,0,0
+ashby:casca,Casca,ashby,casca,cascading.ai,US,2,yc,false,false,,7,0,0,0
+ashby:casco,Casco,ashby,casco,casco.com,,2,yc,false,false,,1,0,0,0
+ashby:castle,Castle,ashby,castle,castle.io,,2,yc,false,false,,2,0,0,0
+ashby:centralize,Centralize,ashby,centralize,usecentralize.com,US,2,yc,false,false,,3,0,0,0
+ashby:charge-robotics,Charge Robotics,ashby,charge-robotics,chargerobotics.com,US,2,yc,false,false,,14,0,0,0
+ashby:chariot,Chariot,ashby,chariot,givechariot.com,US,2,yc,false,false,,19,0,0,0
+ashby:chestnut,Chestnut,ashby,chestnut,chestnutmortgage.com,US,2,yc,false,false,,4,0,0,0
+ashby:cinder,Cinder,ashby,cinder,cinder.ai,US,2,yc,false,false,,9,0,0,0
+ashby:circleback,Circleback,ashby,circleback,circleback.ai,US,2,yc,false,false,,10,0,0,0
+ashby:circuithub,CircuitHub,ashby,circuithub,circuithub.com,GB,2,yc,false,false,,8,0,0,0
+ashby:claim-health,Claim Health,ashby,claim-health,claimhealth.com,US,2,yc,false,false,,9,0,0,0
+ashby:claimsorted,ClaimSorted,ashby,claimsorted,claimsorted.com,GB,2,yc,false,false,,17,0,0,0
+ashby:clarion,Clarion,ashby,clarion,clarionhealth.com,US,2,yc,false,false,,12,0,0,0
+ashby:classdojo,ClassDojo,ashby,classdojo,classdojo.com,,2,yc,false,false,,11,0,0,0
+ashby:clearly-ai,Clearly AI,ashby,clearly-ai,clearly-ai.com,US,2,yc,false,false,,2,0,0,0
+ashby:clipboard,Clipboard,ashby,clipboard,clipboardworks.com,US,2,yc,false,false,,37,0,0,0
+ashby:codes-health,Codes Health,ashby,codes-health,codeshealth.com,US,2,yc,false,false,,15,0,0,0
+ashby:comena,Comena,ashby,comena,comena.ai,DE,2,yc,false,false,,6,0,0,0
+ashby:complete,Complete,ashby,complete,complete.so,US,2,yc,false,false,,7,0,0,0
+ashby:complir,Complir,ashby,complir,complir.io,DK,2,yc,false,false,,3,0,0,0
+ashby:concourse,Concourse,ashby,concourse,concourse.ai,US,2,yc,false,false,,7,0,0,0
+ashby:conductor,Conductor,ashby,conductor,conductor.build,US,2,yc,false,false,,3,0,0,0
+ashby:conduit,Conduit,ashby,conduit,helloconduit.com,US,2,yc,false,false,,2,0,0,0
+ashby:confido,Confido,ashby,confido,confidotech.com,US,2,yc,false,false,,37,0,0,0
+ashby:conveo,Conveo,ashby,conveo,conveo.ai,GB,2,yc,false,false,,15,0,0,0
+ashby:coperniq,Coperniq,ashby,coperniq,coperniq.io,US,2,yc,false,false,,3,0,0,0
+ashby:cosine,Cosine,ashby,cosine,cosine.sh,GB,2,yc,false,false,,4,0,0,0
+ashby:credal,Credal.ai,ashby,credal,credal.ai,US,2,yc,false,false,,5,0,0,0
+ashby:ctgt,CTGT,ashby,ctgt,ctgt.ai,US,2,yc,false,false,,3,0,0,0
+ashby:curri,Curri,ashby,curri,curri.com,US,2,yc,false,false,,20,0,0,0
+ashby:darwin,Darwin,ashby,darwin,darwinrobotics.ai,US,2,yc,false,false,,1,0,0,0
+ashby:datafold,Datafold,ashby,datafold,datafold.com,,2,yc,false,false,,5,0,0,0
+ashby:dataleap,Dataleap,ashby,dataleap,dataleap.ai,US,2,yc,false,false,,8,0,0,0
+ashby:david-ai,David AI,ashby,david-ai,withdavid.ai,US,2,yc,false,false,,16,0,0,0
+ashby:decodahealth,Decoda Health,ashby,decodahealth,decodahealth.com,CA,2,yc,false,false,,2,0,0,0
+ashby:dedalus-labs,Dedalus Labs,ashby,dedalus-labs,dedaluslabs.ai,US,2,yc,false,false,,4,0,0,0
+ashby:deepgram,Deepgram,ashby,deepgram,deepgram.com,,2,yc,false,false,,94,0,0,0
+ashby:deepnote,Deepnote,ashby,deepnote,deepnote.com,US,2,yc,false,false,,3,0,0,0
+ashby:diligencesquared,DiligenceSquared,ashby,diligencesquared,diligencesquared.com,US,2,yc,false,false,,9,0,0,0
+ashby:dispatch,Dispatch,ashby,dispatch,dispatch.space,US,2,yc,false,false,,8,0,0,0
+ashby:ditto,Ditto,ashby,ditto,dittowords.com,,2,yc,false,false,,11,0,0,0
+ashby:domu,Domu Technology Inc.,ashby,domu,domu.ai,US,2,yc,false,false,,2,0,0,0
+ashby:doppler,Doppler,ashby,doppler,doppler.com,,2,yc,false,false,,1,0,0,0
+ashby:double,Double,ashby,double,doublehq.com,,2,yc,false,false,,5,0,0,0
+ashby:duffel,Duffel,ashby,duffel,duffel.com,GB,2,yc,false,false,,10,0,0,0
+ashby:dyneti,Dyneti Technologies,ashby,dyneti,dyneti.com,US,2,yc,false,false,,9,0,0,0
+ashby:eightsleep,Eight Sleep,ashby,eightsleep,eightsleep.com,,2,yc,false,false,,37,0,0,0
+ashby:ekho,Ekho,ashby,ekho,ekho.com,US,2,yc,false,false,,4,0,0,0
+ashby:electricair,Electric Air,ashby,electricair,electricair.io,US,2,yc,false,false,,5,0,0,0
+ashby:ello,Ello,ashby,ello,ello.com,US,2,yc,false,false,,4,0,0,0
+ashby:eloquentai,Eloquent AI,ashby,eloquentai,eloquentai.co,US,2,yc,false,false,,13,0,0,0
+ashby:elyos,Elyos AI,ashby,elyos,elyos.ai,GB,2,yc,false,false,,10,0,0,0
+ashby:encord,Encord,ashby,encord,encord.com,GB,2,yc,false,false,,38,0,0,0
+ashby:enode,Enode,ashby,enode,enode.com,,2,yc,false,false,,5,0,0,0
+ashby:escape,Escape,ashby,escape,escape.tech,FR,2,yc,false,false,,6,0,0,0
+ashby:event-horizon-labs,Event Horizon Labs,ashby,event-horizon-labs,ehl.markets,US,2,yc,false,false,,1,0,0,0
+ashby:eventual,Eventual,ashby,eventual,daft.ai,US,2,yc,false,false,,4,0,0,0
+ashby:fathom,Fathom,ashby,fathom,fathom.ai,,2,yc,false,false,,1,0,0,0
+ashby:fernstone,Fernstone,ashby,fernstone,fernstone.com,US,2,yc,false,false,,4,0,0,0
+ashby:fieldguide,Fieldguide,ashby,fieldguide,fieldguide.com,US,2,yc,false,false,,44,0,0,0
+ashby:finni-health,Finni Health,ashby,finni-health,finnihealth.com,,2,yc,false,false,,146,0,0,0
+ashby:finny,FINNY AI,ashby,finny,finny.com,US,2,yc,false,false,,8,0,0,0
+ashby:finto,Finto,ashby,finto,gofinto.com,DE,2,yc,false,false,,7,0,0,0
+ashby:firecrawl,Firecrawl,ashby,firecrawl,firecrawl.dev,US,2,yc,false,false,,34,0,0,0
+ashby:firstwork,FirstWork,ashby,firstwork,firstwork.com,,2,yc,false,false,,10,0,0,0
+ashby:flai,Flai,ashby,flai,useflai.com,US,2,yc,false,false,,14,0,0,0
+ashby:fleek,Fleek,ashby,fleek,joinfleek.com,GB,2,yc,false,false,,10,0,0,0
+ashby:fleetline,Fleetline,ashby,fleetline,fleetline.ai,US,2,yc,false,false,,3,0,0,0
+ashby:fleetworks,FleetWorks,ashby,fleetworks,fleetworks.ai,US,2,yc,false,false,,7,0,0,0
+ashby:flint,Flint,ashby,flint,withflint.com,,2,yc,false,false,,8,0,0,0
+ashby:flowtel,Flowtel,ashby,flowtel,flowtel.ai,US,2,yc,false,false,,1,0,0,0
+ashby:flutterflow,FlutterFlow,ashby,flutterflow,flutterflow.io,US,2,yc,false,false,,3,0,0,0
+ashby:formance,Formance,ashby,formance,formance.com,FR,2,yc,false,false,,4,0,0,0
+ashby:fortuna-health,Fortuna Health,ashby,fortuna-health,fortunahealth.com,US,2,yc,false,false,,4,0,0,0
+ashby:freshpaint,Freshpaint,ashby,freshpaint,freshpaint.io,,2,yc,false,false,,4,0,0,0
+ashby:furtherai,FurtherAI,ashby,furtherai,furtherai.com,US,2,yc,false,false,,10,0,0,0
+ashby:garage,Garage,ashby,garage,shopgarage.com,US,2,yc,false,false,,14,0,0,0
+ashby:gecko-robotics,Gecko Robotics,ashby,gecko-robotics,geckorobotics.com,US,2,yc,false,false,,21,0,0,0
+ashby:glimpse,Glimpse,ashby,glimpse,tryglimpse.com,US,2,yc,false,false,,7,0,0,0
+ashby:golinks,GoLinks,ashby,golinks,golinks.io,,2,yc,false,false,,6,0,0,0
+ashby:govdash,GovDash,ashby,govdash,govdash.com,US,2,yc,false,false,,3,0,0,0
+ashby:goveagle,GovEagle,ashby,goveagle,goveagle.com,US,2,yc,false,false,,2,0,0,0
+ashby:greatquestion,Great Question,ashby,greatquestion,greatquestion.co,,2,yc,false,false,,3,0,0,0
+ashby:greenboard,Greenboard,ashby,greenboard,greenboard.com,US,2,yc,false,false,,6,0,0,0
+ashby:halluminate,Halluminate,ashby,halluminate,halluminate.ai,US,2,yc,false,false,,10,0,0,0
+ashby:happl,Happl,ashby,happl,happl.com,GB,2,yc,false,false,,5,0,0,0
+ashby:harperinsure,Harper,ashby,harperinsure,harperinsure.com,US,2,yc,false,false,,37,0,0,0
+ashby:healthtech-1,Healthtech 1,ashby,healthtech-1,healthtech1.uk,GB,2,yc,false,false,,7,0,0,0
+ashby:hedge,Hedge,ashby,hedge,hedgespecialty.com,US,2,yc,false,false,,16,0,0,0
+ashby:herondata,Heron,ashby,herondata,herondata.io,US,2,yc,false,false,,6,0,0,0
+ashby:hockeystack,HockeyStack,ashby,hockeystack,hockeystack.com,US,2,yc,false,false,,1,0,0,0
+ashby:homebase,Homebase,ashby,homebase,gethomebase.com,,2,yc,false,false,,22,0,0,0
+ashby:hotplate,Hotplate,ashby,hotplate,hotplate.com,US,2,yc,false,false,,3,0,0,0
+ashby:hud,HUD,ashby,hud,hud.ai,US,2,yc,false,false,,30,0,0,0
+ashby:humaans,Humaans,ashby,humaans,humaans.io,GB,2,yc,false,false,,12,0,0,0
+ashby:humanarchive,Human Archive,ashby,humanarchive,humanarchive.ai,US,2,yc,false,false,,21,0,0,0
+ashby:hyperbound,Hyperbound,ashby,hyperbound,hyperbound.ai,US,2,yc,false,false,,8,0,0,0
+ashby:hypercubic,Hypercubic,ashby,hypercubic,hypercubic.ai,US,2,yc,false,false,,2,0,0,0
+ashby:hyperspell,Hyperspell,ashby,hyperspell,hyperspell.com,US,2,yc,false,false,,1,0,0,0
+ashby:idler,idler,ashby,idler,idler.ai,US,2,yc,false,false,,6,0,0,0
+ashby:infinite,Infinite,ashby,infinite,infinite.net,US,2,yc,false,false,,2,0,0,0
+ashby:infisical,Infisical,ashby,infisical,infisical.com,US,2,yc,false,false,,10,0,0,0
+ashby:influxdata,InfluxData,ashby,influxdata,influxdata.com,,2,yc,false,false,,5,0,0,0
+ashby:inkeep,Inkeep,ashby,inkeep,inkeep.com,US,2,yc,false,false,,3,0,0,0
+ashby:innate,Innate,ashby,innate,innate.bot,US,2,yc,false,false,,3,0,0,0
+ashby:interfere,Interfere,ashby,interfere,interfere.com,US,2,yc,false,false,,4,0,0,0
+ashby:invert,Invert,ashby,invert,invertbio.com,,2,yc,false,false,,6,0,0,0
+ashby:invopop,Invopop,ashby,invopop,invopop.com,ES,2,yc,false,false,,2,0,0,0
+ashby:jeevyfabrication,Jeevy Fabrication,ashby,jeevyfabrication,jeevyfabrication.com,US,2,yc,false,false,,3,0,0,0
+ashby:jiga,Jiga,ashby,jiga,jiga.io,,2,yc,false,false,,12,0,0,0
+ashby:juicebox,Juicebox,ashby,juicebox,juicebox.ai,US,2,yc,false,false,,25,0,0,0
+ashby:julius,Julius,ashby,julius,julius.ai,US,2,yc,false,false,,4,0,0,0
+ashby:junction,Junction,ashby,junction,junction.com,,2,yc,false,false,,9,0,0,0
+ashby:kastle,Kastle,ashby,kastle,kastle.ai,US,2,yc,false,false,,14,0,0,0
+ashby:kingdom,Kingdom,ashby,kingdom,kingdomsuperculture.com,US,2,yc,false,false,,3,0,0,0
+ashby:kivo-health,Kivo Health,ashby,kivo-health,kivohealth.com,US,2,yc,false,false,,5,0,0,0
+ashby:klarify,Klarify,ashby,klarify,klarify.ca,US,2,yc,false,false,,2,0,0,0
+ashby:knowtex,Knowtex,ashby,knowtex,knowtex.ai,US,2,yc,false,false,,6,0,0,0
+ashby:kodex,Kodex,ashby,kodex,kodexglobal.com,,2,yc,false,false,,8,0,0,0
+ashby:kombo,Kombo,ashby,kombo,kombo.dev,DE,2,yc,false,false,,15,0,0,0
+ashby:lago,Lago,ashby,lago,,FR,1,manual,false,false,,1,0,0,0
+ashby:lance,Lance,ashby,lance,lance.live,US,2,yc,false,false,,6,0,0,0
+ashby:langdock,Langdock,ashby,langdock,langdock.com,DE,2,yc,false,false,,22,0,0,0
+ashby:lapel,Lapel,ashby,lapel,lapel.com,US,2,yc,false,false,,9,0,0,0
+ashby:latent,Latent,ashby,latent,latenthealth.com,US,2,yc,false,false,,24,0,0,0
+ashby:legionhealth,Legion Health,ashby,legionhealth,legionhealth.com,US,2,yc,false,false,,157,0,0,0
+ashby:legora,Legora,ashby,legora,legora.com,SE,2,yc,false,false,,295,0,0,0
+ashby:lightdash,Lightdash,ashby,lightdash,lightdash.com,,2,yc,false,false,,2,0,0,0
+ashby:litellm,LiteLLM,ashby,litellm,litellm.ai,US,2,yc,false,false,,10,0,0,0
+ashby:liveflow,LiveFlow,ashby,liveflow,liveflow.com,US,2,yc,false,false,,4,0,0,0
+ashby:lucis,Lucis,ashby,lucis,lucis.life,FR,2,yc,false,false,,14,0,0,0
+ashby:luminai,Luminai,ashby,luminai,luminai.com,US,2,yc,false,false,,17,0,0,0
+ashby:mach9,Mach9,ashby,mach9,mach9.ai,US,2,yc,false,false,,17,0,0,0
+ashby:magicpatterns,Magic Patterns,ashby,magicpatterns,magicpatterns.com,US,2,yc,false,false,,7,0,0,0
+ashby:mangodesk,MangoDesk,ashby,mangodesk,mangodesk.com,US,2,yc,false,false,,2,0,0,0
+ashby:marble,Marble,ashby,marble,joinmarble.ai,US,2,yc,false,false,,7,0,0,0
+ashby:mednet,Mednet,ashby,mednet,themednet.org,US,2,yc,false,false,,5,0,0,0
+ashby:mem0,Mem0,ashby,mem0,mem0.ai,US,2,yc,false,false,,1,0,0,0
+ashby:mercura,Mercura,ashby,mercura,mercura.ai,DE,2,yc,false,false,,10,0,0,0
+ashby:metal,Metal,ashby,metal,metal.ai,US,2,yc,false,false,,1,0,0,0
+ashby:meticulous,Meticulous,ashby,meticulous,meticulous.ai,GB,2,yc,false,false,,6,0,0,0
+ashby:metriport,Metriport,ashby,metriport,metriport.com,US,2,yc,false,false,,18,0,0,0
+ashby:middesk,Middesk,ashby,middesk,middesk.com,US,2,yc,false,false,,15,0,0,0
+ashby:mintlify,Mintlify,ashby,mintlify,mintlify.com,US,2,yc,false,false,,13,0,0,0
+ashby:misolabs,Miso Labs,ashby,misolabs,misolabs.ai,US,2,yc,false,false,,1,0,0,0
+ashby:mistral.ai,Mistral AI,ashby,mistral.ai,,FR,1,manual,false,false,,215,0,0,0
+ashby:moderntreasury,Modern Treasury,ashby,moderntreasury,moderntreasury.com,US,2,yc,false,false,,9,0,0,0
+ashby:morpho,MorphoAI,ashby,morpho,morpho.ai,US,2,yc,false,false,,10,0,0,0
+ashby:mosaic,Mosaic,ashby,mosaic,mosaic.so,US,2,yc,false,false,,5,0,0,0
+ashby:moss,Moss,ashby,moss,moss.dev,US,2,yc,false,false,,31,0,0,0
+ashby:mutiny,Mutiny,ashby,mutiny,mutinyhq.com,US,2,yc,false,false,,9,0,0,0
+ashby:nango,Nango,ashby,nango,nango.dev,,2,yc,false,false,,10,0,0,0
+ashby:nash,Nash,ashby,nash,usenash.com,US,2,yc,false,false,,22,0,0,0
+ashby:new-story,New Story,ashby,new-story,newstoryhomes.org,US,2,yc,false,false,,1,0,0,0
+ashby:nomic,Nomic Bio,ashby,nomic,nomic.bio,CA,2,yc,false,false,,6,0,0,0
+ashby:notabene,Notabene,ashby,notabene,notabene.id,US,2,yc,false,false,,5,0,0,0
+ashby:novig,Novig,ashby,novig,novig.com,US,2,yc,false,false,,15,0,0,0
+ashby:nowadays,Nowadays,ashby,nowadays,nowadays.ai,US,2,yc,false,false,,3,0,0,0
+ashby:nox-metals,Nox Metals,ashby,nox-metals,noxmetals.co,US,2,yc,false,false,,37,0,0,0
+ashby:numeral,Numeral,ashby,numeral,numeral.com,US,2,yc,false,false,,24,0,0,0
+ashby:odys-aviation,Odys Aviation,ashby,odys-aviation,odysaviation.com,US,2,yc,false,false,,13,0,0,0
+ashby:offdeal,OffDeal,ashby,offdeal,offdeal.io,US,2,yc,false,false,,5,0,0,0
+ashby:offstream,Offstream,ashby,offstream,useoffstream.com,US,2,yc,false,false,,1,0,0,0
+ashby:onechronos,OneChronos,ashby,onechronos,onechronos.com,US,2,yc,false,false,,1,0,0,0
+ashby:oneleet,Oneleet,ashby,oneleet,oneleet.com,NL,2,yc,false,false,,8,0,0,0
+ashby:onerobot,One Robot,ashby,onerobot,onerobot.io,US,2,yc,false,false,,3,0,0,0
+ashby:oneschema,OneSchema,ashby,oneschema,oneschema.co,US,2,yc,false,false,,2,0,0,0
+ashby:opencall,Opencall,ashby,opencall,opencall.ai,,2,yc,false,false,,4,0,0,0
+ashby:outset,Outset,ashby,outset,outset.ai,US,2,yc,false,false,,23,0,0,0
+ashby:overview,Overview,ashby,overview,overview.ai,US,2,yc,false,false,,53,0,0,0
+ashby:padlet,Padlet,ashby,padlet,padlet.com,US,2,yc,false,false,,18,0,0,0
+ashby:paradigmai,Paradigm,ashby,paradigmai,paradigmai.com,US,2,yc,false,false,,5,0,0,0
+ashby:paragon,Paragon,ashby,paragon,useparagon.com,US,2,yc,false,false,,1,0,0,0
+ashby:parameter,Parameter,ashby,parameter,parameter.ai,US,2,yc,false,false,,7,0,0,0
+ashby:pax-historia,Pax Historia,ashby,pax-historia,paxhistoria.co,US,2,yc,false,false,,2,0,0,0
+ashby:pennylane,Pennylane,ashby,pennylane,,FR,1,manual,false,false,,147,0,0,0
+ashby:permitflow,PermitFlow,ashby,permitflow,permitflow.com,US,2,yc,false,false,,41,0,0,0
+ashby:phoenix,Phoenix,ashby,phoenix,phoenix.ca,CA,2,yc,false,false,,14,0,0,0
+ashby:phonely,Phonely,ashby,phonely,phonely.ai,,2,yc,false,false,,19,0,0,0
+ashby:pirros,Pirros,ashby,pirros,pirros.com,US,2,yc,false,false,,2,0,0,0
+ashby:pivotrobotics,Pivot Robotics,ashby,pivotrobotics,pivotrobotics.com,US,2,yc,false,false,,6,0,0,0
+ashby:pointone,PointOne,ashby,pointone,pointone.com,US,2,yc,false,false,,16,0,0,0
+ashby:polymath,Polymath,ashby,polymath,polymathlabs.ai,US,2,yc,false,false,,4,0,0,0
+ashby:popl,Popl,ashby,popl,popl.co,,2,yc,false,false,,5,0,0,0
+ashby:posh,Posh,ashby,posh,poshenergy.com,US,2,yc,false,false,,14,0,0,0
+ashby:posthog,PostHog,ashby,posthog,posthog.com,,2,yc,false,false,,10,0,0,0
+ashby:prelim,Prelim,ashby,prelim,prelim.com,,2,yc,false,false,,7,0,0,0
+ashby:probablygenetic,Probably Genetic,ashby,probablygenetic,probablygenetic.com,US,2,yc,false,false,,4,0,0,0
+ashby:promise,Promise,ashby,promise,promise-pay.com,US,2,yc,false,false,,11,0,0,0
+ashby:proofofhuman,Proof of Human,ashby,proofofhuman,poh.org,US,2,yc,false,false,,3,0,0,0
+ashby:provision,Provision,ashby,provision,provision.com,CA,2,yc,false,false,,4,0,0,0
+ashby:pure,Pure,ashby,pure,collectpure.com,US,2,yc,false,false,,5,0,0,0
+ashby:pylon,Pylon,ashby,pylon,usepylon.com,US,2,yc,false,false,,18,0,0,0
+ashby:qonto,Qonto,ashby,qonto,,FR,1,manual,false,false,,53,0,0,0
+ashby:quicknode,Quicknode,ashby,quicknode,quicknode.com,US,2,yc,false,false,,2,0,0,0
+ashby:quindar,Quindar,ashby,quindar,quindar.space,US,2,yc,false,false,,19,0,0,0
+ashby:raindrop,Raindrop,ashby,raindrop,raindrop.ai,US,2,yc,false,false,,9,0,0,0
+ashby:rallyuxr,Rally,ashby,rallyuxr,rallyuxr.com,,2,yc,false,false,,1,0,0,0
+ashby:reacher,Reacher,ashby,reacher,reacherapp.com,,2,yc,false,false,,8,0,0,0
+ashby:ready,Ready,ashby,ready,ready.net,,2,yc,false,false,,7,0,0,0
+ashby:realitydefender,Reality Defender,ashby,realitydefender,realitydefender.com,US,2,yc,false,false,,2,0,0,0
+ashby:reducto,Reducto,ashby,reducto,reducto.ai,US,2,yc,false,false,,40,0,0,0
+ashby:reform,Reform,ashby,reform,reformhq.com,US,2,yc,false,false,,2,0,0,0
+ashby:relace,Relace,ashby,relace,relace.ai,US,2,yc,false,false,,6,0,0,0
+ashby:relling,Relling,ashby,relling,relling.co,US,2,yc,false,false,,8,0,0,0
+ashby:replit,Replit,ashby,replit,replit.com,US,2,yc,false,false,,69,0,0,0
+ashby:replo,Replo,ashby,replo,replo.app,US,2,yc,false,false,,2,0,0,0
+ashby:rescale,Rescale,ashby,rescale,rescale.com,US,2,yc,false,false,,18,0,0,0
+ashby:retell-ai,Retell AI,ashby,retell-ai,retellai.com,US,2,yc,false,false,,28,0,0,0
+ashby:revenuecat,RevenueCat,ashby,revenuecat,revenuecat.com,,2,yc,false,false,,16,0,0,0
+ashby:reviserobotics,Revise Robotics,ashby,reviserobotics,reviserobotics.com,US,2,yc,false,false,,2,0,0,0
+ashby:rivet,Rivet,ashby,rivet,rivet.dev,US,2,yc,false,false,,26,0,0,0
+ashby:rivia,Rivia.AI,ashby,rivia,rivia.ai,IN,2,yc,false,false,,8,0,0,0
+ashby:roboflow,Roboflow,ashby,roboflow,roboflow.com,US,2,yc,false,false,,36,0,0,0
+ashby:rollstack,Rollstack,ashby,rollstack,rollstack.com,,2,yc,false,false,,2,0,0,0
+ashby:runa,Runa,ashby,runa,runahr.com,,2,yc,false,false,,1,0,0,0
+ashby:runway,Runway,ashby,runway,runway.team,,2,yc,false,false,,3,0,0,0
+ashby:rutter,Rutter,ashby,rutter,rutter.com,US,2,yc,false,false,,1,0,0,0
+ashby:ryvn,Ryvn,ashby,ryvn,ryvn.ai,US,2,yc,false,false,,1,0,0,0
+ashby:safetykit,SafetyKit,ashby,safetykit,safetykit.com,US,2,yc,false,false,,9,0,0,0
+ashby:salespatriot,SalesPatriot,ashby,salespatriot,salespatriot.com,US,2,yc,false,false,,8,0,0,0
+ashby:salient,Salient,ashby,salient,trysalient.com,US,2,yc,false,false,,17,0,0,0
+ashby:serifhealth,Serif Health,ashby,serifhealth,serifhealth.com,,2,yc,false,false,,2,0,0,0
+ashby:sf-tensor,SF Tensor,ashby,sf-tensor,sf-tensor.com,US,2,yc,false,false,,7,0,0,0
+ashby:shadeform,Shadeform,ashby,shadeform,shadeform.ai,,2,yc,false,false,,6,0,0,0
+ashby:shepherd,Shepherd,ashby,shepherd,shepherdinsurance.com,US,2,yc,false,false,,21,0,0,0
+ashby:shortstory,Short Story,ashby,shortstory,shortstorybox.com,US,2,yc,false,false,,18,0,0,0
+ashby:sieve,Sieve,ashby,sieve,sievedata.com,US,2,yc,false,false,,14,0,0,0
+ashby:sift,Sift,ashby,sift,sift.com,US,2,yc,false,false,,7,0,0,0
+ashby:signoz,SigNoz,ashby,signoz,signoz.io,,2,yc,false,false,,13,0,0,0
+ashby:sim,Sim,ashby,sim,sim.ai,US,2,yc,false,false,,5,0,0,0
+ashby:simple-ai,Simple AI,ashby,simple-ai,usesimple.ai,US,2,yc,false,false,,9,0,0,0
+ashby:slope,Slope,ashby,slope,slopepay.com,US,2,yc,false,false,,2,0,0,0
+ashby:snapmagic,SnapMagic,ashby,snapmagic,snapmagic.com,US,2,yc,false,false,,7,0,0,0
+ashby:sola,Sola,ashby,sola,sola-solutions.com,US,2,yc,false,false,,4,0,0,0
+ashby:solidroad,Solidroad,ashby,solidroad,solidroad.com,US,2,yc,false,false,,7,0,0,0
+ashby:solva,Solva,ashby,solva,solvatechnology.com,US,2,yc,false,false,,2,0,0,0
+ashby:solveintelligence,Solve Intelligence,ashby,solveintelligence,solveintelligence.com,GB,2,yc,false,false,,18,0,0,0
+ashby:spade,Spade,ashby,spade,spade.com,US,2,yc,false,false,,13,0,0,0
+ashby:speak,Speak,ashby,speak,speak.com,US,2,yc,false,false,,35,0,0,0
+ashby:spellbrush,Spellbrush,ashby,spellbrush,spellbrush.com,US,2,yc,false,false,,10,0,0,0
+ashby:sphere,Sphere,ashby,sphere,getsphere.com,US,2,yc,false,false,,16,0,0,0
+ashby:spruceid,SpruceID,ashby,spruceid,spruceid.com,,2,yc,false,false,,5,0,0,0
+ashby:spur,Spur,ashby,spur,spurtest.com,US,2,yc,false,false,,3,0,0,0
+ashby:stable,Stable,ashby,stable,usestable.com,US,2,yc,false,false,,7,0,0,0
+ashby:stepful,Stepful,ashby,stepful,stepful.com,US,2,yc,false,false,,39,0,0,0
+ashby:stilta,Stilta,ashby,stilta,stilta.com,SE,2,yc,false,false,,4,0,0,0
+ashby:stream,Stream,ashby,stream,stream.claims,US,2,yc,false,false,,5,0,0,0
+ashby:subsets,Subsets,ashby,subsets,subsets.com,DK,2,yc,false,false,,1,0,0,0
+ashby:substrate,Substrate,ashby,substrate,substrate.cc,,2,yc,false,false,,7,0,0,0
+ashby:svix,Svix,ashby,svix,svix.com,US,2,yc,false,false,,2,0,0,0
+ashby:swan,Swan,ashby,swan,,FR,1,manual,false,false,,6,0,0,0
+ashby:sweep,Sweep,ashby,sweep,sweep.dev,US,2,yc,false,false,,7,0,0,0
+ashby:sygaldry-technologies,Sygaldry Technologies,ashby,sygaldry-technologies,sygaldry.com,US,2,yc,false,false,,15,0,0,0
+ashby:tailor,Tailor,ashby,tailor,tailor.tech,,2,yc,false,false,,54,0,0,0
+ashby:taktile,Taktile,ashby,taktile,taktile.com,DE,2,yc,false,false,,39,0,0,0
+ashby:tamarindbio,Tamarind Bio,ashby,tamarindbio,tamarind.bio,US,2,yc,false,false,,7,0,0,0
+ashby:tank-payments,Tank Payments,ashby,tank-payments,tankpayments.com,US,2,yc,false,false,,2,0,0,0
+ashby:tavus,Tavus,ashby,tavus,tavus.io,US,2,yc,false,false,,18,0,0,0
+ashby:tekton-dynamics,Tekton Dynamics,ashby,tekton-dynamics,tekton-dynamics.com,GB,2,yc,false,false,,2,0,0,0
+ashby:telli,telli,ashby,telli,telli.com,DE,2,yc,false,false,,20,0,0,0
+ashby:tennr,Tennr,ashby,tennr,tennr.com,US,2,yc,false,false,,26,0,0,0
+ashby:terminal,Terminal,ashby,terminal,withterminal.com,CA,2,yc,false,false,,8,0,0,0
+ashby:thera,Thera,ashby,thera,getthera.com,US,2,yc,false,false,,6,0,0,0
+ashby:thundercompute,Thunder Compute,ashby,thundercompute,thundercompute.com,US,2,yc,false,false,,3,0,0,0
+ashby:tilt,Tilt (f.k.a. Delphia),ashby,tilt,tilt.io,,2,yc,false,false,,2,0,0,0
+ashby:titan,Titan,ashby,titan,titan.com,US,2,yc,false,false,,12,0,0,0
+ashby:topline-pro,Topline Pro,ashby,topline-pro,toplinepro.com,US,2,yc,false,false,,12,0,0,0
+ashby:triomics,Triomics,ashby,triomics,triomics.com,US,2,yc,false,false,,14,0,0,0
+ashby:trm-labs,TRM Labs,ashby,trm-labs,trmlabs.com,,2,yc,false,false,,110,0,0,0
+ashby:tsenta,Tsenta,ashby,tsenta,tsenta.com,US,2,yc,false,false,,1,0,0,0
+ashby:tuesday-labs,Tuesday Labs,ashby,tuesday-labs,tuesdaylabs.com,US,2,yc,false,false,,1,0,0,0
+ashby:turion-space,Turion Space,ashby,turion-space,turionspace.com,US,2,yc,false,false,,1,0,0,0
+ashby:twenty,Twenty,ashby,twenty,twenty.com,FR,2,yc,false,false,,39,0,0,0
+ashby:ultra,Ultra,ashby,ultra,ultra.tech,US,2,yc,false,false,,3,0,0,0
+ashby:upcodes,UpCodes,ashby,upcodes,up.codes,,2,yc,false,false,,3,0,0,0
+ashby:uplane,Uplane,ashby,uplane,uplane.com,US,2,yc,false,false,,16,0,0,0
+ashby:usul,Usul,ashby,usul,usul.com,US,2,yc,false,false,,6,0,0,0
+ashby:vanta,Vanta,ashby,vanta,vanta.com,US,2,yc,false,false,,83,0,0,0
+ashby:vapi,Vapi,ashby,vapi,vapi.ai,US,2,yc,false,false,,24,0,0,0
+ashby:vector,Vector,ashby,vector,vector.co,US,2,yc,false,false,,6,0,0,0
+ashby:verahealth,Vera Health,ashby,verahealth,vera-health.ai,US,2,yc,false,false,,11,0,0,0
+ashby:veritus,Veritus,ashby,veritus,veritus.com,US,2,yc,false,false,,4,0,0,0
+ashby:versemedical,Verse Medical,ashby,versemedical,versemedical.com,US,2,yc,false,false,,34,0,0,0
+ashby:verto,Verto,ashby,verto,vertofx.com,GB,2,yc,false,false,,1,0,0,0
+ashby:vetcove,Vetcove,ashby,vetcove,vetcove.com,,2,yc,false,false,,27,0,0,0
+ashby:vitalize,Vitalize,ashby,vitalize,vitalize.care,US,2,yc,false,false,,18,0,0,0
+ashby:voize,voize,ashby,voize,voize.de,DE,2,yc,false,false,,47,0,0,0
+ashby:vooma,Vooma,ashby,vooma,vooma.ai,US,2,yc,false,false,,11,0,0,0
+ashby:vori,Vori,ashby,vori,vori.com,US,2,yc,false,false,,11,0,0,0
+ashby:vorticity,Vorticity,ashby,vorticity,vorticity.xyz,US,2,yc,false,false,,1,0,0,0
+ashby:ycombinator,Y Combinator,ashby,ycombinator,ycombinator.com,,2,yc,false,false,,9,0,0,0
+ashby:zapier,Zapier,ashby,zapier,zapier.com,,2,yc,false,false,,11,0,0,0
+ashby:zeit-ai,Zeit AI,ashby,zeit-ai,zeit-ai.com,DE,2,yc,false,false,,7,0,0,0
+ashby:zensors,Zensors,ashby,zensors,zensors.com,US,2,yc,false,false,,5,0,0,0
+ashby:ziina,Ziina,ashby,ziina,ziina.com,,2,yc,false,false,,13,0,0,0
+ashby:zip,Zip,ashby,zip,ziphq.com,US,2,yc,false,false,,123,0,0,0
+greenhouse:agency,Agency,greenhouse,agency,getagency.com,US,2,yc,false,false,,833,0,0,0
+greenhouse:albedo,Albedo,greenhouse,albedo,albedo.com,US,2,yc,false,false,,6,0,0,0
+greenhouse:algolia,Algolia,greenhouse,algolia,algolia.com,FR,2,yc,false,false,,37,0,0,0
+greenhouse:alpaca,Alpaca,greenhouse,alpaca,alpaca.markets,,2,yc,false,false,,76,0,0,0
+greenhouse:aon3d,AON3D,greenhouse,aon3d,aon3d.com,CA,2,yc,false,false,,2,0,0,0
+greenhouse:apolloio,Apollo.io,greenhouse,apolloio,apollo.io,,2,yc,false,false,,54,0,0,0
+greenhouse:assemblyai,AssemblyAI,greenhouse,assemblyai,assemblyai.com,,2,yc,false,false,,9,0,0,0
+greenhouse:astranis,Astranis,greenhouse,astranis,astranis.com,US,2,yc,false,false,,181,0,0,0
+greenhouse:attain,Attain,greenhouse,attain,joinattain.com,US,2,yc,false,false,,11,0,0,0
+greenhouse:axiom,Axiom,greenhouse,axiom,axiom.trade,US,2,yc,false,false,,18,0,0,0
+greenhouse:axle,Axle,greenhouse,axle,axle.insure,US,2,yc,false,false,,42,0,0,0
+greenhouse:beam,Beam,greenhouse,beam,beam.cloud,US,2,yc,false,false,,5,0,0,0
+greenhouse:bitmovin,Bitmovin,greenhouse,bitmovin,bitmovin.com,US,2,yc,false,false,,12,0,0,0
+greenhouse:burnt,burnt,greenhouse,burnt,getburnt.ai,US,2,yc,false,false,,8,0,0,0
+greenhouse:carbonchain,CarbonChain,greenhouse,carbonchain,carbonchain.com,GB,2,yc,false,false,,2,0,0,0
+greenhouse:caribou,Caribou,greenhouse,caribou,usecaribou.com,PT,2,yc,false,false,,5,0,0,0
+greenhouse:checkr,Checkr,greenhouse,checkr,checkr.com,US,2,yc,false,false,,44,0,0,0
+greenhouse:clara,Clara,greenhouse,clara,askclara.com,US,2,yc,false,false,,140,0,0,0
+greenhouse:coast,Coast,greenhouse,coast,trycoast.com,US,2,yc,false,false,,19,0,0,0
+greenhouse:datadog,Datadog,greenhouse,datadog,,US,1,manual,false,false,,434,0,0,0
+greenhouse:dataiku,Dataiku,greenhouse,dataiku,,FR,1,manual,false,false,,16,0,0,0
+greenhouse:diligent,Diligent,greenhouse,diligent,godiligent.ai,GB,2,yc,false,false,,6,0,0,0
+greenhouse:doctolib,Doctolib,greenhouse,doctolib,,FR,1,manual,false,false,,158,0,0,0
+greenhouse:dots,Dots 💸,greenhouse,dots,usedots.com,US,2,yc,false,false,,1,0,0,0
+greenhouse:faire,Faire,greenhouse,faire,faire.com,US,2,yc,false,false,,81,0,0,0
+greenhouse:flex,Flex,greenhouse,flex,withflex.com,,2,yc,false,false,,34,0,0,0
+greenhouse:flexport,Flexport,greenhouse,flexport,flexport.com,US,2,yc,false,false,,208,0,0,0
+greenhouse:generalproximity,General Proximity,greenhouse,generalproximity,generalproximity.bio,US,2,yc,false,false,,8,0,0,0
+greenhouse:gigs,Gigs,greenhouse,gigs,gigs.com,US,2,yc,false,false,,43,0,0,0
+greenhouse:givecampus,GiveCampus,greenhouse,givecampus,go.givecampus.com,,2,yc,false,false,,12,0,0,0
+greenhouse:goatgroup,GOAT Group,greenhouse,goatgroup,goatgroup.com,US,2,yc,false,false,,13,0,0,0
+greenhouse:gusto,Gusto,greenhouse,gusto,gusto.com,US,2,yc,false,false,,97,0,0,0
+greenhouse:hackerrank,HackerRank,greenhouse,hackerrank,hackerrank.com,US,2,yc,false,false,,28,0,0,0
+greenhouse:haven,Haven,greenhouse,haven,havenservicing.com,,2,yc,false,false,,4,0,0,0
+greenhouse:hive,Hive,greenhouse,hive,hive.co,,2,yc,false,false,,11,0,0,0
+greenhouse:humaninterest,Human Interest,greenhouse,humaninterest,humaninterest.com,,2,yc,false,false,,71,0,0,0
+greenhouse:icarus,Icarus,greenhouse,icarus,icarus.one,US,2,yc,false,false,,23,0,0,0
+greenhouse:imt,IMT Care,greenhouse,imt,imt.care,IN,2,yc,false,false,,2,0,0,0
+greenhouse:instawork,Instawork,greenhouse,instawork,instawork.com,US,2,yc,false,false,,59,0,0,0
+greenhouse:ivalua,Ivalua,greenhouse,ivalua,,FR,1,manual,false,false,,48,0,0,0
+greenhouse:juno,Juno,greenhouse,juno,junocompanion.com,GB,2,yc,false,false,,14,0,0,0
+greenhouse:kalshi,Kalshi,greenhouse,kalshi,kalshi.com,US,2,yc,false,false,,28,0,0,0
+greenhouse:lattice,Lattice,greenhouse,lattice,lattice.com,US,2,yc,false,false,,13,0,0,0
+greenhouse:legalist,Legalist,greenhouse,legalist,legalist.com,US,2,yc,false,false,,4,0,0,0
+greenhouse:limrun,Limrun,greenhouse,limrun,lim.run,US,2,yc,false,false,,5,0,0,0
+greenhouse:lob,Lob,greenhouse,lob,lob.com,US,2,yc,false,false,,7,0,0,0
+greenhouse:maymobility,May Mobility,greenhouse,maymobility,maymobility.com,US,2,yc,false,false,,38,0,0,0
+greenhouse:meruhealth,Meru Health,greenhouse,meruhealth,meruhealth.com,FI,2,yc,false,false,,1,0,0,0
+greenhouse:mesh,Mesh,greenhouse,mesh,usemesh.com,US,2,yc,false,false,,17,0,0,0
+greenhouse:mirakl,Mirakl,greenhouse,mirakl,,FR,1,manual,false,false,,29,0,0,0
+greenhouse:modernhealth,Modern Health,greenhouse,modernhealth,modernhealth.com,,2,yc,false,false,,8,0,0,0
+greenhouse:momentic,Momentic,greenhouse,momentic,momentic.ai,US,2,yc,false,false,,24,0,0,0
+greenhouse:nabis,Nabis,greenhouse,nabis,nabis.com,US,2,yc,false,false,,22,0,0,0
+greenhouse:navierai,Navier AI,greenhouse,navierai,navier.ai,US,2,yc,false,false,,2,0,0,0
+greenhouse:newton,Newton,greenhouse,newton,joinnewton.com,US,2,yc,false,false,,2,0,0,0
+greenhouse:niraenergy,Nira Energy,greenhouse,niraenergy,niraenergy.com,,2,yc,false,false,,4,0,0,0
+greenhouse:novacredit,Nova Credit,greenhouse,novacredit,novacredit.com,US,2,yc,false,false,,8,0,0,0
+greenhouse:odeko,Odeko,greenhouse,odeko,odeko.com,US,2,yc,false,false,,21,0,0,0
+greenhouse:openwork,OpenWork,greenhouse,openwork,openworklabs.com,US,2,yc,false,false,,15,0,0,0
+greenhouse:ophelia,Ophelia,greenhouse,ophelia,ophelia.com,US,2,yc,false,false,,14,0,0,0
+greenhouse:orbitaloperations,Orbital Operations,greenhouse,orbitaloperations,orbitalops.tech,US,2,yc,false,false,,5,0,0,0
+greenhouse:osmosis,Osmosis,greenhouse,osmosis,osmosis.ai,US,2,yc,false,false,,4,0,0,0
+greenhouse:pairteam,Pair Team,greenhouse,pairteam,pairteam.com,,2,yc,false,false,,13,0,0,0
+greenhouse:parallel,Parallel Bio,greenhouse,parallel,parallel.bio,US,2,yc,false,false,,17,0,0,0
+greenhouse:pelago,Pelago,greenhouse,pelago,pelagohealth.com,US,2,yc,false,false,,16,0,0,0
+greenhouse:porter,Porter,greenhouse,porter,porter.run,US,2,yc,false,false,,4,0,0,0
+greenhouse:postscript,Postscript,greenhouse,postscript,postscript.io,,2,yc,false,false,,5,0,0,0
+greenhouse:prodigal,Prodigal,greenhouse,prodigal,prodigaltech.com,US,2,yc,false,false,,14,0,0,0
+greenhouse:prolific,Prolific,greenhouse,prolific,prolific.com,GB,2,yc,false,false,,28,0,0,0
+greenhouse:prospa,Prospa,greenhouse,prospa,getprospa.com,GB,2,yc,false,false,,8,0,0,0
+greenhouse:pulse,Pulse,greenhouse,pulse,runpulse.com,US,2,yc,false,false,,2730,0,0,0
+greenhouse:qventus,Qventus,greenhouse,qventus,qventus.com,,2,yc,false,false,,17,0,0,0
+greenhouse:radar,RADAR,greenhouse,radar,goradar.com,US,2,yc,false,false,,8,0,0,0
+greenhouse:raven,Raven,greenhouse,raven,startraven.com,IN,2,yc,false,false,,1,0,0,0
+greenhouse:recall,Recall.ai,greenhouse,recall,recall.ai,US,2,yc,false,false,,2,0,0,0
+greenhouse:recidiviz,Recidiviz,greenhouse,recidiviz,recidiviz.org,US,2,yc,false,false,,6,0,0,0
+greenhouse:reflex,Reflex,greenhouse,reflex,reflex.dev,US,2,yc,false,false,,3,0,0,0
+greenhouse:sendbird,Sendbird,greenhouse,sendbird,sendbird.com,US,2,yc,false,false,,7,0,0,0
+greenhouse:spaceium,Spaceium Inc,greenhouse,spaceium,spaceium.com,CA,2,yc,false,false,,10,0,0,0
+greenhouse:stripe,Stripe,greenhouse,stripe,stripe.com,US,2,yc,false,false,,722,0,0,0
+greenhouse:sumup,SumUp,greenhouse,sumup,,DE,1,manual,false,false,,349,0,0,0
+greenhouse:superset,Superset,greenhouse,superset,superset.sh,US,2,yc,false,false,,4,0,0,0
+greenhouse:swayable,Swayable,greenhouse,swayable,swayable.com,US,2,yc,false,false,,16,0,0,0
+greenhouse:tempo,Tempo,greenhouse,tempo,tempo.fit,US,2,yc,false,false,,6,0,0,0
+greenhouse:weave,Weave,greenhouse,weave,weaveos.com,US,2,yc,false,false,,6,0,0,0
+greenhouse:webflow,Webflow,greenhouse,webflow,webflow.com,US,2,yc,false,false,,23,0,0,0
+greenhouse:xendit,Xendit,greenhouse,xendit,xendit.co,,2,yc,false,false,,28,0,0,0
+lever:aleph,Aleph,lever,aleph,getaleph.com,,2,yc,false,false,,112,0,0,0
+lever:biorender,BioRender,lever,biorender,biorender.com,,2,yc,false,false,,1,0,0,0
+lever:blablacar,BlaBlaCar,lever,blablacar,,FR,1,manual,false,false,,12,0,0,0
+lever:bloom,Bloom,lever,bloom,bloom.diy,,2,yc,false,false,,11,0,0,0
+lever:bolster,Bolster,lever,bolster,bolsterbuilt.com,CA,2,yc,false,false,,4,0,0,0
+lever:canarytechnologies,Canary Technologies,lever,canarytechnologies,canarytechnologies.com,US,2,yc,false,false,,34,0,0,0
+lever:captivateiq,CaptivateIQ,lever,captivateiq,captivateiq.com,,2,yc,false,false,,23,0,0,0
+lever:culdesac,Culdesac,lever,culdesac,culdesac.com,US,2,yc,false,false,,2,0,0,0
+lever:doola,doola,lever,doola,doola.com,US,2,yc,false,false,,7,0,0,0
+lever:epsilon3,Epsilon3,lever,epsilon3,epsilon3.io,,2,yc,false,false,,4,0,0,0
+lever:fampay,FamPay,lever,fampay,fampay.in,IN,2,yc,false,false,,17,0,0,0
+lever:finch,Finch,lever,finch,tryfinch.com,US,2,yc,false,false,,11,0,0,0
+lever:finn,Finn,lever,finn,getfinn.us,US,2,yc,false,false,,27,0,0,0
+lever:getzuma,Zuma,lever,getzuma,getzuma.com,US,2,yc,false,false,,6,0,0,0
+lever:gridware,Gridware,lever,gridware,gridware.io,US,2,yc,false,false,,19,0,0,0
+lever:handoff,Handoff,lever,handoff,handoff.ai,US,2,yc,false,false,,10,0,0,0
+lever:livingcarbon,Living Carbon,lever,livingcarbon,livingcarbon.com,US,2,yc,false,false,,1,0,0,0
+lever:malt,Malt,lever,malt,,FR,1,manual,false,false,,26,0,0,0
+lever:mashgin,Mashgin,lever,mashgin,mashgin.com,US,2,yc,false,false,,12,0,0,0
+lever:multiplylabs,Multiply Labs,lever,multiplylabs,multiplylabs.com,US,2,yc,false,false,,8,0,0,0
+lever:mytos,Mytos,lever,mytos,mytos.bio,GB,2,yc,false,false,,13,0,0,0
+lever:netomi,Netomi,lever,netomi,netomi.com,US,2,yc,false,false,,20,0,0,0
+lever:people-ai,People.ai,lever,people-ai,people.ai,US,2,yc,false,false,,8,0,0,0
+lever:pigment,Pigment,lever,pigment,,FR,1,manual,false,false,,139,0,0,0
+lever:postera,PostEra,lever,postera,postera.ai,US,2,yc,false,false,,2,0,0,0
+lever:prosper,Prosper,lever,prosper,getprosper.ai,US,2,yc,false,false,,13,0,0,0
+lever:reachpower,Reach,lever,reachpower,reachpower.com,US,2,yc,false,false,,2,0,0,0
+lever:sapling,Sapling.ai,lever,sapling,sapling.ai,US,2,yc,false,false,,1,0,0,0
+lever:skyways,Skyways,lever,skyways,skyways.com,US,2,yc,false,false,,20,0,0,0
+lever:smartcuts,Smartcuts,lever,smartcuts,trysmartcuts.com,,2,yc,false,false,,2,0,0,0
+lever:snappr,Snappr,lever,snappr,snappr.com,US,2,yc,false,false,,17,0,0,0
+lever:swile,Swile,lever,swile,,FR,1,manual,false,false,,31,0,0,0
+lever:text,Text.ai,lever,text,text.ai,US,2,yc,false,false,,5,0,0,0
+lever:thunkable,Thunkable,lever,thunkable,thunkable.com,US,2,yc,false,false,,2,0,0,0
+lever:tovala,Tovala,lever,tovala,tovala.com,US,2,yc,false,false,,10,0,0,0
+lever:tryriot,Riot,lever,tryriot,tryriot.com,FR,2,yc,false,false,,23,0,0,0
+lever:twodots,Two Dots,lever,twodots,twodots.com,US,2,yc,false,false,,4,0,0,0
+lever:unusual,Unusual,lever,unusual,unusual.ai,US,2,yc,false,false,,10,0,0,0
+lever:vergesense,VergeSense,lever,vergesense,vergesense.com,US,2,yc,false,false,,2,0,0,0
+lever:voltalabs,"Volta Labs, Inc.",lever,voltalabs,voltalabs.com,US,2,yc,false,false,,3,0,0,0
+lever:zippi,Zippi,lever,zippi,zippi.com.br,,2,yc,false,false,,5,0,0,0
+personio:bik,BIK,personio,bik,bik.ai,,2,yc,false,false,,8,0,0,0
+personio:every,Every,personio,every,every.io,,2,yc,false,false,,11,0,0,0
+personio:feather,Feather,personio,feather,featherhq.com,,2,yc,false,false,,2,0,0,0
+personio:gauss,Gauss,personio,gauss,gauss.money,US,2,yc,false,false,,10,0,0,0
+personio:giga,Giga,personio,giga,giga.ai,US,2,yc,false,false,,2,0,0,0
+personio:joy,Joy,personio,joy,withjoy.com,,2,yc,false,false,,5,0,0,0
+personio:motion,Motion,personio,motion,usemotion.com,,2,yc,false,false,,3,0,0,0
+personio:open,Open,personio,open,open.cx,,2,yc,false,false,,10,0,0,0
+personio:rex,Rex,personio,rex,rex.inc,US,2,yc,false,false,,52,0,0,0
+personio:scale,Scale AI,personio,scale,scale.com,US,2,yc,false,false,,6,0,0,0
+personio:semble,Semble,personio,semble,sembleai.com,US,2,yc,false,false,,3,0,0,0
+personio:sonia,Sonia,personio,sonia,soniahealth.com,US,2,yc,false,false,,5,0,0,0
+personio:tandem,Tandem,personio,tandem,tandemspace.com,US,2,yc,false,false,,4,0,0,0
+recruitee:adam,Adam,recruitee,adam,adam.new,US,2,yc,false,false,,84,0,0,0
+recruitee:alex,Alex,recruitee,alex,alex.com,US,2,yc,false,false,,5,0,0,0
+recruitee:artifact2,Artifact,recruitee,artifact2,artifact.engineer,US,2,yc,false,false,,5,0,0,0
+recruitee:bego,BeGo,recruitee,bego,bego.ai,US,2,yc,false,false,,11,0,0,0
+recruitee:coba,Coba,recruitee,coba,coba.ai,US,2,yc,false,false,,1,0,0,0
+recruitee:ember,Ember,recruitee,ember,embercopilot.ai,US,2,yc,false,false,,21,0,0,0
+recruitee:medmehealth,MedMe Health,recruitee,medmehealth,medmehealth.com,CA,2,yc,false,false,,8,0,0,0
+recruitee:multiplier,Multiplier,recruitee,multiplier,multiplier.ai,US,2,yc,false,false,,1,0,0,0
+recruitee:nimble,Nimble,recruitee,nimble,hirenimble.com,,2,yc,false,false,,7,0,0,0
+recruitee:soundboks,SOUNDBOKS,recruitee,soundboks,soundboks.com,DK,2,yc,false,false,,2,0,0,0
+recruitee:sparkles,Sparkles,recruitee,sparkles,sparkles.dev,GB,2,yc,false,false,,1,0,0,0
+recruitee:standard,Standard AI,recruitee,standard,standard.ai,,2,yc,false,false,,2,0,0,0
+recruitee:weekday,Weekday,recruitee,weekday,weekday.works,,2,yc,false,false,,1,0,0,0
+smartrecruiters:alemhealth,AlemHealth,smartrecruiters,alemhealth,alemhealth.com,SG,2,yc,false,false,,1,0,0,0
+smartrecruiters:devoteam,Devoteam,smartrecruiters,devoteam,,FR,1,manual,false,false,,935,0,0,0
+smartrecruiters:finku,Finku,smartrecruiters,finku,finku.id,,2,yc,false,false,,1,0,0,0
+smartrecruiters:kodo,Kodo,smartrecruiters,kodo,kodo.com,IN,2,yc,false,false,,1,0,0,0
+smartrecruiters:lesaffre,Lesaffre,smartrecruiters,Lesaffre,,FR,1,manual,false,false,,196,0,0,0
+smartrecruiters:orbio,Orbio Earth,smartrecruiters,orbio,orbio.earth,,2,yc,false,false,,1,0,0,0
+smartrecruiters:picnic,PicnicAI,smartrecruiters,picnic,picnic.ai,US,2,yc,false,false,,2,0,0,0
+smartrecruiters:vincigames,Vinci Games,smartrecruiters,vincigames,ruffnauts.com,,2,yc,false,false,,1,0,0,0
+smartrecruiters:vouch,Vouch,smartrecruiters,vouch,vouch.us,US,2,yc,false,false,,2,0,0,0
+smartrecruiters:yassir,Yassir,smartrecruiters,yassir,yassir.com,,2,yc,false,false,,6,0,0,0
+teamtailor:almond,Almond,teamtailor,almond,almond.bot,US,2,yc,false,false,,48,0,0,0
+teamtailor:arva,Arva AI,teamtailor,arva,arva.ai,US,2,yc,false,false,,3,0,0,0
+teamtailor:converge,Converge,teamtailor,converge,runconverge.com,US,2,yc,false,false,,1,0,0,0
+teamtailor:groundcontrol,GroundControl,teamtailor,groundcontrol,rungroundcontrol.com,US,2,yc,false,false,,25,0,0,0
+teamtailor:infinity,Infinity,teamtailor,infinity,infinityapp.in,IN,2,yc,false,false,,5,0,0,0
+teamtailor:salus,Salus,teamtailor,salus,usesalus.ai,US,2,yc,false,false,,39,0,0,0
+workable:leena-ai,Leena AI,workable,leena-ai,leena.ai,IN,2,yc,false,false,,14,0,0,0
+workable:sorting-robotics,Sorting Robotics,workable,sorting-robotics,sortingrobotics.com,US,2,yc,false,false,,12,0,0,0

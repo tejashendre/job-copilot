@@ -9,6 +9,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jobcopilot")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check-config", help="load and validate every file in config/")
+    reg = sub.add_parser("registry", help="build data/companies.csv from the seed list and yc-oss")
+    reg.add_argument("--no-yc", action="store_true", help="seed boards only")
+    reg.add_argument("--yc-limit", type=int, default=None, help="probe only the first N hiring YC companies")
     collect = sub.add_parser("collect", help="fetch due boards from data/companies.csv and rewrite data/")
     collect.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
     args = parser.parse_args(argv)
@@ -20,6 +23,23 @@ def main(argv: list[str] | None = None) -> int:
         rules = config.visa_rules()
         markets = sum(len(v) for k, v in prefs["markets"].items() if k != "switched_off")
         print(f"config ok: {markets} priority markets, {len(rules)} visa rules")
+    elif args.command == "registry":
+        import logging
+
+        from jobcopilot.registry.build import build
+
+        from pathlib import Path
+
+        log_path = Path("data") / "registry.log"
+        log_path.parent.mkdir(exist_ok=True)
+        # INFO to data/registry.log (git-ignored), warnings to the console; the counts are printed by build().
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
+                            handlers=[logging.FileHandler(log_path, encoding="utf-8")])
+        console = logging.StreamHandler()
+        console.setLevel(logging.WARNING)
+        logging.getLogger().addHandler(console)
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        build(use_yc=not args.no_yc, yc_limit=args.yc_limit)
     elif args.command == "collect":
         from pathlib import Path
 
