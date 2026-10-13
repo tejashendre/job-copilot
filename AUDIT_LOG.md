@@ -69,3 +69,8 @@
 - 1.8 (Opus): visa layers 1-3, signals in visa_rules.yaml (EN/FR/DE/ES); real run 4,276 jobs: OPEN 4, CHECK 4,254, CLOSED 18 (17 genuine stated low pay, 1 RON misparse); 62 negative posting signals. Negative text and unmatched licence give CHECK, not CLOSED (confirmed). 1.5: UK register 125,786 orgs, NL 13,016; 68 UK and 14 NL matches (strict, a floor); companies.csv not yet re-flagged (run `jobcopilot sponsors` after 1.4).
 - 1.10: single pipeline, feeds as pseudo-boards; real run 5,791 live jobs (1,224 from 6 feeds), 179 reposts; refetch sequential, capped 200. 1.11: Reed, Adzuna (15 countries), France Travail OAuth, NAV; fixtures hand-written until live tests run locally with keys. cli.py conflict between 1.5 and 1.10 resolved locally; CI green.
 - Next: wave C (1.9 Opus with visa + keyed-feed wiring; 1.12 salary fixes). 1.4 (Common Crawl, 533 -> 15,518 boards) still running.
+
+## 2026-10-13 - Slice 1.4 merged (#10)
+- Opus: Common Crawl CDX read from data.commoncrawl.org shards (cluster.idx bisected by 16 KB range reads, ~17 MB per crawl for 10 hosts), paced 1 req/s, resumable. 6 crawls, 29,515 tokens; 14,985 boards verified live with jobs. Registry 533 -> 15,518 (greenhouse 4,839, ashby 3,382, personio 2,402, teamtailor 1,957, recruitee 1,745, smartrecruiters 1,127, lever 61, workable 5). 65-minute run.
+- CI failed on the combined result: a function-local `from pathlib import Path` (sponsors branch, from 1.5) made Path local to cli.main and broke `collect`. Fixed locally (module-level import only); CI green; merged.
+- Open: 7,054 Workable tokens unverified (cloud 429), run `jobcopilot commoncrawl --ats workable` from the home network; 3,041 Ashby/Lever rows use the token as the company name; ~2,200 tier-2 boards per run now.

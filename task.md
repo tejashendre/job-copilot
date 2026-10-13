@@ -37,7 +37,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
   `jobcopilot/registry/`: build `data/companies.csv` (`Company` fields) from: yc-oss (`https://yc-oss.github.io/api/companies/all.json`, resolve each website to an ATS board by probing the 8 APIs), plus a starter list in `config/seed_boards.csv` (create it with the boards from V3's verified France list: ashby pennylane, qonto, alan, swan, lago, backmarket; greenhouse doctolib, sumup, mirakl, dataiku, ivalua, datadog; lever malt, swile, ledger, pigment, blablacar; smartrecruiters Lesaffre, devoteam; ashby mistral.ai).
   Every board verified live before it is written. CLI: `jobcopilot registry`. Done when: counts by ATS and found_via are printed and logged.
 
-- [ ] **1.4 Common Crawl discovery** (O; ARCH 4)
+- [x] **1.4 Common Crawl discovery** (O; ARCH 4)
   Query the Common Crawl CDX index for each ATS host pattern (e.g. `job-boards.greenhouse.io/*`, `boards.greenhouse.io/*`, `jobs.lever.co/*`, `jobs.ashbyhq.com/*`, `apply.workable.com/*`, `jobs.smartrecruiters.com/*`, `*.recruitee.com`, `*.jobs.personio.de`, `*.teamtailor.com`). Extract board tokens, dedupe against the registry, verify live, add with `found_via=commoncrawl`. Polite paging; resumable.
   Done when: the registry size per ATS is measured and logged in AUDIT_LOG (this is the "how much of the market can we read" number).
 
