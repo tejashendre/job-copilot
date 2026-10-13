@@ -1,0 +1,6 @@
+{
+ "access_token": "fixture-token-1",
+ "scope": "api_offresdemploiv2 o2dsoffre",
+ "token_type": "Bearer",
+ "expires_in": 1499
+}

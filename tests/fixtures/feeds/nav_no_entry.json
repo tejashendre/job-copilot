@@ -1,0 +1,22 @@
+{
+ "uuid": "11111111-1111-1111-1111-111111111111",
+ "status": "ACTIVE",
+ "title": "Utvikler",
+ "businessName": "Eksempel AS",
+ "municipal": "Oslo",
+ "county": "OSLO",
+ "published": "2026-10-12T08:00:00+02:00",
+ "jobtime": "Heltid",
+ "description": "<p>Du utvikler tjenester i Python.</p>",
+ "employer": {
+  "name": "Eksempel AS"
+ },
+ "contactList": [
+  {
+   "name": "Kari Nordmann",
+   "email": "kari@example.invalid",
+   "phone": "00000000",
+   "title": "Leder"
+  }
+ ]
+}
