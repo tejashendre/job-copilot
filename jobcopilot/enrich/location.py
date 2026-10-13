@@ -88,9 +88,32 @@ def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold().strip()
 
 
+# Two-letter suffixes that name a US state or Canadian province ("New York, NY", "Toronto, ON").
+_US_STATES = frozenset("""AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT
+NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY""".split())
+_CA_PROVINCES = frozenset("AB BC MB NB NL NS NT NU ON PE QC SK YT".split())
+
+
 def _lookup(token: str) -> str:
+    """Country or city names only. Two-letter codes are handled by _code, after names."""
     key = _fold(token)
+    if len(token.strip()) <= 2:
+        return ""
     return country_iso(token) or _EXTRA_COUNTRIES.get(key, "") or _CITY.get(key, "")
+
+
+def _code(token: str, *, after_place: bool) -> str:
+    """A two-letter token. After a place name ("City, XX") a US state or Canadian province code
+    wins over the country it collides with: "Wilmington, DE" is Delaware, "Toronto, ON" Ontario.
+    A city we know is resolved by name before this runs, so "Berlin, DE" stays Germany."""
+    t = token.strip().upper()
+    if len(t) != 2 or not t.isalpha():
+        return ""
+    if after_place and t in _US_STATES:
+        return "US"
+    if after_place and t in _CA_PROVINCES:
+        return "CA"
+    return country_iso(t)
 
 
 def location_to_country(location: str) -> str:
@@ -102,9 +125,14 @@ def location_to_country(location: str) -> str:
     if direct:
         return direct
     parts = [p.strip() for p in re.split(r"[,/;|()–-]\s*|\s-\s", loc) if p.strip()]
-    # last part first ("Paris, France" ends in the country), then every part from the right
+    # names first, last part first ("Paris, France" ends in the country), then every part from the right
     for part in reversed(parts):
         iso = _lookup(part)
+        if iso:
+            return iso
+    # then two-letter codes, from the right ("New York, NY", "London, UK", "DE")
+    for i in range(len(parts) - 1, -1, -1):
+        iso = _code(parts[i], after_place=i > 0)
         if iso:
             return iso
     return ""
