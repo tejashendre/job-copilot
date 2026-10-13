@@ -14,6 +14,7 @@ from jobcopilot import cli
 from jobcopilot.collect import runner
 from jobcopilot.collect.common import BoardError
 from jobcopilot.models import Company, Job, job_id
+from jobcopilot.registry.store import read_companies, write_companies
 
 NOW = datetime(2026, 10, 12, 6, 0, tzinfo=timezone.utc)
 FIX = Path(__file__).parent / "fixtures" / "ats"
@@ -25,7 +26,7 @@ def _job(ats: str, board: str, ext: str, **kw) -> Job:
 
 
 def _setup(tmp_path: Path, companies: list[Company], previous: list[Job] = ()) -> Path:
-    runner.save_companies(tmp_path / "companies.csv", companies)
+    write_companies(tmp_path / "companies.csv", companies)
     runner.save_jobs(tmp_path / "jobs_live.jsonl", list(previous))
     return tmp_path
 
@@ -76,7 +77,7 @@ def test_b_failed_board_keeps_its_jobs(tmp_path):
     assert _live(d)[a.id] == a
     assert health.jobs_closed == 0 and health.boards_ok == 0
     assert health.boards_failed == ["greenhouse:acme: HTTP 404 from x"]
-    assert runner.load_companies(d / "companies.csv")[0].consecutive_failures == 3
+    assert read_companies(d / "companies.csv")[0].consecutive_failures == 3
 
 
 def test_c_timeout_is_never_read_as_empty_board(tmp_path):
@@ -201,7 +202,7 @@ def test_company_stats_and_demotion(tmp_path):
     c = _co("acme", tier=1, last_ok="2026-10-11T18:00:00+00:00", days_without_pass=59)
     d = _setup(tmp_path, [c])
     _run(d, _fake({"acme": [_job("greenhouse", "acme", "1")]}))
-    saved = runner.load_companies(d / "companies.csv")[0]
+    saved = read_companies(d / "companies.csv")[0]
     assert saved.last_ok == "2026-10-12T06:00:00+00:00" and saved.last_job_count == 1
     assert saved.days_without_pass == 60 and saved.tier == 2  # one calendar day later
     assert saved.consecutive_failures == 0
@@ -211,7 +212,7 @@ def test_two_runs_same_day_do_not_add_days(tmp_path):
     c = _co("acme", last_ok="2026-10-12T01:00:00+00:00", days_without_pass=5)
     d = _setup(tmp_path, [c])
     _run(d, _fake({"acme": []}))
-    assert runner.load_companies(d / "companies.csv")[0].days_without_pass == 5
+    assert read_companies(d / "companies.csv")[0].days_without_pass == 5
 
 
 def test_s0_pass_resets_and_promotes(tmp_path):
@@ -221,25 +222,28 @@ def test_s0_pass_resets_and_promotes(tmp_path):
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(runner, "in_rotation", lambda c, now: True)
         _run(d, _fake({"acme": [passing]}))
-    saved = runner.load_companies(d / "companies.csv")[0]
+    saved = read_companies(d / "companies.csv")[0]
     assert (saved.tier, saved.days_without_pass, saved.last_pass_count) == (1, 0, 1)
 
 
 def test_companies_csv_round_trip(tmp_path):
     c = _co("acme", tier=2, sponsor_uk=True, domain="acme.test", country_hq="NL")
-    runner.save_companies(tmp_path / "c.csv", [c])
-    assert runner.load_companies(tmp_path / "c.csv") == [c]
+    write_companies(tmp_path / "c.csv", [c])
+    assert read_companies(tmp_path / "c.csv") == [c]
 
 
 # ---------------------------------------------------------------- CLI
 
-def test_cli_collect_against_fixture(tmp_path, capsys):
+def test_cli_collect_against_fixture(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr("jobcopilot.collect.feeds.FEEDS", {})  # feeds are covered in test_pipeline.py
     _setup(tmp_path, [_co("stripe")])
     with respx.mock:
         respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/stripe/jobs.*").mock(
             return_value=httpx.Response(200, content=(FIX / "greenhouse_stripe.json").read_bytes()))
         assert cli.main(["collect", "--data-dir", str(tmp_path)]) == 0
-    assert "1 boards ok, 0 failed, 2 jobs seen, 2 live, 0 closed" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "boards:   1 ok, 0 failed" in out
+    assert "merge:    2 seen, 2 live, 0 closed" in out
     assert len(_live(tmp_path)) == 2
 
 
