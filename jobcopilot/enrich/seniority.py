@@ -16,8 +16,12 @@ _RULES = [  # first match wins, most specific first
 ]
 
 
+# "stage" means internship in French, but not in "early stage", "growth-stage", "stage manager".
+_NOT_INTERN_STAGE = re.compile(r"\b(early|late|growth|seed|multi|later|mid|pre)[- ]stage\b|\bstage[- ](manager|management|technician|crew)\b")
+
+
 def seniority_from_title(title: str) -> str:
-    t = (title or "").lower()
+    t = _NOT_INTERN_STAGE.sub(" ", (title or "").lower())
     for level, pattern in _RULES:
         if re.search(pattern, t):
             return level
