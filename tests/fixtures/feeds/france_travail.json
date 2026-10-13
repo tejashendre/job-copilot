@@ -1,0 +1,40 @@
+{
+ "resultats": [
+  {
+   "id": "900AAAA",
+   "intitule": "Developpeur Python",
+   "description": "Vous developpez des services.\nProfil: SQL.",
+   "dateCreation": "2026-10-12T07:00:00.000Z",
+   "lieuTravail": {
+    "libelle": "75 - Paris 08",
+    "commune": "75108"
+   },
+   "entreprise": {
+    "nom": "Exemple SAS"
+   },
+   "typeContrat": "CDI",
+   "secteurActiviteLibelle": "Programmation, conseil et autres activites informatiques",
+   "origineOffre": {
+    "origine": "1",
+    "urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/900AAAA"
+   },
+   "salaire": {
+    "libelle": "Annuel de 40000 Euros"
+   }
+  },
+  {
+   "id": "900BBBB",
+   "intitule": "Agent d'accueil",
+   "description": "Accueil du public.",
+   "dateCreation": "2026-10-11T07:00:00.000Z",
+   "lieuTravail": {
+    "libelle": "69 - Lyon 03"
+   },
+   "entreprise": {},
+   "typeContrat": "CDD",
+   "origineOffre": {
+    "origine": "1"
+   }
+  }
+ ]
+}

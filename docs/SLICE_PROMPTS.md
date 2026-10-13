@@ -12,10 +12,11 @@ Start every session in a wave at the same time. Tell the local reviewer "wave X 
 | Sonnet 5.5, Medium | `Run slice 1.10 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
 | Sonnet 5.5, Medium | `Run slice 1.11 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
 
-## Wave C (after wave B is merged)
+## Wave C (start now; does not wait for 1.4)
 | Model + effort | Paste |
 |---|---|
 | Opus 5.5, High | `Run slice 1.9 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
+| Sonnet 5.5, Medium | `Run slice 1.12 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
 
 ## Wave D (after wave C is merged)
 | Model + effort | Paste |
