@@ -17,7 +17,7 @@ dependencies = [
 enrich = ["langdetect>=1.0.9"]
 match = ["fastembed>=0.4"]
 site = ["fastapi>=0.115", "uvicorn>=0.30", "jinja2>=3.1"]
-dev = ["pytest>=8.0", "respx>=0.21"]
+dev = ["pytest>=8.0", "respx>=0.21", "langdetect>=1.0.9"]  # langdetect: enrichment tests run in CI
 
 [project.scripts]
 jobcopilot = "jobcopilot.cli:main"

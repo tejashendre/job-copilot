@@ -49,3 +49,8 @@
 - Cloud session (Sonnet) built 8 ATS adapters, 68 offline tests; cost about $1 of the $100 cloud credit. Local review fixed one bug: the Workable live test used board "workable" (HTTP 404 from any network); replaced the hand-written fixture with a real capture of board "blueground" (8 jobs) fetched from the home network. CI green; squash-merged as df98c39.
 - Branch protection is unavailable on a private repo on the free GitHub plan (API 403). CLAUDE.md now forbids pushing to main, moves log entries into PR bodies so parallel slices do not conflict, and fixes the install and test commands.
 - Next: Wave A in parallel: 1.2 (Opus), 1.3, 1.6, 1.7 (Sonnet).
+
+## 2026-10-12 - Wave A merges (slices 1.2, 1.6, 1.7; reviewed locally)
+- 1.2 (#2, Opus): runner with tiering, per-host limits, retry/backoff, per-ATS breaker, absent=gone only after success; 86 tests; live smoke 7 boards ok + 1 bogus failed, 1,340 jobs in 3.1 s. Open: demotion runs before S0 exists (harmless before 60 days); registry I/O duplicated with 1.3.
+- 1.6 (#3, Sonnet): 6 keyless feeds (JobTech, Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK), expiry from preferences; 106 tests, 6/6 live from cloud. 1.7 (#4, Sonnet): language, seniority, location (12 missing European codes, native names, cities), salary + ECB FX 2026-10-12, years/languages required, reposts, SmartRecruiters refetch, ESCO v1.2.0 (13,653 labels); 170 tests.
+- Follow-ups captured as slice 1.10 (pipeline integration). langdetect build issue noted in CLAUDE.md. 1.3 code committed on its branch; its full live YC run is too slow by design (up to 48 board downloads per company).

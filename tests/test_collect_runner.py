@@ -1,0 +1,248 @@
+"""Collector runner: freshness merge, failure handling, rotation, retry, circuit breaker, tiers."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+
+from jobcopilot import cli
+from jobcopilot.collect import runner
+from jobcopilot.collect.common import BoardError
+from jobcopilot.models import Company, Job, job_id
+
+NOW = datetime(2026, 10, 12, 6, 0, tzinfo=timezone.utc)
+FIX = Path(__file__).parent / "fixtures" / "ats"
+
+
+def _job(ats: str, board: str, ext: str, **kw) -> Job:
+    return Job(id=job_id(ats, board, ext), ats=ats, board=board, external_id=ext, company=board,
+               title=f"Job {ext}", url=f"https://example.test/{board}/{ext}", **kw)
+
+
+def _setup(tmp_path: Path, companies: list[Company], previous: list[Job] = ()) -> Path:
+    runner.save_companies(tmp_path / "companies.csv", companies)
+    runner.save_jobs(tmp_path / "jobs_live.jsonl", list(previous))
+    return tmp_path
+
+
+def _co(board: str, ats: str = "greenhouse", tier: int = 1, **kw) -> Company:
+    return Company(slug=f"{ats}:{board}", name=f"{board.title()} Inc", ats=ats, board=board, tier=tier, **kw)
+
+
+def _fake(boards: dict):
+    """boards: board -> list[Job] or an exception to raise. Records calls."""
+    calls = []
+
+    def fetch(ats, board, client):
+        calls.append(board)
+        out = boards[board]
+        if isinstance(out, BaseException):
+            raise out
+        if callable(out):
+            return out()
+        return [Job.from_dict(j.to_dict()) for j in out]
+
+    fetch.calls = calls
+    return fetch
+
+
+def _run(d: Path, fetch, now=NOW, **kw):
+    return runner.run(d, now=now, fetch=fetch, sleep=lambda s: None, demote_after_days=60, **kw)
+
+
+def _live(d: Path) -> dict[str, Job]:
+    return {j.id: j for j in runner.load_jobs(d / "jobs_live.jsonl")}
+
+
+# ---------------------------------------------------------------- the three "done when" proofs
+
+def test_a_vanished_job_disappears(tmp_path):
+    a, b = _job("greenhouse", "acme", "1"), _job("greenhouse", "acme", "2")
+    d = _setup(tmp_path, [_co("acme")], [a, b])
+    health = _run(d, _fake({"acme": [a]}))
+    assert set(_live(d)) == {a.id}
+    assert health.jobs_closed == 1 and health.jobs_live == 1
+
+
+def test_b_failed_board_keeps_its_jobs(tmp_path):
+    a = _job("greenhouse", "acme", "1", first_seen="2026-10-01T00:00:00+00:00")
+    d = _setup(tmp_path, [_co("acme", consecutive_failures=2)], [a])
+    health = _run(d, _fake({"acme": BoardError("HTTP 404 from x")}))
+    assert _live(d)[a.id] == a
+    assert health.jobs_closed == 0 and health.boards_ok == 0
+    assert health.boards_failed == ["greenhouse:acme: HTTP 404 from x"]
+    assert runner.load_companies(d / "companies.csv")[0].consecutive_failures == 3
+
+
+def test_c_timeout_is_never_read_as_empty_board(tmp_path):
+    """Real adapter and real HTTP stack: a timeout must keep yesterday's jobs, not close them."""
+    a = _job("greenhouse", "acme", "1")
+    d = _setup(tmp_path, [_co("acme")], [a])
+    with respx.mock:
+        route = respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/acme/jobs.*")
+        route.mock(side_effect=httpx.ReadTimeout("slow"))
+        health = runner.run(d, now=NOW, sleep=lambda s: None, demote_after_days=60)
+    assert route.call_count == runner.RETRIES + 1
+    assert set(_live(d)) == {a.id}
+    assert health.jobs_closed == 0 and len(health.boards_failed) == 1
+    assert "ReadTimeout" in health.boards_failed[0]
+
+
+def test_successful_empty_board_closes_its_jobs(tmp_path):
+    a = _job("greenhouse", "acme", "1")
+    d = _setup(tmp_path, [_co("acme")], [a])
+    health = _run(d, _fake({"acme": []}))
+    assert _live(d) == {} and health.jobs_closed == 1
+
+
+# ---------------------------------------------------------------- merge details
+
+def test_first_seen_kept_last_seen_updated_company_from_registry(tmp_path):
+    old = _job("lever", "acme", "1", first_seen="2026-10-01T00:00:00+00:00", last_seen="2026-10-11T00:00:00+00:00")
+    d = _setup(tmp_path, [_co("acme", ats="lever")], [old])
+    _run(d, _fake({"acme": [_job("lever", "acme", "1"), _job("lever", "acme", "2")]}))
+    live = _live(d)
+    assert live[old.id].first_seen == "2026-10-01T00:00:00+00:00"
+    assert live[old.id].last_seen == "2026-10-12T06:00:00+00:00"
+    new = live[job_id("lever", "acme", "2")]
+    assert new.first_seen == new.last_seen == "2026-10-12T06:00:00+00:00"
+    assert {j.company for j in live.values()} == {"Acme Inc"}
+
+
+def test_jobs_file_sorted_by_id_and_health_written(tmp_path):
+    jobs = [_job("greenhouse", "acme", str(n)) for n in range(20)]
+    d = _setup(tmp_path, [_co("acme")])
+    _run(d, _fake({"acme": jobs}))
+    ids = [json.loads(line)["id"] for line in (d / "jobs_live.jsonl").read_text().splitlines()]
+    assert ids == sorted(ids) and len(ids) == 20
+    h = json.loads((d / "run_health.json").read_text())
+    assert h["boards_ok"] == 1 and h["jobs_seen"] == 20 and h["per_ats"] == {"greenhouse": {"ok": 1, "failed": 0, "jobs": 20}}
+
+
+def test_jobs_of_boards_not_in_rotation_or_unsupported_are_kept(tmp_path):
+    keep = _job("feed", "jobtech", "9")
+    resting = next(_co(f"b{n}", tier=2) for n in range(50) if not runner.in_rotation(_co(f"b{n}", tier=2), NOW))
+    other = _job("greenhouse", resting.board, "1")
+    d = _setup(tmp_path, [resting], [keep, other])
+    fetch = _fake({})
+    _run(d, fetch)
+    assert fetch.calls == [] and set(_live(d)) == {keep.id, other.id}
+
+
+# ---------------------------------------------------------------- rotation
+
+def test_tier1_every_run_tier2_once_per_rotation():
+    week = [NOW + timedelta(days=n) for n in range(runner.ROTATION_DAYS)]
+    t1 = _co("alpha", tier=1)
+    assert all(runner.in_rotation(t1, day) for day in week)
+    for n in range(30):
+        c = _co(f"board{n}", tier=2)
+        assert sum(runner.in_rotation(c, day) for day in week) == 1
+    seen = {next(i for i, day in enumerate(week) if runner.in_rotation(_co(f"board{n}", tier=2), day)) for n in range(200)}
+    assert len(seen) == runner.ROTATION_DAYS  # spread over the whole week
+
+
+# ---------------------------------------------------------------- retry and circuit breaker
+
+def test_transient_error_retried_then_succeeds(tmp_path):
+    attempts = iter([BoardError("HTTP 503", retryable=True), [_job("greenhouse", "acme", "1")]])
+
+    def flaky():
+        x = next(attempts)
+        if isinstance(x, BaseException):
+            raise x
+        return x
+
+    d = _setup(tmp_path, [_co("acme")])
+    sleeps = []
+    health = runner.run(d, now=NOW, fetch=_fake({"acme": flaky}), sleep=sleeps.append, demote_after_days=60)
+    assert health.boards_ok == 1 and len(_live(d)) == 1
+    assert sleeps == [runner.BACKOFF_SECONDS]
+
+
+def test_permanent_error_not_retried(tmp_path):
+    d = _setup(tmp_path, [_co("acme")])
+    fetch = _fake({"acme": BoardError("HTTP 404")})
+    _run(d, fetch)
+    assert fetch.calls == ["acme"]
+
+
+def test_breaker_opens_per_host_and_failed_boards_keep_jobs(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "MAX_WORKERS", 1)  # deterministic order
+    down = [_co(f"g{n}") for n in range(8)]
+    up = _co("fine", ats="lever")
+    prev = [_job("greenhouse", c.board, "1") for c in down]
+    d = _setup(tmp_path, down + [up], prev)
+    boards = {c.board: BoardError("HTTP 503", retryable=True) for c in down} | {"fine": [_job("lever", "fine", "1")]}
+    fetch = _fake(boards)
+    health = _run(d, fetch)
+    gh_calls = [b for b in fetch.calls if b.startswith("g")]
+    assert len(gh_calls) == runner.BREAKER_THRESHOLD  # then the host is skipped
+    # g0 fails 3 attempts, g1 fails 2 more (5 = threshold) and is cut off mid-retry with g2..g7.
+    assert sum("circuit open" in f for f in health.boards_failed) == 7
+    assert health.per_ats["greenhouse"]["failed"] == 8 and health.per_ats["lever"]["ok"] == 1
+    assert {j.id for j in prev} <= set(_live(d))
+
+
+def test_adapter_bug_fails_one_board_not_the_run(tmp_path):
+    d = _setup(tmp_path, [_co("bad"), _co("good")])
+    health = _run(d, _fake({"bad": KeyError("oops"), "good": [_job("greenhouse", "good", "1")]}))
+    assert health.boards_ok == 1 and health.boards_failed == ["greenhouse:bad: unexpected KeyError: 'oops'"]
+
+
+# ---------------------------------------------------------------- company stats and tiers
+
+def test_company_stats_and_demotion(tmp_path):
+    c = _co("acme", tier=1, last_ok="2026-10-11T18:00:00+00:00", days_without_pass=59)
+    d = _setup(tmp_path, [c])
+    _run(d, _fake({"acme": [_job("greenhouse", "acme", "1")]}))
+    saved = runner.load_companies(d / "companies.csv")[0]
+    assert saved.last_ok == "2026-10-12T06:00:00+00:00" and saved.last_job_count == 1
+    assert saved.days_without_pass == 60 and saved.tier == 2  # one calendar day later
+    assert saved.consecutive_failures == 0
+
+
+def test_two_runs_same_day_do_not_add_days(tmp_path):
+    c = _co("acme", last_ok="2026-10-12T01:00:00+00:00", days_without_pass=5)
+    d = _setup(tmp_path, [c])
+    _run(d, _fake({"acme": []}))
+    assert runner.load_companies(d / "companies.csv")[0].days_without_pass == 5
+
+
+def test_s0_pass_resets_and_promotes(tmp_path):
+    c = _co("acme", tier=2, last_ok="2026-10-01T00:00:00+00:00", days_without_pass=30)
+    d = _setup(tmp_path, [c])
+    passing = _job("greenhouse", "acme", "1", s0_pass=True)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(runner, "in_rotation", lambda c, now: True)
+        _run(d, _fake({"acme": [passing]}))
+    saved = runner.load_companies(d / "companies.csv")[0]
+    assert (saved.tier, saved.days_without_pass, saved.last_pass_count) == (1, 0, 1)
+
+
+def test_companies_csv_round_trip(tmp_path):
+    c = _co("acme", tier=2, sponsor_uk=True, domain="acme.test", country_hq="NL")
+    runner.save_companies(tmp_path / "c.csv", [c])
+    assert runner.load_companies(tmp_path / "c.csv") == [c]
+
+
+# ---------------------------------------------------------------- CLI
+
+def test_cli_collect_against_fixture(tmp_path, capsys):
+    _setup(tmp_path, [_co("stripe")])
+    with respx.mock:
+        respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/stripe/jobs.*").mock(
+            return_value=httpx.Response(200, content=(FIX / "greenhouse_stripe.json").read_bytes()))
+        assert cli.main(["collect", "--data-dir", str(tmp_path)]) == 0
+    assert "1 boards ok, 0 failed, 2 jobs seen, 2 live, 0 closed" in capsys.readouterr().out
+    assert len(_live(tmp_path)) == 2
+
+
+def test_cli_collect_without_registry(tmp_path, capsys):
+    assert cli.main(["collect", "--data-dir", str(tmp_path)]) == 1
+    assert "companies.csv is missing" in capsys.readouterr().out
