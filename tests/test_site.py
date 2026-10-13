@@ -72,3 +72,65 @@ def test_skip_needs_reason_and_unknown_job_404(client):
     assert client.post("/jobs/zzz/save", auth=AUTH).status_code == 404
     assert client.post("/jobs/a/delete", auth=AUTH).status_code == 404
     assert not client.events.exists()
+
+
+def _write(tmp_path, jobs):
+    (tmp_path / "jobs_live.jsonl").write_text("\n".join(json.dumps(j.to_dict()) for j in jobs), encoding="utf-8")
+
+
+def test_same_title_across_cities_is_one_row(client, tmp_path):
+    jobs = [job(f"m{i}", "OPEN", 0.9 - i / 100, location_raw=city, country="DE", description="Build things")
+            for i, city in enumerate(["Berlin", "Munich", "Hamburg"])]
+    for j in jobs:
+        j.title = "Account Executive"
+    _write(tmp_path, jobs)
+    body = client.get("/", auth=AUTH).text
+    assert body.count("Account Executive") == 1
+    assert "3 locations" in body and "Munich" in body and "Hamburg" in body
+
+
+def test_deciding_one_city_hides_the_group(client, tmp_path):
+    jobs = [job("p1", "OPEN", 0.9, location_raw="Berlin"), job("p2", "OPEN", 0.8, location_raw="Paris")]
+    for j in jobs:
+        j.title = "Same Role"
+    _write(tmp_path, jobs)
+    client.post("/jobs/p1/save", auth=AUTH)
+    assert "Nothing new" in client.get("/?all=1", auth=AUTH).text
+
+
+def test_filters(client, tmp_path):
+    _write(tmp_path, [job("a", "OPEN", 0.9, country="DE", remote="remote"), job("b", "CHECK", 0.8, country="FR"),
+                      job("c", "", 0.7, country="DE", remote="onsite")])
+    get = lambda q: client.get("/?all=1&" + q, auth=AUTH).text  # noqa: E731
+    assert "Role a" in get("country=DE") and "Role b" not in get("country=DE")
+    assert "Role b" in get("visa=CHECK") and "Role a" not in get("visa=CHECK")
+    assert "Role c" in get("visa=unknown") and "Role a" not in get("visa=unknown")
+    assert "Role a" in get("remote=remote") and "Role c" not in get("remote=remote")
+
+
+def test_pages_of_50_and_paging_keeps_marker(client, tmp_path):
+    _write(tmp_path, [job(f"j{i:03d}", "OPEN", 1 - i / 1000) for i in range(120)])
+    p1 = client.get("/", auth=AUTH).text
+    assert p1.count('class="job"') == 50 and "Page 1 of 3" in p1 and "page=2" in p1
+    n_events = len(store.read_events(client.events))
+    p3 = client.get("/?all=1&page=3", auth=AUTH).text
+    assert p3.count('class="job"') == 20
+    assert len(store.read_events(client.events)) == n_events
+
+
+def test_row_expands_with_description_and_visa_reason(client, tmp_path):
+    _write(tmp_path, [job("a", "OPEN", 0.9, description="Full text here", visa_reason="employer sponsors")])
+    body = client.get("/", auth=AUTH).text
+    assert "<details>" in body and "Full text here" in body and "employer sponsors" in body
+    assert 'name="viewport"' in body
+
+
+def test_3000_job_page_is_small_and_fast(client, tmp_path):
+    import time
+    _write(tmp_path, [job(f"j{i:04d}", "OPEN", 1 - i / 5000, description="word " * 300, location_raw="Berlin",
+                          country="DE", visa_reason="reason " * 20) for i in range(3000)])
+    start = time.perf_counter()
+    r = client.get("/", auth=AUTH)
+    elapsed = time.perf_counter() - start
+    print(f"3000-job page: {len(r.content)} bytes, {elapsed:.2f}s")
+    assert len(r.content) < 500_000 and elapsed < 2

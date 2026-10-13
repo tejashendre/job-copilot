@@ -11,25 +11,44 @@ body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem aut
 .badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; }
 .OPEN { background: #cfeed6; } .CHECK { background: #fdeebc; } .none { background: #e5e5e5; }
 form { display: inline; } button { cursor: pointer; } input[name=reason] { width: 10rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; }
+.desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+.job form { margin-top: .4rem; } summary { cursor: pointer; color: #345; }
+@media (max-width: 600px) { body { font-size: 15px; margin: .5rem auto; } input[name=reason] { width: 7rem; } }
 </style>
 </head>
 <body>
 <h1>Today</h1>
 <p class="meta">
 {% if show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}
-- {{ jobs|length }} jobs.
+- {{ total }} roles{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.
 {% if show_all %}<a href="/">Back to new</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
 </p>
-{% for j in jobs %}
+<form method="get" action="/" class="filters">
+  {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+  <label>Country <select name="country"><option value="">any</option>
+    {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Visa <select name="visa"><option value="">any</option>
+    {% for v in ("OPEN", "CHECK", "unknown") %}<option value="{{ v }}"{% if v == visa %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Remote <select name="remote"><option value="">any</option>
+    {% for r in remotes %}<option value="{{ r }}"{% if r == remote %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  <button>Filter</button>
+</form>
+{% for g in rows %}{% set j = g.job %}
 <div class="job">
   <span class="badge {{ j.visa or 'none' }}">visa {{ j.visa or 'unknown' }}</span>
   <strong>{% if j.url.startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
   <div class="meta">
-    {{ j.location_raw or j.country or 'location unknown' }}{% if j.remote %} - {{ j.remote }}{% endif %}
+    {% if g.count > 1 %}{{ g.count }} locations{% else %}{{ g.locations[0] }}{% endif %}{% if j.remote %} - {{ j.remote }}{% endif %}
     - score {{ '%.2f'|format(j.s1_score) }}
     {% if j.salary_eur_year %}- about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}
-    {% if j.visa_reason %}<br>{{ j.visa_reason }}{% endif %}
   </div>
+  <details>
+    <summary>Description and visa reasoning</summary>
+    {% if g.count > 1 %}<p class="meta">Locations: {{ g.locations|join("; ") }}</p>{% endif %}
+    <p><strong>Visa:</strong> {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason }}{% endif %}</p>
+    <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
+  </details>
   <form method="post" action="/jobs/{{ j.id }}/apply"><button>Apply</button></form>
   <form method="post" action="/jobs/{{ j.id }}/save"><button>Save</button></form>
   <form method="post" action="/jobs/{{ j.id }}/skip">
@@ -39,5 +58,12 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 {% else %}
 <p>Nothing new.</p>
 {% endfor %}
+{% if pages > 1 %}
+<p class="pager">
+  {% if page > 1 %}<a href="/?{{ query }}{{ '&' if query }}page={{ page - 1 }}">Previous</a>{% endif %}
+  Page {{ page }} of {{ pages }}
+  {% if page < pages %}<a href="/?{{ query }}{{ '&' if query }}page={{ page + 1 }}">Next</a>{% endif %}
+</p>
+{% endif %}
 </body>
 </html>

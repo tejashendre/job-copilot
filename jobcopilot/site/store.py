@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from jobcopilot.models import Event, Job
 
 DECISIONS = {"applied": "applied", "saved": "saved", "skipped": "skipped"}
 VISA_ORDER = {"OPEN": 0, "CHECK": 1, "CLOSED": 2, "": 3}
+PAGE_SIZE = 50
 
 
 def events_path() -> Path:
@@ -80,3 +82,59 @@ def today(jobs: list[Job], events: list[dict], *, include_seen: bool = False) ->
               and (include_seen or not since or j.first_seen > since)]
     picked.sort(key=lambda j: (VISA_ORDER.get(j.visa, 3), -j.s1_score, j.id))
     return picked
+
+
+@dataclass
+class Group:
+    """The same title at the same company, possibly in several places: one row on the page."""
+    job: Job                   # the best-ranked member, shown and acted on
+    locations: list[str]       # distinct places across all members, best member first
+
+    @property
+    def count(self) -> int:
+        return len(self.locations)
+
+
+def _place(job: Job) -> str:
+    return job.location_raw or job.country or "location unknown"
+
+
+def group_jobs(jobs: list[Job]) -> list[Group]:
+    """Group ranked jobs by (company, title), keeping the rank of each group's first member."""
+    groups: dict[tuple[str, str], Group] = {}
+    for j in jobs:
+        key = (" ".join(j.company.lower().split()), " ".join(j.title.lower().split()))
+        g = groups.get(key)
+        if g is None:
+            groups[key] = Group(job=j, locations=[_place(j)])
+        elif _place(j) not in g.locations:
+            g.locations.append(_place(j))
+    return list(groups.values())
+
+
+def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = False, country: str = "",
+               visa: str = "", remote: str = "", page: int = 1) -> dict:
+    """One page of grouped rows, plus the option lists for the filters.
+
+    A group is hidden once any of its members has a decision, so applying to one city does not
+    bring the same role back from another city. Filters apply before grouping.
+    """
+    since = last_visit(events)
+    decided = latest_decisions(events)
+    eligible = [j for j in jobs if j.status == "live" and j.s0_pass and j.visa != "CLOSED"]
+    eligible.sort(key=lambda j: (VISA_ORDER.get(j.visa, 3), -j.s1_score, j.id))
+    done = {(" ".join(j.company.lower().split()), " ".join(j.title.lower().split()))
+            for j in eligible if j.id in decided}
+    new = [j for j in eligible if include_seen or not since or j.first_seen > since]
+    options = {"countries": sorted({j.country for j in new if j.country}),
+               "remotes": sorted({j.remote for j in new if j.remote})}
+    picked = [j for j in new
+              if (not country or j.country == country)
+              and (not visa or (j.visa or "unknown") == visa)
+              and (not remote or j.remote == remote)]
+    rows = [g for g in group_jobs(picked)
+            if (" ".join(g.job.company.lower().split()), " ".join(g.job.title.lower().split())) not in done]
+    pages = max(1, -(-len(rows) // PAGE_SIZE))
+    page = min(max(page, 1), pages)
+    return {"rows": rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], "total": len(rows),
+            "page": page, "pages": pages, **options}
