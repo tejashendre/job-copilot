@@ -103,3 +103,6 @@
 - Local run (no keys): 2,275 boards ok, 6 feeds, 97,324 live, S0 70,174 pass, visa OPEN 120 / CLOSED 170, 81 min. GitHub run 38408726584: 2,073 ok, 206 failed (Recruitee breaker), Reed + Adzuna working (8 feeds, 2,225 jobs), France Travail skipped (scope required as a secret), 96,121 live, 65 min; publish rejected: jobs_live.jsonl 328 MB > GitHub 100 MB.
 - #20: the Today page crashed on the real file: splitlines() breaks on U+2028/U+2029/U+0085 inside descriptions; site and logger now split on "\n" only; France Travail scope defaults in code. 496 tests. Page then served 70,055 jobs in one 50 MB HTML response.
 - Quality spot check of the top 25: real OPEN matches (Anthropic EAE CEE, Photoroom SMB GTM Lead, lexroom Partnership Lead, Volue Product & BD DACH); false OPEN from a commission "bis zu 100.000 EUR" figure; a doctor role ranked; same-title duplicates across cities. Wave F (4.2, 2.3, 1.14) written from these measurements.
+
+## 2026-10-13 - Closed duplicate #18 checked
+- #18 (cloud session "Slice 1.13: Country code and stage fixes") was closed as superseded by #19; its closing comment shows as tejashendre because gh runs on Tejas's login. All 14 of its remaining checks pass on main; its 7 title and 3 country_iso cases added to tests (#21, 47 cases).
