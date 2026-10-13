@@ -32,6 +32,12 @@ Start every session in a wave at the same time. Tell the local reviewer "wave X 
 | Sonnet 5.5, Medium | `Run slice 2.3 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
 | Sonnet 5.5, Medium | `Run slice 1.14 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
 
+## Wave G: known issues (start after the current collect run finishes)
+| Model + effort | Paste |
+|---|---|
+| Sonnet 5.5, Medium | `Run slice 4.3 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
+| Sonnet 5.5, Medium | `Run slice 1.15 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
+
 ## Wave E (after your API keys are in GitHub secrets and your 30 labels are in config/eval_labels.csv)
 | Model + effort | Paste |
 |---|---|
