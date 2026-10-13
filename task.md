@@ -82,7 +82,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - [ ] **3.3 S3 dossier + form pre-read** (O) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
 
 ## Phase 4 - Automation
-- [ ] **4.1** (S) `.github/workflows/collect.yml`: twice daily, runs `jobcopilot collect` (collect, enrich, visa, S0, S1), commits `data/` to the `data` branch only. Install with `pip install -e ".[match]"` and cache `.cache/fastembed` (about 0.22 GB model) and `.cache/esco`. Pass the GitHub secrets (GROQ, GEMINI, OPENROUTER, CLOUDFLARE, REED, ADZUNA, FRANCE_TRAVAIL) as env vars. Add an embedding cache keyed by job hash so unchanged jobs are not re-embedded. Security pass (Claude Security review) before enabling.
+- [x] **4.1** (S) `.github/workflows/collect.yml`: twice daily, runs `jobcopilot collect` (collect, enrich, visa, S0, S1), commits `data/` to the `data` branch only. Install with `pip install -e ".[match]"` and cache `.cache/fastembed` (about 0.22 GB model) and `.cache/esco`. Pass the GitHub secrets (GROQ, GEMINI, OPENROUTER, CLOUDFLARE, REED, ADZUNA, FRANCE_TRAVAIL) as env vars. Add an embedding cache keyed by job hash so unchanged jobs are not re-embedded. Security pass (Claude Security review) before enabling.
 
 ## Phase 5 - Oracle website
 - [ ] **5.1** (S) Dockerfile and compose service for the site; pulls the `data` branch on a schedule; backs `events.jsonl` up daily; deploy notes in `docs/`. Needs: VPS access details from Tejas.

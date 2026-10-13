@@ -93,3 +93,8 @@
 - Found in review: a failed board kept its jobs with no time limit; Workable answers 429 to every cloud IP (GitHub Actions included), so its jobs would never refresh or close. Fix: board jobs unconfirmed by a successful read for more than `freshness.board_job_unverified_days` (8) are closed; feeds untouched. 3 tests (10-day job closed, 2-day job kept, feed untouched).
 - 2.1: FastAPI + Jinja Today page (OPEN, then CHECK, then S1; CLOSED and non-S0 hidden; new since last visit), Apply/Save/Skip(reason) to events.jsonl, Basic auth (refuses to serve without a password), `jobcopilot serve`; 464 tests. 2.2: logger views (pipeline, gaps, what_works, market_fit_map) in jobcopilot/logger/; skip-reason rules proposed only.
 - A duplicate cloud session (branch claude/magical-darwin-0zt3qr) re-did the country-code fix already merged in #13; not merged. Waiting on 4.1.
+
+## 2026-10-13 - Slice 1.13 (#19), slice 4.1 (#17), local install
+- Local install with Tejas's approval: pip -e ".[dev,enrich,match,site]". Full suite on the laptop for the first time: 472 passed.
+- 1.13: compared #13 with a duplicate cloud branch's tests; they exposed 5 namesake bugs in #13 (Dublin OH, Cambridge MA, Birmingham AL, Naples FL, Vancouver WA read as Europe or Canada) plus "Halifax, NS, CA" and "Remote - DE". Fixed (state/province code beats a namesake city unless it is the city's own country; placeholders are not places); 40 location cases; 491 passed. Duplicate PR #18 closed as superseded.
+- 4.1 review found two bugs: workflow installed only [match] (langdetect missing, first run would crash) and `collect | tee` without pipefail (a crash would look green and publish partial data). Fixed with a test guarding both; 494 passed; merged; first manual run started (38408726584).
