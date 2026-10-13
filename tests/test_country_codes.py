@@ -42,6 +42,7 @@ def test_country_iso_only_returns_real_codes():
     assert country_iso("FR") == "FR"
     assert country_iso("NY") == ""
     assert country_iso("ZZ") == ""
+    assert country_iso("XK") == "XK" and country_iso("EU") == "" and country_iso("ON") == ""
 
 
 @pytest.mark.parametrize("title, level", [
@@ -51,6 +52,11 @@ def test_country_iso_only_returns_real_codes():
     ("Stage - Business Developer (H/F)", "intern"),
     ("Stagiaire Marketing", "intern"),
     ("Data Analyst Intern", "intern"),
+    # cases from the closed duplicate PR #18, kept so they stay covered
+    ("Stage - Chargé de mission", "intern"), ("Stage Marketing Digital (H/F)", "intern"),
+    ("Account Executive, Early Stage - UK&I", ""), ("Sales Manager, Early Stage", ""),
+    ("Investor, Growth Stage", ""), ("Late-Stage Investment Associate", ""),
+    ("Senior Account Executive, Early-Stage", "senior"),
 ])
 def test_early_stage_is_not_an_internship(title, level):
     assert seniority_from_title(title) == level
