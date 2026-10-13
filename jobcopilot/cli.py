@@ -38,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
     sp.add_argument("--discover-limit", type=int, default=300,
                     help="probe ATS boards for the first N unmatched sponsors per register (0 = flags only)")
+    nm = sub.add_parser("names", help="fill company names of Ashby and Lever boards still named by token")
+    nm.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
+    nm.add_argument("--limit", type=int, default=None, help="read at most N boards this run")
     serve = sub.add_parser("serve", help="run the website locally (Today page); needs the `site` extra")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -88,6 +91,17 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("sponsors:")
         sponsors.build(data_dir / "companies.csv", discover_limit=args.discover_limit)
+    elif args.command == "names":
+        from jobcopilot import config
+        from jobcopilot.registry import names
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        if not (data_dir / "companies.csv").exists():
+            print(f"no registry: {data_dir / 'companies.csv'} is missing")
+            return 1
+        _registry_logging()
+        for line in names.build(data_dir / "companies.csv", limit=args.limit):
+            print(line)
     elif args.command == "serve":
         import os
 
