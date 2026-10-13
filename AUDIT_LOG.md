@@ -106,3 +106,8 @@
 
 ## 2026-10-13 - Closed duplicate #18 checked
 - #18 (cloud session "Slice 1.13: Country code and stage fixes") was closed as superseded by #19; its closing comment shows as tejashendre because gh runs on Tejas's login. All 14 of its remaining checks pass on main; its 7 title and 3 country_iso cases added to tests (#21, 47 cases).
+
+## 2026-10-13 - Wave F merged (2.3 #22, 1.14 #23, 4.2 #24); cloud credit $69 left
+- 2.3: Today page paged at 50, filters (country, visa, remote), same title at same company grouped, rows expand; 3,000-job page 118 KB in 0.12 s (was 50 MB). 1.14: commission/"up to"/OTE figures set aside in salary_variable_* and never used for visa OPEN (Cyrus case); S0 `regulated_professions` (doctor, nurse, pharmacist, lawyer, licensed teacher); 45 new tests.
+- 4.2: working file gzipped in the Actions cache, never in git; slim site_jobs.jsonl (3,000 jobs, 12.3 MB for 100k synthetic input); data branch force-pushed as one orphan commit; tier 1 = top quarter by best S1, cap 1,500; hosts interleaved; Recruitee paced 1 req/s; RunHealth.breakers. Review fix: hand-picked boards (found_via=manual) stay tier 1 whatever their score. ARCHITECTURE conflict resolved locally; 556 tests.
+- Manual collect run 38431501627 started to prove the 4.2 done-when (under 45 min, publish succeeds). Finding: re-enriching 97k jobs locally takes over 10 min; enrichment is not cached by content.
