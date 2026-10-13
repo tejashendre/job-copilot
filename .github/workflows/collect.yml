@@ -79,7 +79,10 @@ jobs:
         run: |
           if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
             git fetch --depth=1 origin data
-            git --work-tree=. checkout FETCH_HEAD -- data
+            # Registry rows (names, new boards, sponsor flags) come from main; only run state
+            # (tiers, stats) comes from the data branch. Never overwrite main's companies.csv.
+            git show FETCH_HEAD:data/companies.csv > /tmp/state_companies.csv
+            python -m jobcopilot merge-state --state /tmp/state_companies.csv
           fi
           if [ -f .cache/jobs_live.jsonl.gz ]; then
             gunzip -c .cache/jobs_live.jsonl.gz > data/jobs_live.jsonl
