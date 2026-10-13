@@ -9,7 +9,9 @@ import pytest
 import respx
 
 from jobcopilot.collect.ats import ADAPTERS, fetch
-from jobcopilot.collect.common import BoardError, country_from_location, country_iso, html_to_text, iso_date
+from jobcopilot.collect.common import (
+    ISO_ALPHA2, BoardError, country_from_location, country_iso, html_to_text, iso_date,
+)
 from jobcopilot.models import DESCRIPTION_LIMIT, Job, job_id
 
 FIX = Path(__file__).parent / "fixtures" / "ats"
@@ -153,6 +155,9 @@ def test_html_to_text_plain_output():
 
 def test_helpers():
     assert country_iso("Germany") == "DE" and country_iso("gb") == "GB" and country_iso("Atlantis") == ""
+    assert country_iso("UK") == "GB" and country_iso("uk") == "GB" and country_iso("XK") == "XK"
+    assert country_iso("EU") == "" and country_iso("ON") == "" and country_iso("ZZ") == ""
+    assert len(ISO_ALPHA2) == 250  # 249 assigned codes plus XK
     assert country_from_location("Berlin, Germany") == "DE" and country_from_location("Dublin") == ""
     assert iso_date(1782214185805) == "2026-06-23" and iso_date("Tue, 06 Oct 2026 15:26:08 +0200") == "2026-10-06"
     assert iso_date("garbage") == ""

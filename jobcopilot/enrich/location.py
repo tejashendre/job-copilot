@@ -3,6 +3,7 @@
 Order: the adapters' map first ("Berlin, Germany"), then native and extra country names, then a
 city table for city-only strings ("Paris", "Dublin"). A city that exists in several countries is
 left out on purpose: unknown stays "".
+A bare two-letter part counts only when it is a real ISO code and not the state of "City, ST".
 """
 
 from __future__ import annotations
@@ -83,6 +84,13 @@ _CITIES = {
 }
 _CITY = {c: iso for iso, cities in _CITIES.items() for c in cities}
 
+# Two-letter US state (and DC) and Canadian province codes: "City, ST" in North American postings.
+_US_CA_SUBDIVISIONS = frozenset("""
+AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY
+NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY
+AB BC MB NB NL NS NT NU ON PE QC SK YT
+""".split())
+
 
 def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold().strip()
@@ -101,10 +109,28 @@ def location_to_country(location: str) -> str:
     direct = country_from_location(loc)
     if direct:
         return direct
-    parts = [p.strip() for p in re.split(r"[,/;|()–-]\s*|\s-\s", loc) if p.strip()]
+    pieces = re.split(r"([,/;|()–-]\s*|\s-\s)", loc)
+    # (separator before, text) for each non-empty part
+    parts = [(pieces[k - 1].strip() if k else "", pieces[k].strip())
+             for k in range(0, len(pieces), 2) if pieces[k].strip()]
     # last part first ("Paris, France" ends in the country), then every part from the right
-    for part in reversed(parts):
-        iso = _lookup(part)
+    for i in range(len(parts) - 1, -1, -1):
+        if _state_slot(parts, i):
+            continue
+        iso = _lookup(parts[i][1])
         if iso:
             return iso
     return ""
+
+
+def _state_slot(parts: list[tuple[str, str]], i: int) -> bool:
+    """True when part i reads as a US state or Canadian province code: the ST of "City, ST", or
+    the CA of "US-CA". Then a clash with an ISO code ("Boulder, CO", "Atlanta, GA") is not taken
+    as the country. A code after a state code ("Halifax, NS, CA") is the country again."""
+    sep, code = parts[i][0], parts[i][1].upper()
+    if code not in _US_CA_SUBDIVISIONS:
+        return False
+    prev = parts[i - 1][1].upper() if i else ""
+    if prev in ("US", "USA"):
+        return True
+    return sep == "," and prev not in _US_CA_SUBDIVISIONS

@@ -54,6 +54,15 @@ def test_detect_language(text, expected):
     ("Software Engineer II", "mid"),
     ("Account Executive", ""),
     ("", ""),
+    # "stage" is the French internship, not the company stage (slice 1.9 live run)
+    ("Stage - Chargé de mission", "intern"),
+    ("Stage Marketing Digital (H/F)", "intern"),
+    ("Account Executive, Early Stage - UK&I", ""),
+    ("Sales Manager, Early Stage", ""),
+    ("Account Executive, Early Stage - DACH", ""),
+    ("Investor, Growth Stage", ""),
+    ("Late-Stage Investment Associate", ""),
+    ("Senior Account Executive, Early-Stage", "senior"),
 ])
 def test_seniority(title, expected):
     assert seniority_from_title(title) == expected
@@ -70,6 +79,14 @@ def test_seniority(title, expected):
     ("Skopje, North Macedonia", "MK"), ("Belgrade, Serbia", "RS"), ("San Marino", "SM"),
     ("Kyiv, Ukraine", "UA"), ("Pristina, Kosovo", "XK"), ("Remote - Serbia", "RS"),
     ("Springfield", ""), ("Remote", ""), ("", ""),
+    # "City, ST" in the US or Canada: the state code is not a country (slice 1.9 live run)
+    ("New York, NY", "US"), ("Toronto, ON", "CA"), ("Austin, TX", "US"),
+    ("Salt Lake City, UT", ""), ("Atlanta, GA", ""), ("Boulder, CO", ""), ("Miami, FL", ""),
+    ("Pittsburgh, PA", ""), ("Jackson, MS", ""), ("Raleigh, NC", ""), ("Wilmington, DE", ""),
+    ("Halifax, NS, CA", "CA"), ("San Francisco, CA, US", "US"), ("US-CA", "US"),
+    ("Berlin, DE", "DE"), ("Remote - DE", "DE"), ("Remote (CA)", "CA"),
+    # "UK" is GB; a two-letter token that is no ISO code is not a country
+    ("London, UK", "GB"), ("Remote (UK)", "GB"), ("UK", "GB"), ("Remote - EU", ""), ("ZZ", ""),
 ])
 def test_location_to_country(loc, expected):
     assert location_to_country(loc) == expected
