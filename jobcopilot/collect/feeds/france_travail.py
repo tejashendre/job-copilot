@@ -1,7 +1,9 @@
 """France Travail (ex Pole emploi) Offres d'emploi v2. OAuth2 client credentials: a token is fetched on
-first use and refreshed shortly before it expires. The scope comes from FRANCE_TRAVAIL_SCOPE (see .env.example)."""
+first use and refreshed shortly before it expires. The scope defaults to DEFAULT_SCOPE; FRANCE_TRAVAIL_SCOPE overrides it."""
 
 from __future__ import annotations
+
+import os
 
 import time
 
@@ -16,7 +18,9 @@ SOURCE = "france_travail"
 TOKEN_URL = "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=/partenaire"
 URL = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"
 PAGE_SIZE = 150
-ENV = ["FRANCE_TRAVAIL_CLIENT_ID", "FRANCE_TRAVAIL_CLIENT_SECRET", "FRANCE_TRAVAIL_SCOPE"]
+ENV = ["FRANCE_TRAVAIL_CLIENT_ID", "FRANCE_TRAVAIL_CLIENT_SECRET"]
+# The scope is a public API name, not a secret; FRANCE_TRAVAIL_SCOPE overrides it when set.
+DEFAULT_SCOPE = "api_offresdemploiv2 o2dsoffre"
 REFRESH_MARGIN = 30  # seconds before expiry at which the token is replaced
 
 
@@ -31,7 +35,7 @@ class TokenCache:
             return self._token
         resp = request("POST", TOKEN_URL, client=client, data={
             "grant_type": "client_credentials", "client_id": keys["FRANCE_TRAVAIL_CLIENT_ID"],
-            "client_secret": keys["FRANCE_TRAVAIL_CLIENT_SECRET"], "scope": keys["FRANCE_TRAVAIL_SCOPE"]})
+            "client_secret": keys["FRANCE_TRAVAIL_CLIENT_SECRET"], "scope": os.environ.get("FRANCE_TRAVAIL_SCOPE") or DEFAULT_SCOPE})
         data = json_body(resp, SOURCE)
         token = data.get("access_token") if isinstance(data, dict) else None
         if not token:

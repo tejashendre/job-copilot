@@ -27,7 +27,7 @@ def load_jobs(data_dir: Path | None = None) -> list[Job]:
     if not path.exists():
         return []
     jobs = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):  # not splitlines(): it also splits on U+2028 inside JSON strings
         if line.strip():
             jobs.append(Job.from_dict(json.loads(line)))
     return jobs
@@ -37,7 +37,7 @@ def read_events(path: Path) -> list[dict]:
     if not path.exists():
         return []
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):  # not splitlines(): it also splits on U+2028 inside JSON strings
         if line.strip():
             try:
                 out.append(json.loads(line))
