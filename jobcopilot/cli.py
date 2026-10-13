@@ -14,6 +14,10 @@ def main(argv: list[str] | None = None) -> int:
     reg.add_argument("--yc-limit", type=int, default=None, help="probe only the first N hiring YC companies")
     collect = sub.add_parser("collect", help="fetch due boards from data/companies.csv and rewrite data/")
     collect.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
+    sp = sub.add_parser("sponsors", help="flag registry companies from the UK and NL sponsor registers")
+    sp.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
+    sp.add_argument("--discover-limit", type=int, default=300,
+                    help="probe ATS boards for the first N unmatched sponsors per register (0 = flags only)")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -53,6 +57,18 @@ def main(argv: list[str] | None = None) -> int:
         report = pipeline.collect(data_dir)
         for line in report.lines():
             print(line)
+    elif args.command == "sponsors":
+        from pathlib import Path
+
+        from jobcopilot import config
+        from jobcopilot.registry import sponsors
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        if not (data_dir / "companies.csv").exists():
+            print(f"no registry: {data_dir / 'companies.csv'} is missing")
+            return 1
+        print("sponsors:")
+        sponsors.build(data_dir / "companies.csv", discover_limit=args.discover_limit)
     return 0
 
 

@@ -47,3 +47,33 @@ rules:
     checked_on: ""
     status: unverified
     notes: "Career OS 4.6a marks Ireland closed for this profile; read the reason before relying on any route."
+
+# Posting-text signals (visa engine layer 3). Regular expressions, matched case-insensitively
+# against title + description; the matched text is quoted in visa_reason. Single quotes keep
+# backslashes literal. A positive match preceded by a negation ("no", "not", "kein", "pas"...)
+# or inside a negative match is ignored. A negative signal caps the verdict at CHECK: the
+# engine does not know the candidate's current permit in each country, so it never closes on text.
+signals:
+  positive:
+    - 'visa sponsorship (?:is |will be |can be )?(?:available|provided|offered|possible)'
+    - '(?:offer|offers|provide|provides|including|includes|with) (?:full |company[- ])?visa (?:sponsorship|support)'
+    - '(?:we|they|the company) (?:can|will|do|are able to|are happy to) (?:offer |provide )?(?:visa |work permit )?sponsor'
+    - '(?:visa|work permit) sponsorship (?:for|to) (?:the right|successful|qualified|international)'
+    - 'relocation (?:and|&) visa (?:support|assistance|sponsorship)'
+    - 'skilled worker (?:visa )?sponsorship'
+    - 'parrainage (?:de|du) visa'
+    - 'accompagnement (?:pour |dans )?(?:les |vos )?d[eé]marches de visa'
+    - 'visum[- ]?(?:sponsoring|unterst[uü]tzung)'
+    - 'patrocinio de visa'
+  negative:
+    - '(?:no|not offering|without) (?:visa |work permit )?sponsorship'
+    - "(?:cannot|can't|can not|unable to|not able to|do not|don't|does not|doesn't|will not|won't|are not able to|is not able to) (?:currently |presently )?(?:offer |provide |support |consider )?(?:visa |work permit |immigration )?sponsor"
+    - '(?:visa |work permit )?sponsorship (?:is )?not (?:available|provided|offered|possible|supported)'
+    - '(?:must|need to|needs to|required to) (?:already )?(?:have|hold|possess) (?:the |a |an )?(?:full |existing |valid |current )?(?:right|authori[sz]ation|permission|eligibility) to work'
+    - '(?:must|should|need to) be (?:legally |already )?(?:authori[sz]ed|eligible|entitled|permitted) to work'
+    - '(?:eu|uk|us) (?:citizenship|passport|work permit) (?:is )?(?:required|mandatory)'
+    - 'pas de (?:sponsoring|parrainage)'
+    - 'autorisation de travail (?:valide |en cours de validit[eé] )?(?:est )?(?:requise|obligatoire|exig[eé]e|indispensable)'
+    - 'kein(?:e|en)? (?:visa|visum)[- ]?(?:sponsoring|unterst[uü]tzung)'
+    - 'arbeitserlaubnis (?:ist )?(?:erforderlich|vorausgesetzt|zwingend|notwendig)'
+    - 'permiso de trabajo (?:vigente |v[aá]lido )?(?:es )?(?:necesario|imprescindible|requerido|obligatorio)'
