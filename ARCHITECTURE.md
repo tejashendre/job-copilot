@@ -158,7 +158,7 @@ optional Playwright fill that stops before Submit. Records which CV and answers 
 
 ## 9. Logger (M10)
 
-`events.jsonl`, append-only: seen, judged, shown, skipped(reason), saved, applied,
+`events.jsonl`, append-only (a `shown` event with no job_id marks a Today visit; Today shows jobs first seen after the last one): seen, judged, shown, skipped(reason), saved, applied,
 form_question, contacted, replied, interview, rejected(stage, reason), offer, gap_found.
 Views: **Pipeline**, **Gaps** (recurring missing requirements across best matches = the
 learning list), **What works** (rates by country, channel, angle; repeated skip reasons
