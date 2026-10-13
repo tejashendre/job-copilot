@@ -34,7 +34,7 @@ log = logging.getLogger("jobcopilot.registry")
 DATA_URL = "https://data.commoncrawl.org/"
 CRAWLS_URL = DATA_URL + "cc-index/collections/index.html"  # newest crawl first
 STATE_PATH = Path(__file__).resolve().parents[2] / ".cache" / "commoncrawl" / "state.json"
-PAUSE = 0.5          # seconds between requests to data.commoncrawl.org
+PAUSE = 1.0          # seconds between requests to data.commoncrawl.org (at most 1 request per second)
 RETRIES = 5
 CHUNK = 16384        # bytes read per probe of cluster.idx
 WORKERS = 24
@@ -107,7 +107,7 @@ class CrawlIndexError(Exception):
 
 def request(client: httpx.Client, method: str, url: str, headers: dict | None = None,
             pause: float | None = None) -> httpx.Response:
-    """One request with a pause before it and exponential backoff on throttling (429, 5xx) and
+    """One request with a pause before it and exponential backoff on throttling (403, 429, 5xx) and
     network errors. Raises CrawlIndexError when it never succeeds."""
     headers = {"User-Agent": USER_AGENT, **(headers or {})}
     pause = PAUSE if pause is None else pause
@@ -120,7 +120,9 @@ def request(client: httpx.Client, method: str, url: str, headers: dict | None = 
             continue
         if resp.status_code in (200, 206):
             return resp
-        if resp.status_code not in (429, 500, 502, 503, 504):
+        # Common Crawl throttles with S3 "503 SlowDown" and with a CloudFront 403 page: the data is public,
+        # so a 403 here means "slow down" too.
+        if resp.status_code not in (403, 429, 500, 502, 503, 504):
             break
         log.warning("commoncrawl %s: HTTP %d (attempt %d)", url, resp.status_code, attempt + 1)
     raise CrawlIndexError(f"could not read {url}")
@@ -147,8 +149,10 @@ class CrawlIndex:
 
     def size(self) -> int:
         if self._size is None:
-            head = request(self.client, "HEAD", self.base + "cluster.idx", pause=self.pause)
-            self._size = int(head.headers["content-length"])
+            # A 1-byte range rather than HEAD: the same GET path as every other read, retried the same way.
+            resp = request(self.client, "GET", self.base + "cluster.idx", {"Range": "bytes=0-0"}, self.pause)
+            total = resp.headers.get("content-range", "").rpartition("/")[2]
+            self._size = int(total) if total.isdigit() else len(resp.content)
         return self._size
 
     def _first_key_after(self, offset: int) -> str:

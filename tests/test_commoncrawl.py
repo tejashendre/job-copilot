@@ -42,7 +42,8 @@ def fake_crawl(lines: list[str], per_block: int = 2, filler: int = 40) -> dict[s
 
 
 def mount(files: dict[str, bytes], hits: list[str] | None = None, fail_first: int = 0):
-    """Serve `files` under BASE with HTTP range support; the first `fail_first` requests get 503."""
+    """Serve `files` under BASE with HTTP range support; the first `fail_first` requests are throttled
+    the two ways Common Crawl does it (S3 503 SlowDown, CloudFront 403)."""
     state = {"n": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -51,15 +52,15 @@ def mount(files: dict[str, bytes], hits: list[str] | None = None, fail_first: in
         if hits is not None:
             hits.append(f"{request.method} {name}")
         if state["n"] <= fail_first:
-            return httpx.Response(503)
+            return httpx.Response(503 if state["n"] % 2 else 403)
         body = files[name]
-        if request.method == "HEAD":
-            return httpx.Response(200, headers={"content-length": str(len(body))})
+        if request.method != "GET":
+            return httpx.Response(405)  # the reader only ever sends GET
         m = re.match(r"bytes=(\d+)-(\d+)", request.headers.get("range", ""))
         if not m:
             return httpx.Response(200, content=body)
         a, b = int(m.group(1)), int(m.group(2))
-        return httpx.Response(206, content=body[a:b + 1])
+        return httpx.Response(206, content=body[a:b + 1], headers={"content-range": f"bytes {a}-{b}/{len(body)}"})
 
     respx.route(url__startswith=BASE).mock(side_effect=handler)
 
@@ -219,13 +220,13 @@ def test_run_adds_only_verified_new_boards_and_resumes(tmp_path, capsys):
 
 
 @pytest.mark.live
-def test_live_commoncrawl_index_lists_lever_tokens():
+def test_live_commoncrawl_index_lists_ashby_tokens():
     with httpx.Client(timeout=60, follow_redirects=True) as client:
         crawl = cc.latest_crawls(client, 1)[0]
         index = cc.CrawlIndex(crawl, client)
-        p = cc.Pattern("lever", "jobs.lever.co")
+        p = cc.Pattern("ashby", "jobs.ashbyhq.com")
         tokens = {cc.extract_token(p, u) for b in index.blocks(p.surt) for u in index.urls(b, p.surt)} - {""}
-    assert len(tokens) > 10
+    assert len(tokens) > 100
 
 
 def test_breaker_stops_asking_a_throttling_host(tmp_path, monkeypatch):
