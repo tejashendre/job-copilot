@@ -51,6 +51,14 @@ jobs:
           key: collect-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: collect-embeddings-
 
+      # Enrichment by job hash: unchanged jobs are not enriched again (same save/restore pattern as embeddings).
+      - name: Restore enrichment cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/enrich.json
+          key: collect-enrich-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: collect-enrich-
+
       # The working file from the previous run (newest cache entry). Absent on the first run: collect starts empty.
       - name: Restore working jobs file
         uses: actions/cache/restore@v4
@@ -113,6 +121,12 @@ jobs:
         with:
           path: .cache/embeddings.json
           key: collect-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save enrichment cache
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/enrich.json
+          key: collect-enrich-${{ github.run_id }}-${{ github.run_attempt }}
 
       # One orphan commit, force-pushed: the branch never grows history. The full working file is not in it.
       - name: Publish the slim data/ to the data branch
