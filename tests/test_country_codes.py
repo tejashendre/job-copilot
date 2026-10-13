@@ -22,6 +22,16 @@ from jobcopilot.enrich.seniority import seniority_from_title
     ("Remote, EU", ""),              # EU is not a country
     ("Springfield, ZZ", ""),         # not a code at all
     ("", ""),
+    # US and Canadian places named after cities elsewhere: the state or province wins
+    ("Dublin, OH", "US"), ("Cambridge, MA", "US"), ("Birmingham, AL", "US"), ("Naples, FL", "US"),
+    ("Vancouver, WA", "US"), ("Brisbane, CA", "US"), ("London, ON", "CA"),
+    # ...unless the code is the city's own country
+    ("Vancouver, BC", "CA"), ("Montreal, QC", "CA"),
+    # province or state, then the country
+    ("Halifax, NS, CA", "CA"), ("San Francisco, CA, US", "US"), ("US-CA", "US"),
+    # "Remote" is not a place, so the code after it is a country
+    ("Remote - DE", "DE"), ("Remote (CA)", "CA"), ("Remote (UK)", "GB"), ("Remote - EU", ""),
+    ("Remote - US, Ann Arbor, MI", "US"), ("Austin, TX", "US"), ("ZZ", ""),
 ])
 def test_location_to_country(location, iso):
     assert location_to_country(location) == iso

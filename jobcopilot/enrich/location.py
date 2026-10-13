@@ -116,23 +116,52 @@ def _code(token: str, *, after_place: bool) -> str:
     return country_iso(t)
 
 
+# Words that stand where a place would, but are not one ("Remote - DE", "Remote (CA)").
+_PLACEHOLDERS = frozenset({"remote", "hybrid", "anywhere", "home", "home office", "home-based",
+                           "work from home", "wfh", "flexible", "on-site", "onsite"})
+
+
+def _name_country(parts: list[str]) -> str:
+    """Country from a country or city name, last part first."""
+    for part in reversed(parts):
+        iso = _lookup(part)
+        if iso:
+            return iso
+    return ""
+
+
 def location_to_country(location: str) -> str:
     """ISO alpha-2 from a free-text location; "" when not clear."""
     loc = (location or "").strip()
     if not loc:
         return ""
+    parts = [p.strip() for p in re.split(r"[,/;|()–-]\s*|\s-\s", loc) if p.strip()]
+    last = parts[-1].upper() if parts else ""
+    two_letter = len(last) == 2 and last.isalpha()
+    if two_letter and len(parts) > 1:
+        before = parts[-2]
+        # "Halifax, NS, CA" and "San Francisco, CA, US": province or state, then the country.
+        if last in ("US", "CA") and before.upper() in (_US_STATES | _CA_PROVINCES) and len(before) == 2:
+            return last
+        place = before.casefold() not in _PLACEHOLDERS
+        if place and (last in _US_STATES or last in _CA_PROVINCES):
+            # A US state or Canadian province code beats a city name from elsewhere:
+            # "Dublin, OH" is Ohio, not Ireland. Unless the code is the city's own country:
+            # "Berlin, DE" stays Germany, "Vancouver, CA" stays Canada.
+            named = _name_country(parts[:-1])
+            if named and named == country_iso(last):
+                return named
+            return "US" if last in _US_STATES else "CA"
     direct = country_from_location(loc)
     if direct:
         return direct
-    parts = [p.strip() for p in re.split(r"[,/;|()–-]\s*|\s-\s", loc) if p.strip()]
-    # names first, last part first ("Paris, France" ends in the country), then every part from the right
-    for part in reversed(parts):
-        iso = _lookup(part)
-        if iso:
-            return iso
-    # then two-letter codes, from the right ("New York, NY", "London, UK", "DE")
+    named = _name_country(parts)
+    if named:
+        return named
+    # then two-letter codes, from the right ("London, UK", "DE")
     for i in range(len(parts) - 1, -1, -1):
-        iso = _code(parts[i], after_place=i > 0)
+        after_place = i > 0 and parts[i - 1].casefold() not in _PLACEHOLDERS
+        iso = _code(parts[i], after_place=after_place)
         if iso:
             return iso
     return ""

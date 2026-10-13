@@ -65,6 +65,9 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - [x] **1.11 Keyed feeds** (S; ARCH 4)
   `jobcopilot/collect/feeds/`: Reed UK (Basic auth, key as username), Adzuna (app_id/app_key query params; countries GB, DE, FR, NL, AT, BE, ES, IT, PL, CH, CA, AU, NZ, SG, US), France Travail (OAuth client credentials, token refreshed on expiry, scope from `.env.example`), Norway NAV feed (Bearer token; terms: drop ads once marked inactive and never expose their contact data). Keys come from environment variables only; with a key missing the feed is skipped and reported in run health, never an error. Offline tests on fixtures; `live` tests skip when the key is absent.
 
+- [x] **1.13 Location country codes** (local; #13 and this PR)
+  Two-letter location suffixes: names first, then US state to US and Canadian province to CA, UK to GB, else only real ISO codes; a state or province code beats a namesake city elsewhere ("Dublin, OH" is US) unless the code is the city's own country ("Berlin, DE"); "Remote", "Hybrid" are not places. "Early stage" is not an internship. 40 location and 6 title cases in tests/test_country_codes.py.
+
 ## Phase 2 - Website (local first)
 
 - [x] **2.1 Today page** (S; ARCH 3, 11)
