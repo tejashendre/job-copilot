@@ -87,6 +87,9 @@ class Job:
     salary_currency: str = ""
     salary_period: str = ""        # year | month | day | hour
     salary_eur_year: float | None = None
+    # figure with "up to", commission, OTE, bonus or variable wording: never used for a visa verdict
+    salary_variable_eur_year: float | None = None
+    salary_variable_raw: str = ""
     years_asked: int | None = None
     languages_required: list[str] = field(default_factory=list)  # e.g. ["fr:fluent"]
     skills: list[str] = field(default_factory=list)              # ESCO skill URIs or labels

@@ -10,7 +10,7 @@ from jobcopilot import config
 from jobcopilot.enrich import enrich_job
 from jobcopilot.match import S0Rules, S1Scorer
 from jobcopilot.match.s1 import EmbeddingCache
-from jobcopilot.match.roles import engineering_build_role
+from jobcopilot.match.roles import engineering_build_role, regulated_profession
 from jobcopilot.match.s1 import duties_text, freshness, profile_lines
 from jobcopilot.models import Job, job_id
 
@@ -18,7 +18,7 @@ PREFS = {
     "markets": {"europe": ["DE", "FR", "NL", "NO"], "english_speaking": ["US"], "switched_off": ["IN"]},
     "remote": {"accept_worldwide": True, "accept_region_terms": ["europe", "emea", "eu", "worldwide", "anywhere"]},
     "hard_exclusions": {"internships": True, "executive_titles": False, "required_languages_except": ["en"],
-                        "engineering_build_roles": True},
+                        "engineering_build_roles": True, "regulated_professions": True},
     "languages": {"en": "C2", "es": "B1", "de": "A2", "hi": "native"},
 }
 
@@ -241,3 +241,27 @@ def test_embedding_cache_prunes_gone_jobs_and_ignores_other_models(tmp_path):
     assert EmbeddingCache(path, model="other").vectors == {}
     path.write_text("not json", encoding="utf-8")
     assert EmbeddingCache(path).vectors == {}
+
+
+@pytest.mark.parametrize("title", [
+    "Médecin Généraliste", "Doctor (m/w/d)", "Arzt für Innere Medizin", "Ärztin", "Facharzt Radiologie",
+    "Registered Nurse", "Infirmier diplômé d'État", "Pflegefachkraft (m/w/d)", "Pharmacist", "Pharmacien adjoint",
+    "Apotheker/in", "Corporate Lawyer", "Avocat collaborateur", "Rechtsanwalt (m/w/d)", "Solicitor, Employment",
+    "Licensed Teacher, Grade 5",
+])
+def test_regulated_professions_are_dropped(title):
+    job = _s0(_job(title=title))
+    assert not job.s0_pass and job.s0_reason.startswith("regulated:"), title
+
+
+@pytest.mark.parametrize("title", [
+    "Legal Counsel", "Doctor of Philosophy Researcher", "Teacher Trainer", "Customer Success Manager, Healthcare",
+    "Pharmacy Partnerships Manager", "Arzthelferin Recruiter", "Nursery Partnerships Lead", "Head of Legal Operations",
+])
+def test_unclear_titles_are_not_regulated(title):
+    assert regulated_profession(title) == "", title
+
+
+def test_regulated_rule_follows_the_preference():
+    prefs = {**PREFS, "hard_exclusions": {**PREFS["hard_exclusions"], "regulated_professions": False}}
+    assert _s0(_job(title="Médecin Généraliste"), prefs).s0_pass

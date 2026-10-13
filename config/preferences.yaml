@@ -24,6 +24,7 @@ hard_exclusions:
   executive_titles: false        # VP / Director / Head of are down-ranked, not dropped
   required_languages_except: [en]  # drop when another language is required at fluent level
   engineering_build_roles: true  # software/ML engineering where coding is the core job
+  regulated_professions: true    # doctor, nurse, pharmacist, lawyer, licensed teacher: need a local licence
 
 languages:
   # Tejas's levels (Career OS 1.10). Used to judge "required at fluent level" only.

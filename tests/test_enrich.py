@@ -16,7 +16,7 @@ from jobcopilot.enrich.language import detect_language
 from jobcopilot.enrich.location import location_to_country
 from jobcopilot.enrich.reposts import repost_counts
 from jobcopilot.enrich.requirements import required_languages, years_asked
-from jobcopilot.enrich.salary import parse_salary
+from jobcopilot.enrich.salary import parse_salary, parse_variable_salary
 from jobcopilot.enrich.seniority import seniority_from_title
 from jobcopilot.models import Job, job_id
 
@@ -267,3 +267,41 @@ def test_enrich_job_keeps_adapter_country():
     job.country = "DE"
     enrich_job(job, rates=RATES)
     assert job.country == "DE"
+
+
+# ---- not-guaranteed salary wording (slice 1.14) ---------------------------------------------
+@pytest.mark.parametrize("text", [
+    "Verdienst über Provision: bis zu 100.000 EUR pro Jahr realistisch",       # real case: Cyrus Digital
+    "Earn up to $120,000 per year",
+    "Gehalt bis zu 80.000 EUR pro Jahr",
+    "Salaire : jusqu'à 70 000 € par an",
+    "Salario hasta 60.000 EUR anuales",
+    "OTE €90,000 per year",
+    "Commission: €100,000 per year uncapped",
+    "Provision bis 5.000 EUR pro Monat",
+    "Variable compensation of €40,000 per year",
+    "Annual bonus of €20,000 per year",
+])
+def test_not_guaranteed_figure_is_kept_apart(text):
+    assert parse_salary(text, RATES) is None, text
+    var = parse_variable_salary(text, RATES)
+    assert var is not None and not var.guaranteed, text
+
+
+def test_base_and_variable_are_split():
+    text = "Salary: 60,000 EUR per year. On top, commission up to 40,000 EUR per year."
+    base, var = parse_salary(text, RATES), parse_variable_salary(text, RATES)
+    assert base.max == 60000 and base.guaranteed
+    assert var.max == 40000 and not var.guaranteed
+
+
+def test_plain_base_figure_has_no_variable_part():
+    assert parse_variable_salary("Salary: 60,000 EUR per year", RATES) is None
+
+
+def test_enrich_job_never_puts_a_variable_figure_in_the_base_salary():
+    j = Job(id="x", ats="a", board="b", external_id="1", company="C", title="Sales",
+            url="https://example.test", description="Verdienst über Provision: bis zu 100.000 EUR pro Jahr realistisch")
+    enrich_job(j, rates=RATES)
+    assert j.salary_eur_year is None and j.salary_variable_eur_year == 100000.0
+    assert "100000" in j.salary_variable_raw

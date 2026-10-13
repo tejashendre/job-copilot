@@ -12,7 +12,7 @@ import re
 from collections import Counter
 
 from jobcopilot import config
-from jobcopilot.match.roles import engineering_build_role
+from jobcopilot.match.roles import engineering_build_role, regulated_profession
 from jobcopilot.models import Job
 
 # Language levels on one scale: a requirement "at fluent level" asks for C1, "native" for native.
@@ -40,6 +40,7 @@ class S0Rules:
         self.internships = bool(hard.get("internships"))
         self.executive_titles = bool(hard.get("executive_titles"))
         self.engineering = bool(hard.get("engineering_build_roles"))
+        self.regulated = bool(hard.get("regulated_professions"))
         except_ = hard.get("required_languages_except")
         self.language_rule = except_ is not None
         self.languages_ok = {str(c).lower() for c in except_ or []}
@@ -59,6 +60,10 @@ class S0Rules:
             words = engineering_build_role(job.title)
             if words:
                 return f'engineering: build role, title says "{words}"'
+        if self.regulated:
+            words = regulated_profession(job.title)
+            if words:
+                return f'regulated: licensed profession, title says "{words}"'
         if self.language_rule:
             for item in job.languages_required:
                 code, _, level = item.partition(":")
