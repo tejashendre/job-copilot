@@ -74,8 +74,6 @@ def main(argv: list[str] | None = None) -> int:
         for line in report.lines():
             print(line)
     elif args.command == "sponsors":
-        from pathlib import Path
-
         from jobcopilot import config
         from jobcopilot.registry import sponsors
 
