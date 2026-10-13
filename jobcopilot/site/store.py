@@ -1,4 +1,5 @@
-"""Flat-file access for the website. The site alone writes events.jsonl; it only reads jobs_live.jsonl."""
+"""Flat-file access for the website. The site alone writes events.jsonl; it only reads job files:
+site_jobs.jsonl (the published slim file) when present, else jobs_live.jsonl (a local full run)."""
 
 from __future__ import annotations
 
@@ -25,7 +26,10 @@ def now_iso() -> str:
 
 
 def load_jobs(data_dir: Path | None = None) -> list[Job]:
-    path = (data_dir or config.DATA_DIR) / "jobs_live.jsonl"
+    folder = data_dir or config.DATA_DIR
+    path = folder / "site_jobs.jsonl"
+    if not path.exists():
+        path = folder / "jobs_live.jsonl"
     if not path.exists():
         return []
     jobs = []

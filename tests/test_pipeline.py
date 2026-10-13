@@ -237,6 +237,12 @@ def test_visa_s0_and_s1_are_written_and_company_pass_counts_are_real(tmp_path, f
     assert cos["acme"].last_pass_count == 2 and cos["devshop"].last_pass_count == 0
     text = "\n".join(rep.lines())
     assert "s0:       2 pass, 1 dropped (engineering 1)" in text and "s1:       2 scored" in text
+    # Tiers re-ranked by best S1 (acme is the top quarter of one scored board); the slim site file is written.
+    assert (cos["acme"].tier, cos["devshop"].tier, rep.tier1) == (1, 2, 1)
+    site = [j.external_id for j in runner.load_jobs(tmp_path / "site_jobs.jsonl")]
+    expected = [j.external_id for j in sorted(by_ext.values(), key=lambda j: -j.s1_score)
+                if j.s0_pass and j.visa != "CLOSED"]
+    assert sorted(site) == sorted(expected) and "tiers:    1 boards tier 1" in text
 
 
 def test_s1_is_skipped_with_a_note_when_fastembed_is_missing(tmp_path, feeds, monkeypatch):

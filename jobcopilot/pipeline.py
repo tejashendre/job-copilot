@@ -1,9 +1,9 @@
 """One `jobcopilot collect` run: boards and feeds (keyless and keyed) -> enrichment -> S0 -> SmartRecruiters
-descriptions for S0 passers -> visa -> reposts -> S1.
+descriptions for S0 passers -> visa -> reposts -> S1 -> tiers -> site file.
 
 The runner (collect/runner.py) fetches and merges; this module adds the stages that need the merged job
-set and rewrites data/jobs_live.jsonl once at the end (sorted by id; `s1_score` carries the rank). Each
-stage reports a count.
+set and rewrites data/jobs_live.jsonl once at the end (sorted by id; `s1_score` carries the rank), then
+data/site_jobs.jsonl (the slim file that is published). Each stage reports a count.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import httpx
 
 from jobcopilot import config
 from jobcopilot.collect import runner
+from jobcopilot.collect import publish
 from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.enrich import enrich_job
 from jobcopilot.enrich.descriptions import refetch_description
@@ -28,7 +29,7 @@ from jobcopilot.enrich.reposts import repost_counts
 from jobcopilot.match import S0Rules, S1Scorer, load_embedder
 from jobcopilot.match.s1 import EmbeddingCache, EmbedFn
 from jobcopilot.models import Ats, Job, RunHealth
-from jobcopilot.registry.store import read_companies
+from jobcopilot.registry.store import read_companies, write_companies
 from jobcopilot.visa import VisaEngine
 
 log = logging.getLogger(__name__)
@@ -50,6 +51,8 @@ class PipelineReport:
     s0_drops: Counter = field(default_factory=Counter)
     visa: Counter = field(default_factory=Counter)
     s1_scored: int = 0
+    tier1: int | None = None   # None = tiers not re-ranked (S1 skipped)
+    site_jobs: int = 0
     stage_notes: list[str] = field(default_factory=list)
 
     def lines(self) -> list[str]:
@@ -68,8 +71,11 @@ class PipelineReport:
             "visa:     " + ", ".join(f"{v} {self.visa.get(v, 0)}" for v in ("OPEN", "CHECK", "CLOSED")),
             f"reposts:  {self.reposts} jobs flagged",
             f"s1:       {self.s1_scored} scored",
+            "tiers:    " + (f"{self.tier1} boards tier 1" if self.tier1 is not None else "unchanged (no S1 scores)"),
+            f"site:     {self.site_jobs} jobs in {publish.SITE_FILE}",
         ]
-        return out + [f"note: {n}" for n in self.stage_notes] + [f"failed {f}" for f in h.boards_failed]
+        return (out + [f"note: {n}" for n in self.stage_notes] + [f"breaker {k}: {v}" for k, v in h.breakers.items()]
+                + [f"failed {f}" for f in h.boards_failed])
 
 
 def _optional_rates() -> dict[str, float] | None:
@@ -92,7 +98,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             use_feeds: bool = True, refetch: Callable[[Job, httpx.Client | None], str] = refetch_description,
             sleep: Callable[[float], None] = runner.time.sleep, s0: S0Rules | None = None,
             visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True, embed_cache: Path | None = None,
-            profile: str | None = None) -> PipelineReport:
+            profile: str | None = None, max_tier1: int | None = None, max_site_jobs: int | None = None) -> PipelineReport:
     now = now or datetime.now(timezone.utc)
     jobs_path = data_dir / "jobs_live.jsonl"
     previous = runner.load_jobs(jobs_path)
@@ -153,8 +159,16 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     else:
         text = profile if profile is not None else (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
         report.s1_scored = S1Scorer(text, embed, now.date(), EmbeddingCache(embed_cache) if embed_cache else None).score_all(jobs)
+        if max_tier1 is None:
+            max_tier1 = int(config.preferences()["freshness"].get("max_tier1_boards", 1500))
+        companies = read_companies(data_dir / "companies.csv")
+        report.tier1 = runner.assign_tiers(companies, jobs, max_tier1)
+        write_companies(data_dir / "companies.csv", companies)
 
     runner.save_jobs(jobs_path, jobs)
+    if max_site_jobs is None:
+        max_site_jobs = publish.max_jobs_from_config()
+    report.site_jobs = publish.write_site_jobs(data_dir, jobs, max_site_jobs)
     return report
 
 

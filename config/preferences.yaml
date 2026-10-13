@@ -38,6 +38,10 @@ languages:
 freshness:
   feed_job_expiry_days: 7        # layer B jobs unseen this long are closed
   board_demote_after_days: 60    # a board with no S0 pass this long drops to tier 2
+  max_tier1_boards: 1500         # tier 1 = boards whose best S1 score is in the top quarter, at most this many
   board_job_unverified_days: 8   # a board job not confirmed by a successful read this long is closed
                                  # (7-day tier-2 rotation + 1; stops boards that always fail, such as
                                  # Workable from cloud IPs, keeping stale jobs for ever)
+
+site:
+  max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
