@@ -1,8 +1,11 @@
 """Salary from posting text: amounts, currency, period, and EUR per year.
 
-A currency marker is required, so bare numbers never count. The period must be stated near the
-amount; the one inference allowed is that a stated amount of 15,000 or more with no period is
-annual. Day and hour rates keep their period but get no EUR/year figure (working time is unknown).
+A currency marker is required, so bare numbers never count, and the currency must stand as its own
+token next to the figure ("iron 50k" is not RON). A figure also needs a pay-period word or a
+pay-context word ("salary", "base", "gehalt"...) near it; figures next to money-volume words
+("payment volume", "GMV", "budget", "revenue") or with a million/billion suffix are not pay. The one
+inference allowed is that a pay-context amount of 15,000 or more with no period is annual. Day and
+hour rates keep their period but get no EUR/year figure (working time is unknown).
 """
 
 from __future__ import annotations
@@ -21,13 +24,15 @@ _CURRENCIES = {
     "huf": "HUF", "ron": "RON", "bgn": "BGN", "isk": "ISK",
     "cad": "CAD", "c$": "CAD", "aud": "AUD", "a$": "AUD", "nzd": "NZD", "sgd": "SGD", "s$": "SGD",
 }
-_CUR = r"(?:€|£|us\$|c\$|a\$|s\$|\$|zł|kč|fr\.|eur(?:os?)?|gbp|usd|chf|sek|nok|dkk|pln|czk|huf|ron|bgn|isk|cad|aud|nzd|sgd)"
+_CUR = r"(?<![a-z])(?:€|£|us\$|c\$|a\$|s\$|\$|zł|kč|fr\.|eur(?:os?)?|gbp|usd|chf|sek|nok|dkk|pln|czk|huf|ron|bgn|isk|cad|aud|nzd|sgd)"
 _NUM = r"\d{1,3}(?:[.,'’  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
 def _amt(n: str, k: str) -> str:
     return rf"(?P<{n}>{_NUM})\s?(?P<{k}>k\b)?"
 
+_MAG = r"(?!\s?(?:m\b|mn\b|mm\b|b\b|bn\b|mio\b|mrd\b|million|milliard|billion|trillion))"
+
 _SPAN = re.compile(
-    rf"(?:(?P<c1>{_CUR})\s?)?" + _amt("a", "ka")
+    rf"(?:(?P<c1>{_CUR})\s?)?" + _amt("a", "ka") + _MAG
     + rf"(?:\s?(?:-|–|\u2014|to|bis|à|a|and|und|et)\s?(?:(?P<c2>{_CUR})\s?)?" + _amt("b", "kb") + r")?"
     + rf"(?:\s?(?P<c3>{_CUR})(?![a-z]))?",
     re.IGNORECASE,
@@ -39,6 +44,18 @@ _PERIODS = [
     ("month", r"per month|monthly|a month|/\s?(?:month|mo)\b|pro monat|monatlich|par mois|mensuel|por mes|mensual|al mes|/\s?mois|brut mensuel|per maand|per m[eå]nad"),
     ("year", r"per year|per annum|annual|yearly|a year|p\.?a\.?\b|/\s?(?:year|yr)\b|pro jahr|j[aä]hrlich|im jahr|par an|annuel|/\s?an\b|por a[nñ]o|anual|al a[nñ]o|per jaar|per [aå]r|/\s?[aå]r\b|brutto jahr"),
 ]
+
+_PAY_CONTEXT = re.compile(
+    r"salary|salaries|\bpay\b|\bpaid\b|compensation|remuneration|rémunération|salaire|gehalt|bruttogehalt|"
+    r"vergütung|salario|retribuci[oó]n|sueldo|stipendio|\bwage|\bbase\b|\bote\b|on-target|brut\b|brutto|netto|"
+    r"gross|\bcomp\b|per\s+(?:hour|day|week|month|year|annum)|\bsalarial|\bloon\b|\blön\b|\blønn\b|"
+    r"\bpackage\b|\bbonus\b|\bsalarie\b|\bsalar",
+)
+_NOT_PAY = re.compile(
+    r"volume|\bgmv\b|\btpv\b|revenue|turnover|\barr\b|budget|funding|raised|valuation|invest|"
+    r"chiffre d'affaires|\bca\b|levée|umsatz|volumen|facturación|ingresos|transactions|"
+    r"payments? processed|assets under|\baum\b|market cap|deal size|ticket",
+)
 
 
 @dataclass
@@ -77,6 +94,10 @@ def _period_near(text: str, start: int, end: int) -> str:
     return best
 
 
+def _context(text: str, start: int, end: int) -> str:
+    return text[max(0, start - 40): end + 40].lower()
+
+
 def parse_salary(text: str, rates: dict[str, float] | None = None) -> Salary | None:
     """First salary stated in `text`, or None. `rates` = units of currency per 1 EUR (see fx.py)."""
     for m in _SPAN.finditer(text or ""):
@@ -92,7 +113,12 @@ def parse_salary(text: str, rates: dict[str, float] | None = None) -> Salary | N
             hi *= 1000  # "50k - 70" style
         if hi < lo:
             lo, hi = hi, lo
+        window = _context(text, m.start(), m.end())
+        if _NOT_PAY.search(window):
+            continue  # a payment volume, revenue or budget, not pay
         period = _period_near(text, m.start(), m.end())
+        if not period and not _PAY_CONTEXT.search(window):
+            continue  # no pay-period or pay-context word near the figure
         if not period and lo >= ANNUAL_FLOOR:
             period = "year"
         currency = _CURRENCIES[cur.lower()]
