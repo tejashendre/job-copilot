@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="run the website locally (Today page); needs the `site` extra")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
-    serve.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
+    serve.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl or jobs_live.jsonl (default: data/)")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":

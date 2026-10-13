@@ -7,6 +7,7 @@ that fails, is skipped by the circuit breaker, or is not in this run's rotation 
 from __future__ import annotations
 
 import json
+import math
 import os
 import threading
 import time
@@ -24,7 +25,7 @@ from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.collect import feeds as feed_adapters
 from jobcopilot.collect.feeds.base import expire_feed_jobs
 from jobcopilot.collect.feeds.keyed import MissingKey
-from jobcopilot.models import Ats, Company, Job, RunHealth
+from jobcopilot.models import Ats, Company, Job, RunHealth, Status
 from jobcopilot.registry.store import read_companies, write_companies
 
 # Engineering defaults for politeness and resilience. They are not measured facts; tune here.
@@ -34,6 +35,9 @@ RETRIES = 2             # extra attempts after a transient failure (network, 429
 BACKOFF_SECONDS = 2.0   # wait before retry n is BACKOFF_SECONDS * 2 ** (n - 1)
 BREAKER_THRESHOLD = 5   # transient failures on one ATS host before its remaining boards are skipped
 ROTATION_DAYS = 7       # tier-2 boards are read once per this many days
+# Minimum seconds between request starts per host. Recruitee tripped the breaker on GitHub Actions
+# (run 38408726584, 206 boards failed); its limit is not published, so 1 request/s is a polite guess.
+HOST_PACE_SECONDS = {Ats.RECRUITEE.value: 1.0}
 
 FetchFn = Callable[[str, str, httpx.Client | None], list[Job]]
 
@@ -70,6 +74,35 @@ def save_health(path: Path, health: RunHealth) -> None:
 
 # ---------------------------------------------------------------- selection
 
+def interleave_by_host(boards: list[Company]) -> list[Company]:
+    """Round-robin across hosts. companies.csv is sorted by slug, so in file order the workers queue
+    on one host's PER_HOST limit at a time and a whole block of one ATS hits it back to back."""
+    groups: dict[str, list[Company]] = {}
+    for c in boards:
+        groups.setdefault(_host(c), []).append(c)
+    out: list[Company] = []
+    queues = list(groups.values())
+    for i in range(max((len(q) for q in queues), default=0)):
+        out += [q[i] for q in queues if i < len(q)]
+    return out
+
+
+def assign_tiers(companies: list[Company], jobs: list[Job], max_tier1: int) -> int:
+    """Tier 1 = boards whose best S1 score (live S0-pass jobs) is in the top quarter of scored boards,
+    at most `max_tier1`; every other board is tier 2. Needs S1 scores. Returns the tier-1 count."""
+    best: dict[tuple[str, str], float] = {}
+    for j in jobs:
+        if j.ats == Ats.FEED.value or not j.s0_pass or j.status != Status.LIVE.value:
+            continue
+        key = (j.ats, j.board.lower())
+        best[key] = max(best.get(key, j.s1_score), j.s1_score)
+    ranked = sorted(best, key=lambda k: (-best[k], k))
+    top = set(ranked[:min(math.ceil(len(ranked) / 4), max_tier1)])
+    for c in companies:
+        c.tier = 1 if (c.ats, c.board.lower()) in top else 2
+    return sum(c.tier == 1 for c in companies)
+
+
 def in_rotation(company: Company, now: datetime) -> bool:
     """Tier 1 every run; tier 2 on one day in ROTATION_DAYS, fixed per slug (crc32 is stable across runs)."""
     if company.tier <= 1:
@@ -83,18 +116,41 @@ def in_rotation(company: Company, now: datetime) -> bool:
 class _Breaker:
     threshold: int
     failures: dict[str, int] = field(default_factory=dict)
+    reasons: dict[str, str] = field(default_factory=dict)   # host -> why it opened, for run health
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def is_open(self, host: str) -> bool:
         with self.lock:
             return self.failures.get(host, 0) >= self.threshold
 
-    def record(self, host: str, transient_failure: bool) -> None:
+    def record(self, host: str, transient_failure: bool, error: str = "", board: str = "") -> None:
         with self.lock:
             if transient_failure:
                 self.failures[host] = self.failures.get(host, 0) + 1
+                if self.failures[host] == self.threshold:
+                    self.reasons[host] = f"{self.threshold} transient failures in a row; last {board}: {error}"
             else:
                 self.failures[host] = 0
+
+
+class _Pacer:
+    """Spaces request starts per host by HOST_PACE_SECONDS; hosts without an entry are not paced."""
+
+    def __init__(self, pace: dict[str, float], sleep: Callable[[float], None], clock: Callable[[], float] = time.monotonic):
+        self.pace, self.sleep, self.clock = pace, sleep, clock
+        self.next_slot: dict[str, float] = {}
+        self.lock = threading.Lock()
+
+    def wait(self, host: str) -> None:
+        gap = self.pace.get(host, 0.0)
+        if gap <= 0:
+            return
+        with self.lock:  # reserve the next slot, then sleep outside the lock
+            now = self.clock()
+            slot = max(now, self.next_slot.get(host, now))
+            self.next_slot[host] = slot + gap
+        if slot > now:
+            self.sleep(slot - now)
 
 
 @dataclass
@@ -118,18 +174,21 @@ def feed_boards() -> list[Company]:
 
 
 def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, breaker: _Breaker,
-                host_limits: dict[str, threading.Semaphore], sleep: Callable[[float], None]) -> BoardResult:
+                host_limits: dict[str, threading.Semaphore], sleep: Callable[[float], None],
+                pacer: _Pacer | None = None) -> BoardResult:
     host = _host(company)
     for attempt in range(RETRIES + 1):
         if breaker.is_open(host):
             return BoardResult(company, error=f"circuit open for {host}")
         try:
             with host_limits[host]:
+                if pacer:
+                    pacer.wait(host)
                 jobs = fetch(company.ats, company.board, client)
         except MissingKey as exc:
             return BoardResult(company, skipped=str(exc))
         except BoardError as exc:
-            breaker.record(host, exc.retryable)
+            breaker.record(host, exc.retryable, str(exc), company.board)
             if exc.retryable and attempt < RETRIES:
                 sleep(BACKOFF_SECONDS * 2 ** attempt)
                 continue
@@ -173,13 +232,15 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
 
     due = [c for c in companies if c.ats in ats_adapters.ADAPTERS and in_rotation(c, now)]
     feeds = feed_boards() if use_feeds else []
-    due += feeds
+    due = interleave_by_host(due + feeds)
     breaker = _Breaker(BREAKER_THRESHOLD)
+    pacer = _Pacer(HOST_PACE_SECONDS, sleep)
     host_limits = {_host(c): threading.Semaphore(PER_HOST) for c in due}
 
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-            results = list(pool.map(lambda c: fetch_board(c, fetch, client, breaker, host_limits, sleep), due))
+            results = list(pool.map(lambda c: fetch_board(c, fetch, client, breaker, host_limits, sleep, pacer), due))
+    health.breakers = dict(sorted(breaker.reasons.items()))
 
     if judge:
         judge([j for r in results if r.jobs and r.company.ats != Ats.FEED.value for j in r.jobs])
@@ -279,8 +340,7 @@ def _update_company(c: Company, jobs: list[Job], now: datetime, demote_after_day
     c.last_job_count = len(jobs)
     c.last_pass_count = passes
     c.consecutive_failures = 0
-    # Tiers move with results (ARCHITECTURE section 4).
-    if passes and c.tier > 1:
-        c.tier = 1
-    elif c.tier <= 1 and c.days_without_pass >= demote_after_days:
+    # Tiers move with results (ARCHITECTURE section 4). Promotion needs S1 scores, so it happens in
+    # assign_tiers after the pipeline scores; promoting on any S0 pass made almost every board tier 1.
+    if c.tier <= 1 and c.days_without_pass >= demote_after_days:
         c.tier = 2

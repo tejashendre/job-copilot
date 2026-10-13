@@ -48,9 +48,12 @@ by themselves. Tailored applications come later, on top of the same data.
  M1 registry  -> data/companies.csv                 M11 website  (custom domain, login)
  M2 collect   -> M3 enrich -> M4 visa                 pulls the `data` branch on a schedule
  M5 S0,S1 (no AI) -> M6 S2 triage                     writes decisions to events.jsonl
-            -> data/jobs_live.jsonl (rewritten)       backs events.jsonl up daily
-            -> data/run_health.json                 n8n: glue only (reminders, Telegram later)
- commit data/ to the `data` branch only (keeps `main` history to code)
+            -> data/jobs_live.jsonl (working file)    backs events.jsonl up daily
+            -> data/site_jobs.jsonl (published)     n8n: glue only (reminders, Telegram later)
+            -> data/run_health.json
+ jobs_live.jsonl.gz -> Actions cache (restored at the start of the next run, never in git)
+ force-push one orphan commit to the `data` branch: companies.csv, site_jobs.jsonl,
+   run_health.json, collect_report.txt (no history growth; `main` history stays code-only)
 ```
 
 Single-writer rule: Actions alone writes jobs; the website alone writes decisions.
@@ -67,8 +70,12 @@ They never edit the same file.
 Country priority: all of Europe; then English-speaking markets with realistic work
 routes (UK, Ireland, Canada, Australia, New Zealand, US, Singapore). India off by default.
 
-Robustness: tiered reading (priority boards every run, others in weekly rotation,
-tiers move with results); per-host rate limits, backoff and circuit breakers; a
+Robustness: tiered reading (tier 1 every run, the rest in a weekly rotation, so a run reads
+tier 1 plus a seventh of the rest). Tiers move with results: after S1, tier 1 is the boards whose
+best S1 score (live S0-pass jobs) is in the top quarter, capped at `freshness.max_tier1_boards`
+(1,500); a board with no S0 pass for `board_demote_after_days` drops to tier 2. Due boards are
+ordered round-robin across hosts; per-host concurrency limits, per-host pacing (Recruitee 1
+request/s, `HOST_PACE_SECONDS`), backoff and circuit breakers (run health names why each opened); a
 run-health file naming every failure; **absent = gone only after a successful fetch**;
 board jobs not confirmed by a successful read for 8 days are closed (`board_job_unverified_days`; covers the weekly tier-2 rotation and boards that always fail, such as Workable from cloud IPs); feed jobs expire after 7 days unless seen again and are liveness-checked with
 Playwright CLI; dedupe on company + normalised title + city.
@@ -174,7 +181,7 @@ config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labe
              seed_boards.csv (1.3)  answers.yaml (phase 6)
 jobcopilot/  models.py  config.py  cli.py
              registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
-data/        companies.csv  jobs_live.jsonl  run_health.json   (on the `data` branch)
+data/        companies.csv  site_jobs.jsonl  run_health.json   (on the `data` branch; jobs_live.jsonl in the Actions cache)
 tests/       test_contracts.py, one test file per module, fixtures/
 resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 .github/workflows/ci.yml   collect.yml (4.1)
@@ -197,13 +204,18 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 `Company` (one row of `data/companies.csv`), `Job` (one line of `data/jobs_live.jsonl`,
 id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (one line of
 `events.jsonl`), `RunHealth` (`data/run_health.json`; `skipped` lists keyed feeds not read because
-their key is missing, as "feed: missing NAME", which is not a failure). Adding a field: update models.py,
+their key is missing, as "feed: missing NAME", which is not a failure; `breakers` maps each host whose
+circuit opened to the failure count and last error). Adding a field: update models.py,
 this section and a test in the same PR. `Job.from_dict` ignores unknown fields so old and
 new files stay readable.
 
-**Storage:** flat files in git. `jobs_live.jsonl` is sorted by id so daily diffs stay small;
-descriptions are trimmed to 6,000 characters and refetched on demand. The scheduled run
-commits only to the `data` branch, so `main` history stays code-only.
+**Storage:** flat files. `jobs_live.jsonl` is the working file: sorted by id, descriptions trimmed
+to 6,000 characters and refetched on demand; about 330 MB for 96,000 jobs, so it never goes to git
+(GitHub rejects files over 100 MB) and lives gzipped in the Actions cache. The published file is
+`site_jobs.jsonl`: live, S0 pass, visa not CLOSED, the best `site.max_jobs` (3,000) by visa then
+S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).
+The website reads it when present, else `jobs_live.jsonl`. The scheduled run force-pushes one orphan
+commit to the `data` branch, so neither `data` nor `main` grows history.
 
 **Stack:** Python 3.12, `httpx` and `pyyaml` at the core. Optional groups added by the slice
 that needs them: `enrich` (langdetect), `match` (fastembed), `site` (FastAPI, uvicorn, Jinja),

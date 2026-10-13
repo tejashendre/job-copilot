@@ -1,0 +1,68 @@
+"""The published slim file (slice 4.2): data/site_jobs.jsonl and the workflow that publishes it."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from jobcopilot.collect import publish
+from jobcopilot.models import DESCRIPTION_LIMIT, Job
+from jobcopilot.site import store
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _job(i: int, **kw) -> Job:
+    kw.setdefault("s0_pass", True)
+    kw.setdefault("visa", "CHECK")
+    return Job(id=f"{i:016x}", ats="greenhouse", board="acme", external_id=str(i), company="Acme",
+               title=f"Role {i}", url=f"https://example.test/{i}", **kw)
+
+
+def test_filter_order_trim_and_cap():
+    jobs = [_job(1, visa="CHECK", s1_score=0.9), _job(2, visa="OPEN", s1_score=0.2),
+            _job(3, visa="OPEN", s1_score=0.8, description="x" * 5000), _job(4, visa="CLOSED", s1_score=1.0),
+            _job(5, visa="OPEN", s1_score=1.0, status="closed"), _job(6, visa="OPEN", s1_score=1.0, s0_pass=False),
+            _job(7, visa="", s1_score=0.99)]
+    out = publish.site_jobs(jobs, max_jobs=10)
+    assert [j.external_id for j in out] == ["3", "2", "1", "7"]   # OPEN, then CHECK, then no verdict; S1 within
+    assert len(out[0].description) == publish.SITE_DESCRIPTION_LIMIT
+    assert len(jobs[2].description) == 5000                          # the working copy keeps its text
+    assert [j.external_id for j in publish.site_jobs(jobs, max_jobs=2)] == ["3", "2"]
+
+
+def test_site_file_for_100000_synthetic_jobs_stays_under_20_mb(tmp_path):
+    text = ("Responsibilities include partner onboarding, stakeholder updates and process design. " * 80)[:DESCRIPTION_LIMIT]
+    skills = [f"http://data.europa.eu/esco/skill/{n:08x}-0000-0000-0000-000000000000" for n in range(25)]
+    jobs = [_job(i, visa=("OPEN", "CHECK", "CLOSED")[i % 3], s1_score=(i * 7919 % 1000) / 1000,
+                 description=text, skills=skills, location_raw="Amsterdam, North Holland, Netherlands",
+                 country="NL", visa_reason="NL highly skilled migrant: salary meets the threshold (route verified)")
+            for i in range(100_000)]
+    count = publish.write_site_jobs(tmp_path, jobs, max_jobs=3000)
+    size = (tmp_path / publish.SITE_FILE).stat().st_size
+    assert count == 3000
+    assert size < 20 * 1024 * 1024, f"{size / 1e6:.1f} MB"
+    lines = (tmp_path / publish.SITE_FILE).read_text(encoding="utf-8").split("\n")
+    first = Job.from_dict(json.loads(lines[0]))
+    assert first.visa == "OPEN" and first.s1_score == 0.999 and len(first.description) == 1500
+
+
+def test_max_jobs_comes_from_preferences():
+    assert publish.max_jobs_from_config() == 3000
+
+
+def test_site_prefers_the_published_file(tmp_path):
+    (tmp_path / "jobs_live.jsonl").write_text(json.dumps(_job(1).to_dict()) + "\n", encoding="utf-8")
+    assert [j.external_id for j in store.load_jobs(tmp_path)] == ["1"]   # a local full run still works
+    publish.write_site_jobs(tmp_path, [_job(2)], max_jobs=10)
+    assert [j.external_id for j in store.load_jobs(tmp_path)] == ["2"]
+
+
+def test_workflow_keeps_the_working_file_in_the_cache_and_force_pushes_one_orphan_commit():
+    text = (ROOT / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8")
+    assert ".cache/jobs_live.jsonl.gz" in text and "collect-jobs-" in text
+    assert "actions/cache/restore@" in text and "actions/cache/save@" in text
+    assert "--orphan" in text and "push --force" in text
+    publish_step = text[text.index("name: Publish"):]
+    assert "jobs_live" not in publish_step                       # the full working file never goes to git
+    assert "site_jobs.jsonl" in publish_step and "companies.csv" in publish_step

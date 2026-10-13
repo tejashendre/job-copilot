@@ -186,6 +186,8 @@ def test_breaker_opens_per_host_and_failed_boards_keep_jobs(tmp_path, monkeypatc
     assert len(gh_calls) == runner.BREAKER_THRESHOLD  # then the host is skipped
     # g0 fails 3 attempts, g1 fails 2 more (5 = threshold) and is cut off mid-retry with g2..g7.
     assert sum("circuit open" in f for f in health.boards_failed) == 7
+    assert health.breakers == {"greenhouse": "5 transient failures in a row; last g1: HTTP 503"}
+    assert "breakers" in json.loads((d / "run_health.json").read_text(encoding="utf-8"))
     assert health.per_ats["greenhouse"]["failed"] == 8 and health.per_ats["lever"]["ok"] == 1
     assert {j.id for j in prev} <= set(_live(d))
 
@@ -215,7 +217,8 @@ def test_two_runs_same_day_do_not_add_days(tmp_path):
     assert read_companies(d / "companies.csv")[0].days_without_pass == 5
 
 
-def test_s0_pass_resets_and_promotes(tmp_path):
+def test_s0_pass_resets_days_but_does_not_promote(tmp_path):
+    # Promotion needs S1 (assign_tiers); any S0 pass promoting made almost every board tier 1.
     c = _co("acme", tier=2, last_ok="2026-10-01T00:00:00+00:00", days_without_pass=30)
     d = _setup(tmp_path, [c])
     passing = _job("greenhouse", "acme", "1", s0_pass=True)
@@ -223,7 +226,37 @@ def test_s0_pass_resets_and_promotes(tmp_path):
         mp.setattr(runner, "in_rotation", lambda c, now: True)
         _run(d, _fake({"acme": [passing]}))
     saved = read_companies(d / "companies.csv")[0]
-    assert (saved.tier, saved.days_without_pass, saved.last_pass_count) == (1, 0, 1)
+    assert (saved.tier, saved.days_without_pass, saved.last_pass_count) == (2, 0, 1)
+
+
+def test_assign_tiers_top_quarter_by_best_s1_and_capped():
+    cos = [_co(f"b{n}", tier=1 if n % 2 else 2) for n in range(10)] + [_co("nopass", tier=1)]
+    jobs = [_job("greenhouse", f"b{n}", "x", s0_pass=True, s1_score=n / 10) for n in range(10)]
+    jobs += [_job("greenhouse", "b0", "best", s0_pass=True, s1_score=0.95),          # best job counts, not the mean
+             _job("greenhouse", "b1", "dropped", s0_pass=False, s1_score=0.99),     # S0 drop: not scored
+             _job("greenhouse", "b2", "closed", s0_pass=True, s1_score=0.99, status="closed"),
+             _job("feed", "remotive", "f", s0_pass=True, s1_score=1.0)]
+    assert runner.assign_tiers(cos, jobs, max_tier1=1500) == 3   # ceil(10 boards / 4)
+    assert {c.board for c in cos if c.tier == 1} == {"b0", "b9", "b8"}
+    assert runner.assign_tiers(cos, jobs, max_tier1=2) == 2
+    assert {c.board for c in cos if c.tier == 1} == {"b0", "b9"}
+    assert runner.assign_tiers(cos, [], max_tier1=1500) == 0     # no scores: nothing is tier 1
+
+
+def test_due_boards_are_interleaved_across_hosts():
+    boards = [_co(f"a{n}", ats="ashby") for n in range(3)] + [_co("g0"), _co("r0", ats="recruitee")]
+    assert [c.board for c in runner.interleave_by_host(boards)] == ["a0", "g0", "r0", "a1", "a2"]
+
+
+def test_recruitee_requests_are_paced_per_host(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "MAX_WORKERS", 1)
+    cos = [_co(f"r{n}", ats="recruitee") for n in range(4)] + [_co(f"g{n}") for n in range(4)]
+    d = _setup(tmp_path, cos)
+    sleeps = []
+    runner.run(d, now=NOW, fetch=_fake({c.board: [] for c in cos}), sleep=sleeps.append, demote_after_days=60)
+    gap = runner.HOST_PACE_SECONDS["recruitee"]
+    # The fake sleep returns at once, so each later Recruitee request waits one more gap; Greenhouse never waits.
+    assert len(sleeps) == 3 and [round(s / gap) for s in sleeps] == [1, 2, 3]
 
 
 def test_companies_csv_round_trip(tmp_path):

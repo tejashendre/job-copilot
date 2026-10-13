@@ -1,6 +1,7 @@
 name: collect
 
-# Twice a day: collect, enrich, visa, S0, S1. Writes data/ to the `data` branch only; `main` keeps code history.
+# Twice a day: collect, enrich, visa, S0, S1. Publishes a slim data/ to the `data` branch only; `main` keeps code history.
+# The full working file (data/jobs_live.jsonl, about 330 MB) never goes to git: it lives gzipped in the Actions cache.
 # Triggers are schedule and manual only, never pull requests, so repository secrets never reach PR code.
 on:
   schedule:
@@ -42,12 +43,21 @@ jobs:
           key: collect-models-${{ hashFiles('jobcopilot/match/s1.py', 'jobcopilot/enrich/esco.py') }}
 
       # Embeddings by job hash: unchanged jobs are not embedded again. Each run saves a new copy; the newest restores.
+      # Saved right after Collect (below), so a failed publish does not throw the run's embeddings away.
       - name: Restore embedding cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache/embeddings.json
-          key: collect-embeddings-${{ github.run_id }}
+          key: collect-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: collect-embeddings-
+
+      # The working file from the previous run (newest cache entry). Absent on the first run: collect starts empty.
+      - name: Restore working jobs file
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/jobs_live.jsonl.gz
+          key: collect-jobs-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: collect-jobs-
 
       - name: Download ESCO skills if not cached
         run: |
@@ -55,12 +65,19 @@ jobs:
             python -c "from jobcopilot.enrich import esco; print(esco.download(), \"skills\")"
           fi
 
-      # The `data` branch holds the last published data/. On the first run it does not exist yet and main's seed is used.
-      - name: Overlay the data branch
+      # The `data` branch holds the last published data/ (companies.csv with tiers, site file, run health).
+      # On the first run it does not exist yet and main's seed is used. Then the cached working file is unpacked.
+      - name: Overlay the data branch and the working file
         run: |
           if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
             git fetch --depth=1 origin data
             git --work-tree=. checkout FETCH_HEAD -- data
+          fi
+          if [ -f .cache/jobs_live.jsonl.gz ]; then
+            gunzip -c .cache/jobs_live.jsonl.gz > data/jobs_live.jsonl
+            echo "working file: $(wc -l < data/jobs_live.jsonl) jobs from the cache"
+          else
+            echo "working file: none cached, starting empty"
           fi
 
       - name: Collect
@@ -79,28 +96,39 @@ jobs:
           set -o pipefail   # without it the step takes tee's exit code and a crashed collect looks green
           python -m jobcopilot collect | tee collect_report.txt
 
-      - name: Publish data/ to the data branch
+      - name: Pack the working file
+        run: |
+          mkdir -p .cache
+          gzip -c data/jobs_live.jsonl > .cache/jobs_live.jsonl.gz
+          ls -l data/jobs_live.jsonl .cache/jobs_live.jsonl.gz
+
+      - name: Save working jobs file
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/jobs_live.jsonl.gz
+          key: collect-jobs-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save embedding cache
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/embeddings.json
+          key: collect-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # One orphan commit, force-pushed: the branch never grows history. The full working file is not in it.
+      - name: Publish the slim data/ to the data branch
         run: |
           set -e
           rm -rf /tmp/data-branch
-          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
-            git fetch --depth=1 origin data
-            git worktree add /tmp/data-branch FETCH_HEAD
-          else
-            git worktree add --detach /tmp/data-branch
-            git -C /tmp/data-branch checkout --orphan data
-            git -C /tmp/data-branch rm -rf --quiet . || true
-          fi
+          git worktree add --detach /tmp/data-branch
+          git -C /tmp/data-branch checkout --quiet --orphan data-publish
+          git -C /tmp/data-branch rm -rf --quiet . || true
           mkdir -p /tmp/data-branch/data
-          cp -r data/. /tmp/data-branch/data/
+          cp data/companies.csv data/site_jobs.jsonl data/run_health.json /tmp/data-branch/data/
           cp collect_report.txt /tmp/data-branch/data/collect_report.txt
           cd /tmp/data-branch
+          du -h data/*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          if git diff --cached --quiet; then
-            echo "no data changes"
-          else
-            git commit -m "data: collect $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push origin HEAD:refs/heads/data
-          fi
+          git commit --quiet -m "data: collect $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force origin HEAD:refs/heads/data
