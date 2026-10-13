@@ -1,0 +1,239 @@
+"""Offline tests for Common Crawl discovery: token extraction, index bisection over range requests,
+resumable harvest, live verification verdicts and the end-to-end registry merge."""
+
+from __future__ import annotations
+
+import gzip
+import re
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+
+from jobcopilot.models import Company
+from jobcopilot.registry import commoncrawl as cc
+from jobcopilot.registry.store import read_companies, write_companies
+
+FIX = Path(__file__).parent / "fixtures"
+CDX_LINES = (FIX / "commoncrawl" / "cdx_sample.txt").read_text(encoding="utf-8").splitlines()
+LEVER = (FIX / "ats" / "lever_spotify.json").read_bytes()
+CRAWL = "CC-MAIN-2099-01"
+BASE = f"https://data.commoncrawl.org/cc-index/collections/{CRAWL}/indexes/"
+
+
+@pytest.fixture(autouse=True)
+def _fast(monkeypatch):
+    monkeypatch.setattr(cc, "PAUSE", 0)
+    monkeypatch.setattr(cc, "CHUNK", 64)  # small probes so the bisection really runs on a small file
+
+
+def fake_crawl(lines: list[str], per_block: int = 2, filler: int = 40) -> dict[str, bytes]:
+    """A crawl index in the real layout: sorted CDX lines in gzip blocks, one cluster.idx line per block.
+    Filler keys before and after the fixture lines make cluster.idx long enough to bisect."""
+    lines = sorted(lines + [f"aaa,filler{i:03d})/ 20990101000000 {{\"url\": \"http://f{i}.aaa/\"}}" for i in range(filler)]
+                   + [f"zzz,filler{i:03d})/ 20990101000000 {{\"url\": \"http://f{i}.zzz/\"}}" for i in range(filler)])
+    shard, idx = b"", []
+    for n, i in enumerate(range(0, len(lines), per_block)):
+        block = gzip.compress(("\n".join(lines[i:i + per_block]) + "\n").encode("utf-8"))
+        idx.append(f"{' '.join(lines[i].split(' ', 2)[:2])}\tcdx-00000.gz\t{len(shard)}\t{len(block)}\t{n + 1}")
+        shard += block
+    return {"cluster.idx": ("\n".join(idx) + "\n").encode("utf-8"), "cdx-00000.gz": shard}
+
+
+def mount(files: dict[str, bytes], hits: list[str] | None = None, fail_first: int = 0):
+    """Serve `files` under BASE with HTTP range support; the first `fail_first` requests get 503."""
+    state = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        state["n"] += 1
+        name = str(request.url).rsplit("/", 1)[1]
+        if hits is not None:
+            hits.append(f"{request.method} {name}")
+        if state["n"] <= fail_first:
+            return httpx.Response(503)
+        body = files[name]
+        if request.method == "HEAD":
+            return httpx.Response(200, headers={"content-length": str(len(body))})
+        m = re.match(r"bytes=(\d+)-(\d+)", request.headers.get("range", ""))
+        if not m:
+            return httpx.Response(200, content=body)
+        a, b = int(m.group(1)), int(m.group(2))
+        return httpx.Response(206, content=body[a:b + 1])
+
+    respx.route(url__startswith=BASE).mock(side_effect=handler)
+
+
+def test_surt_prefixes():
+    assert cc.Pattern("lever", "jobs.lever.co").surt == "co,lever,jobs)/"
+    assert cc.Pattern("recruitee", "*.recruitee.com").surt == "com,recruitee,"
+    assert cc.Pattern("personio", "*.jobs.personio.de").surt == "de,personio,jobs,"
+    assert {p.ats for p in cc.PATTERNS} == {"greenhouse", "lever", "ashby", "workable", "smartrecruiters",
+                                            "recruitee", "personio", "teamtailor"}
+
+
+@pytest.mark.parametrize("host,url,token", [
+    ("job-boards.greenhouse.io", "https://job-boards.greenhouse.io/datadog/jobs/123", "datadog"),
+    ("boards.greenhouse.io", "https://boards.greenhouse.io/embed/job_board?for=sumup&b=x", "sumup"),
+    ("boards.greenhouse.io", "https://boards.greenhouse.io/embed/job_app", ""),
+    ("jobs.lever.co", "https://jobs.lever.co/malt/abc-def/apply", "malt"),
+    ("jobs.lever.co", "https://jobs.lever.co/robots.txt", ""),
+    ("jobs.lever.co", "https://jobs.lever.co/", ""),
+    ("jobs.ashbyhq.com", "https://jobs.ashbyhq.com/mistral.ai/1b2c", "mistral.ai"),
+    ("jobs.ashbyhq.com", "https://jobs.ashbyhq.com/Pigment%20Tech", ""),  # space: not a board token
+    ("apply.workable.com", "https://apply.workable.com/j/ABC123", ""),
+    ("apply.workable.com", "https://apply.workable.com/blueground/j/ABC123/", "blueground"),
+    ("jobs.smartrecruiters.com", "https://jobs.smartrecruiters.com/Lesaffre/7438", "Lesaffre"),
+    ("jobs.smartrecruiters.com", "https://jobs.smartrecruiters.com/oneclick-ui/company/x", ""),
+    ("*.recruitee.com", "https://bunq.recruitee.com/o/backend", "bunq"),
+    ("*.recruitee.com", "https://www.recruitee.com/", ""),
+    ("*.jobs.personio.de", "https://acme-gmbh.jobs.personio.de/job/1", "acme-gmbh"),
+    ("*.jobs.personio.com", "https://acme.jobs.personio.com/", "acme"),
+    ("*.teamtailor.com", "https://tibber.teamtailor.com/jobs", "tibber"),
+    ("*.teamtailor.com", "https://career.teamtailor.com/", ""),
+    ("jobs.lever.co", "https://jobs.eu.lever.co/malt", ""),  # other host
+])
+def test_extract_token(host, url, token):
+    ats = next(p.ats for p in cc.PATTERNS if p.host == host)
+    assert cc.extract_token(cc.Pattern(ats, host), url) == token
+
+
+def test_blocks_bisects_and_reads_only_the_prefix_blocks():
+    files = fake_crawl(CDX_LINES)
+    hits: list[str] = []
+    with httpx.Client() as client, respx.mock:
+        mount(files, hits)
+        index = cc.CrawlIndex(CRAWL, client)
+        for p in cc.PATTERNS:
+            expected = [ln for ln in CDX_LINES if ln.startswith(p.surt)]
+            urls = [u for b in index.blocks(p.surt) for u in index.urls(b, p.surt)]
+            assert len(urls) == len(expected), p.host
+        assert not [u for b in index.blocks("nothing,here)/") for u in index.urls(b, "nothing,here)/")]
+    # only the blocks under each prefix are downloaded, never the whole shard
+    assert hits.count("GET cdx-00000.gz") < len(files["cluster.idx"].splitlines())
+
+
+def test_fixture_covers_several_ats_hosts():
+    hosts = {p.host for p in cc.PATTERNS if any(ln.startswith(p.surt) for ln in CDX_LINES)}
+    assert len(hosts) >= 4
+
+
+def test_throttled_index_is_retried_with_backoff():
+    files = fake_crawl(CDX_LINES)
+    with httpx.Client() as client, respx.mock:
+        mount(files, fail_first=2)
+        assert cc.CrawlIndex(CRAWL, client).size() == len(files["cluster.idx"])
+    with httpx.Client() as client, respx.mock:
+        mount(files, fail_first=99)
+        with pytest.raises(cc.CrawlIndexError):
+            cc.CrawlIndex(CRAWL, client).size()
+
+
+def test_harvest_is_resumable(tmp_path):
+    files = fake_crawl(CDX_LINES)
+    state_path = tmp_path / "state.json"
+    lever = [p for p in cc.PATTERNS if p.ats == "lever"]
+    with httpx.Client() as client, respx.mock:
+        mount(files)
+        state = cc.load_state(state_path)
+        cc.harvest(cc.CrawlIndex(CRAWL, client), lever, state, state_path, max_blocks=1)
+        first = list(state["tokens"]["lever"])
+        state = cc.load_state(state_path)  # a new run picks up the saved state
+        cc.harvest(cc.CrawlIndex(CRAWL, client), lever, state, state_path)
+    assert first and set(first) <= set(state["tokens"]["lever"])
+    expected = {cc.extract_token(lever[0], u) for u in _urls("co,lever,jobs)/")} - {""}
+    assert {t.lower() for t in state["tokens"]["lever"]} == {t.lower() for t in expected}
+    hits: list[str] = []
+    with httpx.Client() as client, respx.mock:
+        mount(files, hits)
+        cc.harvest(cc.CrawlIndex(CRAWL, client), lever, cc.load_state(state_path), state_path)
+    assert not any("cdx-" in h for h in hits)  # every block already read: nothing downloaded again
+
+
+def _urls(prefix: str) -> list[str]:
+    import json
+    return [json.loads(ln.split(" ", 2)[2])["url"] for ln in CDX_LINES if ln.startswith(prefix)]
+
+
+def test_check_verdicts_never_read_a_failure_as_an_empty_board():
+    with httpx.Client() as client, respx.mock:
+        respx.get(url__regex=r".*/postings/live\b.*").mock(return_value=httpx.Response(200, content=LEVER))
+        respx.get(url__regex=r".*/postings/empty\b.*").mock(return_value=httpx.Response(200, json=[]))
+        respx.get(url__regex=r".*/postings/gone\b.*").mock(return_value=httpx.Response(404))
+        respx.get(url__regex=r".*/postings/busy\b.*").mock(return_value=httpx.Response(429))
+        respx.get(url__regex=r".*/postings/slow\b.*").mock(side_effect=httpx.ReadTimeout("slow"))
+        verdict, company = cc.check("lever", "live", client)
+        assert verdict == "ok" and company.slug == "lever:live" and company.found_via == "commoncrawl"
+        assert company.tier == 2 and company.last_job_count == 2 and company.country_hq == ""
+        assert cc.check("lever", "empty", client) == ("empty", None)
+        assert cc.check("lever", "gone", client) == ("gone", None)
+        assert cc.check("lever", "busy", client) == ("retry", None)
+        assert cc.check("lever", "slow", client) == ("retry", None)
+
+
+def test_candidates_skip_registry_and_checked_tokens():
+    state = {"tokens": {"lever": ["Malt", "swile", "new"], "ashby": ["x1"]}, "checked": {"lever:swile": "gone"},
+             "blocks": {}}
+    assert cc.candidates(state, {"lever:malt"}) == [("ashby", "x1"), ("lever", "new")]
+    assert cc.candidates(state, set(), {"ashby"}) == [("ashby", "x1")]
+
+
+def test_run_adds_only_verified_new_boards_and_resumes(tmp_path, capsys):
+    reg = tmp_path / "companies.csv"
+    existing = Company(slug="lever:keepme", name="Keep Me", ats="lever", board="keepme", tier=1,
+                       found_via="manual", last_job_count=9)
+    write_companies(reg, [existing])
+    lines = [
+        'co,lever,jobs)/keepme/1 20990101000000 {"url": "https://jobs.lever.co/keepme/1", "status": "200"}',
+        'co,lever,jobs)/livebrd/1 20990101000000 {"url": "https://jobs.lever.co/livebrd/1", "status": "200"}',
+        'co,lever,jobs)/livebrd/2 20990101000000 {"url": "https://jobs.lever.co/livebrd/2", "status": "200"}',
+        'co,lever,jobs)/deadbrd 20990101000000 {"url": "https://jobs.lever.co/deadbrd", "status": "404"}',
+        'co,lever,jobs)/busybrd 20990101000000 {"url": "https://jobs.lever.co/busybrd", "status": "200"}',
+    ]
+    files = fake_crawl(lines)
+    state_path = tmp_path / "state.json"
+    with httpx.Client() as client, respx.mock:
+        mount(files)
+        respx.get(url__regex=r"https://api\.lever\.co/v0/postings/livebrd.*").mock(
+            return_value=httpx.Response(200, content=LEVER))
+        respx.get(url__regex=r"https://api\.lever\.co/v0/postings/deadbrd.*").mock(return_value=httpx.Response(404))
+        busy = respx.get(url__regex=r"https://api\.lever\.co/v0/postings/busybrd.*").mock(
+            return_value=httpx.Response(503))
+        keep = respx.get(url__regex=r"https://api\.lever\.co/v0/postings/keepme.*").mock(
+            return_value=httpx.Response(200, content=LEVER))
+        r = cc.run(reg, crawl_ids=[CRAWL], ats={"lever"}, state_path=state_path, client=client)
+        assert not keep.called  # already in the registry: never re-verified here
+        assert r["tokens"] == {"lever": 4} and r["candidates"] == 3
+        assert r["verdicts"] == {"ok": 1, "empty": 0, "gone": 1, "retry": 1}
+        assert r["added"] == {"lever": 1} and (r["registry_before"], r["registry_after"]) == (1, 2)
+        rows = {c.slug: c for c in read_companies(reg)}
+        assert rows["lever:keepme"] == existing
+        assert rows["lever:livebrd"].found_via == "commoncrawl" and rows["lever:livebrd"].last_job_count == 2
+        report = cc.format_report(r)
+        assert "added lever: 1" in report and "registry 1 -> 2 boards" in report and "found_via commoncrawl: 1" in report
+
+        # Second run: nothing re-downloaded, only the transient failure is retried.
+        busy.calls.reset()
+        r2 = cc.run(reg, crawl_ids=[CRAWL], ats={"lever"}, state_path=state_path, client=client)
+        assert r2["candidates"] == 1 and busy.call_count >= 1 and r2["registry_after"] == 2
+
+
+@pytest.mark.live
+def test_live_commoncrawl_index_lists_lever_tokens():
+    with httpx.Client(timeout=60, follow_redirects=True) as client:
+        crawl = cc.latest_crawls(client, 1)[0]
+        index = cc.CrawlIndex(crawl, client)
+        p = cc.Pattern("lever", "jobs.lever.co")
+        tokens = {cc.extract_token(p, u) for b in index.blocks(p.surt) for u in index.urls(b, p.surt)} - {""}
+    assert len(tokens) > 10
+
+
+def test_breaker_stops_asking_a_throttling_host(tmp_path, monkeypatch):
+    monkeypatch.setattr(cc, "BREAKER", 3)
+    monkeypatch.setattr(cc, "WORKERS", 1)
+    todo = [("lever", f"t{i}") for i in range(10)]
+    state = {"tokens": {}, "checked": {}, "blocks": {}}
+    with httpx.Client() as client, respx.mock:
+        route = respx.get(url__regex=r"https://api\.lever\.co/.*").mock(return_value=httpx.Response(429))
+        found, tally = cc.verify(todo, client, state, tmp_path / "s.json")
+    assert route.call_count == 3 and tally["retry"] == 10 and not found and state["checked"] == {}
