@@ -88,6 +88,16 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 - [x] **1.14 Precision fixes** (S; ARCH 5, 6)
   Salary: "up to", "bis zu", "jusqu'à", "hasta", commission, Provision, OTE, variable, bonus wording marks the figure as not guaranteed; keep it in a separate field and never use it for a visa OPEN (real case: Cyrus Digital, "bis zu 100.000 EUR pro Jahr realistisch" via commission). Regulated professions: new S0 hard exclusion `regulated_professions: true` in preferences.yaml (doctor/médecin/Arzt, nurse/infirmier/Pflegefachkraft, pharmacist/pharmacien/Apotheker, lawyer/avocat/Rechtsanwalt/solicitor, licensed teacher), title words as language data in match/roles.py (real case: "Médecin Généraliste" ranked in the top 25). Table tests from the real phrases.
 
+## Phase 4c - Wave G: known issues after wave F (13 Oct 2026)
+
+- [ ] **4.3 Enrichment cache and run time** (S; ARCH 3)
+  Every run re-enriches all ~97,000 jobs (language detection is the slow part: over 10 min locally) and the first GitHub run after 4.2 spent over 47 min in Collect. Cache enrichment results by a hash of title + description + location (like the S1 embedding cache) so unchanged jobs are not re-enriched; make the SmartRecruiters description refetch drain the backlog (about 24,000 pending, 200 per run now). Report per-stage seconds in the collect report. Done when: a second run on the same data re-enriches only changed jobs and the report shows per-stage timings.
+
+- [ ] **1.15 Company names** (S; ARCH 4)
+  About 3,000 Ashby and Lever boards have the board token as the company name ("ramp"). Fill names from the board's own page title or the posting's hiring-organisation data where public; never guess. Done when: rows still named by token are counted and logged before and after.
+
+- [ ] **L.1 (local, reviewer)** Common Crawl: one unreadable index block aborts the whole run; skip it, record it, continue. Re-run Workable discovery from the home network to work through the 6,152 unverified tokens.
+
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 
 - [ ] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked.
