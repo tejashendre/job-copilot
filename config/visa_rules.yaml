@@ -8,45 +8,55 @@ rules:
     route: "Passeport talent - salarie qualifie"
     threshold_eur_year: 39582
     employer_licence_required: false
-    source: "Career OS 4.6a, ministerial decree of August 2025"
-    checked_on: "2026-08-28"
+    source: "Arrete of 29 August 2025, unchanged for 2026 (integrationfrance.fr, jobbatical.com; Legifrance text not read)"
+    checked_on: "2026-10-13"
     status: verify
-    notes: "No reduced young-graduate figure. ESCP Grade de Master qualifies."
+    notes: "No reduced young-graduate figure. ESCP Grade de Master qualifies (Bac+5)."
 
   - country: NL
     route: "Highly skilled migrant, reduced criterion for recent graduates"
-    threshold_eur_year: 37464   # EUR 3,122/month excluding holiday allowance, x12
+    threshold_eur_year: 37464   # EUR 3,122/month excluding 8% holiday allowance, x12
     employer_licence_required: true   # employer must be an IND recognised sponsor
-    source: "Career OS 4.6a; IND public register of recognised sponsors"
-    checked_on: "2026-08-28"
-    status: verify
-    notes: "Graduates within three years of graduation."
+    source: "IND Nieuwsbrief Zakelijk 18 December 2025 (ind.nl/nl/documenten/01-2026/nieuwsbrief-zakelijk-18-december-2025.pdf)"
+    checked_on: "2026-10-13"
+    status: verified
+    notes: "Within three years of graduation. Over-30 standard criterion EUR 5,942/month; under-30 EUR 4,357/month."
 
   - country: DE
-    route: "EU Blue Card, recent graduate rate"
+    route: "EU Blue Card, reduced rate (degree within the last three years)"
     threshold_eur_year: 45934.20
     employer_licence_required: false
-    source: "Career OS 4.6a"
-    checked_on: "2026-08-28"
+    source: "45.3% of the 2026 pension ceiling EUR 101,400 (thelocal.de 17 Dec 2025, visaguard.berlin, aldaglegal.com)"
+    checked_on: "2026-10-13"
     status: verify
-    notes: "German usually expected in business roles. Recheck the 2026 figure."
+    notes: "Standard rate EUR 50,700. Guaranteed fixed gross only: bonuses and commission do not count. German usually expected in business roles."
 
   - country: GB
-    route: "Skilled Worker"
-    threshold_eur_year: null
+    route: "Skilled Worker, general threshold"
+    threshold_eur_year: 49362   # GBP 41,700 at ECB 0.84478 GBP/EUR (config/fx_rates.yaml)
     employer_licence_required: true   # employer must be on the UK register of licensed sponsors
-    source: ""
-    checked_on: ""
-    status: unverified
+    source: "GBP 41,700 from the July 2025 rules update (tarve.co.uk, osbournepinner.com); two sites say GBP 38,700 from April 2026: unresolved, gov.uk not read"
+    checked_on: "2026-10-13"
+    status: verify
+    notes: "Also the occupation going rate. New-entrant rate (GBP 33,400 floor) needs under 26 or a recent UK Student/Graduate visa: not Tejas."
 
   - country: IE
-    route: "Critical Skills / General Employment Permit"
-    threshold_eur_year: null
+    route: "General Employment Permit"
+    threshold_eur_year: 36605
     employer_licence_required: false
-    source: ""
-    checked_on: ""
-    status: unverified
-    notes: "Career OS 4.6a marks Ireland closed for this profile; read the reason before relying on any route."
+    source: "Minimum remuneration from 1 March 2026, enterprise.gov.ie news release 2 December 2025"
+    checked_on: "2026-10-13"
+    status: verify
+    notes: "Labour market needs test applies; many occupations are ineligible. Career OS 4.6a marks Ireland closed for this profile."
+
+  - country: IE
+    route: "Critical Skills Employment Permit (occupation on the Critical Skills list)"
+    threshold_eur_year: 40904
+    employer_licence_required: false
+    source: "Minimum remuneration from 1 March 2026, enterprise.gov.ie news release 2 December 2025"
+    checked_on: "2026-10-13"
+    status: verify
+    notes: "EUR 36,848 for graduates within 12 months whose degree is relevant; only for Critical Skills list occupations."
 
 # Posting-text signals (visa engine layer 3). Regular expressions, matched case-insensitively
 # against title + description; the matched text is quoted in visa_reason. Single quotes keep
