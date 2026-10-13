@@ -32,7 +32,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
   Set `Job.company` from the registry's `Company.name` (Lever and Ashby return no company name).
   CLI: `jobcopilot collect`. Done when: tests prove (a) a vanished job disappears, (b) a failed board keeps its jobs, (c) a timeout is never read as an empty board.
 
-- [ ] **1.3 Registry seed** (S; ARCH 4)
+- [x] **1.3 Registry seed** (S; ARCH 4)
   `jobcopilot/registry/`: build `data/companies.csv` (`Company` fields) from: yc-oss (`https://yc-oss.github.io/api/companies/all.json`, resolve each website to an ATS board by probing the 8 APIs), plus a starter list in `config/seed_boards.csv` (create it with the boards from V3's verified France list: ashby pennylane, qonto, alan, swan, lago, backmarket; greenhouse doctolib, sumup, mirakl, dataiku, ivalua, datadog; lever malt, swile, ledger, pigment, blablacar; smartrecruiters Lesaffre, devoteam; ashby mistral.ai).
   Every board verified live before it is written. CLI: `jobcopilot registry`. Done when: counts by ATS and found_via are printed and logged.
 

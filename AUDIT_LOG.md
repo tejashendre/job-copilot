@@ -54,3 +54,8 @@
 - 1.2 (#2, Opus): runner with tiering, per-host limits, retry/backoff, per-ATS breaker, absent=gone only after success; 86 tests; live smoke 7 boards ok + 1 bogus failed, 1,340 jobs in 3.1 s. Open: demotion runs before S0 exists (harmless before 60 days); registry I/O duplicated with 1.3.
 - 1.6 (#3, Sonnet): 6 keyless feeds (JobTech, Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK), expiry from preferences; 106 tests, 6/6 live from cloud. 1.7 (#4, Sonnet): language, seniority, location (12 missing European codes, native names, cities), salary + ECB FX 2026-10-12, years/languages required, reposts, SmartRecruiters refetch, ESCO v1.2.0 (13,653 labels); 170 tests.
 - Follow-ups captured as slice 1.10 (pipeline integration). langdetect build issue noted in CLAUDE.md. 1.3 code committed on its branch; its full live YC run is too slow by design (up to 48 board downloads per company).
+
+## 2026-10-13 - Slice 1.3 merged (#5) and first end-to-end run
+- 1.3 (Sonnet): registry from 20 seed boards + yc-oss; 533 boards verified live (ashby 361, greenhouse 87, lever 41, personio 13, recruitee 13, smartrecruiters 10, teamtailor 6, workable 2; yc 514, manual 19). First full run hung on idle sockets; batch saves and a 300 s stall deadline added. lever:ledger 404 (V3 token stale).
+- Merge conflict only in cli.py (registry vs collect commands); resolved locally keeping both; CI green. End-to-end `collect` over the real registry: 100 boards ok, 0 failed, 4,289 jobs seen, 4,285 live, 20 s.
+- Open: guessed YC tokens may match an unrelated company (no company name on Lever/Ashby); data/companies.csv lives on main until slice 4.1 moves runtime data to the data branch.
