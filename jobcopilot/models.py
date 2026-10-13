@@ -132,3 +132,4 @@ class RunHealth:
     jobs_live: int = 0
     jobs_closed: int = 0
     per_ats: dict = field(default_factory=dict)              # ats -> {"ok": n, "failed": n, "jobs": n}
+    skipped: list[str] = field(default_factory=list)        # keyed feeds not read: "reed: missing REED_API_KEY"

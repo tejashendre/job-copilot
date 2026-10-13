@@ -40,11 +40,13 @@ def _fake(boards):
 @pytest.fixture
 def feeds(monkeypatch):
     monkeypatch.setattr("jobcopilot.collect.feeds.FEEDS", {"remotive": lambda client=None: [], "jobicy": lambda client=None: []})
+    monkeypatch.setattr("jobcopilot.collect.feeds.KEYED_FEEDS", {})
 
 
 def _collect(tmp_path, boards, **kw):
     kw.setdefault("rates", RATES)
     kw.setdefault("skills", None)
+    kw.setdefault("use_embeddings", False)  # S1 with a stub embedder: test_s1_scores_rank_passing_jobs
     kw.setdefault("client", httpx.Client())
     return pipeline.collect(tmp_path, now=NOW, fetch=_fake(boards), sleep=lambda s: None, **kw)
 
@@ -142,3 +144,104 @@ def test_refetch_stops_after_consecutive_failures(tmp_path, feeds, monkeypatch):
     rep = _collect(tmp_path, {("smartrecruiters", "sr"): fresh, ("feed", "remotive"): [], ("feed", "jobicy"): []},
                    refetch=refetch)
     assert len(calls) == 3 and rep.descriptions_failed == 3 and rep.descriptions_pending == 5
+
+
+# ---------------------------------------------------------------- slice 1.9: keyed feeds, S0, visa, S1
+
+def test_keyed_feed_without_key_is_skipped_not_failed(tmp_path, feeds, monkeypatch):
+    from jobcopilot.collect.feeds import MissingKey
+
+    monkeypatch.setattr("jobcopilot.collect.feeds.KEYED_FEEDS", {"reed": None, "nav_no": None})
+    write_companies(tmp_path / "companies.csv", [])
+    boards = {("feed", "remotive"): [], ("feed", "jobicy"): [],
+              ("feed", "reed"): MissingKey("reed", ["REED_API_KEY"]),
+              ("feed", "nav_no"): [_job("feed", "nav_no", "n1", location_raw="Oslo, Norway")]}
+    rep = _collect(tmp_path, boards)
+    assert rep.health.skipped == ["reed: missing REED_API_KEY"]
+    assert rep.health.boards_failed == [] and rep.health.per_ats["feed"]["ok"] == 3
+    assert [j.board for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")] == ["nav_no"]
+    assert "skipped:  1 keyed feeds (reed: missing REED_API_KEY)" in rep.lines()
+    import json
+    assert json.loads((tmp_path / "run_health.json").read_text())["skipped"] == ["reed: missing REED_API_KEY"]
+
+
+def test_refetch_only_for_jobs_that_pass_s0(tmp_path, feeds):
+    write_companies(tmp_path / "companies.csv", [_co("sr", "smartrecruiters")])
+    fresh = [_job("smartrecruiters", "sr", "keep", title="Partner Manager", location_raw="Berlin, Germany"),
+             _job("smartrecruiters", "sr", "intern", title="Marketing Intern", location_raw="Berlin, Germany"),
+             _job("smartrecruiters", "sr", "dev", title="Senior Backend Engineer", location_raw="Berlin, Germany"),
+             _job("smartrecruiters", "sr", "de", title="Account Manager", location_raw="Munich, Germany")]
+    calls = []
+
+    def refetch(job, client):
+        calls.append(job.external_id)
+        if job.external_id == "de":  # the full text shows a language requirement the list did not
+            return "Fließend Deutsch (C1) wird vorausgesetzt. Fluent German is required."
+        return "Onboard partners. 5+ years of experience and a STEM degree required."
+
+    rep = _collect(tmp_path, {("smartrecruiters", "sr"): fresh, ("feed", "remotive"): [], ("feed", "jobicy"): []},
+                   refetch=refetch)
+    assert sorted(calls) == ["de", "keep"]
+    assert rep.descriptions_refetched == 2 and rep.descriptions_not_needed == 2
+    by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    assert by_ext["keep"].s0_pass and by_ext["keep"].years_asked == 5          # soft requirement: kept
+    assert by_ext["de"].s0_reason == "language: de required at fluent level"    # judged again on the full text
+    assert by_ext["intern"].s0_reason.startswith("internship:") and by_ext["dev"].s0_reason.startswith("engineering:")
+    assert rep.s0_pass == 1 and rep.s0_drops == {"internship": 1, "engineering": 1, "language": 1}
+
+
+def test_refetch_is_concurrent_within_the_per_host_limit(tmp_path, feeds):
+    import threading
+    import time
+
+    write_companies(tmp_path / "companies.csv", [_co("sr", "smartrecruiters")])
+    fresh = [_job("smartrecruiters", "sr", str(i), title="Partner Manager") for i in range(8)]
+    lock, state = threading.Lock(), {"now": 0, "max": 0}
+
+    def refetch(job, client):
+        with lock:
+            state["now"] += 1
+            state["max"] = max(state["max"], state["now"])
+        time.sleep(0.02)
+        with lock:
+            state["now"] -= 1
+        return "text"
+
+    rep = _collect(tmp_path, {("smartrecruiters", "sr"): fresh, ("feed", "remotive"): [], ("feed", "jobicy"): []},
+                   refetch=refetch)
+    assert rep.descriptions_refetched == 8
+    assert state["max"] == runner.PER_HOST
+
+
+def test_visa_s0_and_s1_are_written_and_company_pass_counts_are_real(tmp_path, feeds):
+    write_companies(tmp_path / "companies.csv", [_co("acme"), _co("devshop")])
+    fit = _job("greenhouse", "acme", "fit", title="Partner Onboarding Manager", location_raw="Amsterdam, Netherlands",
+               description="Onboard customer partners. 5+ years of experience required.")
+    far = _job("greenhouse", "acme", "far", title="Operations Analyst", location_raw="Amsterdam, Netherlands",
+               description="Kubernetes backend code reviews.")
+    dev = _job("greenhouse", "devshop", "dev", title="Software Engineer", location_raw="Berlin, Germany")
+
+    def embed(texts):
+        words = (("partner", "onboard", "customer"), ("kubernetes", "backend", "code"))
+        return [[1.0 + sum(t.lower().count(w) for w in ws) * 5 for ws in words] for t in texts]
+
+    rep = _collect(tmp_path, {("greenhouse", "acme"): [fit, far], ("greenhouse", "devshop"): [dev],
+                              ("feed", "remotive"): [], ("feed", "jobicy"): []},
+                   embed=embed, profile="# P\n\n## Proven\n\n- Partner onboarding for customers.\n")
+    by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    assert all(j.visa in ("OPEN", "CHECK", "CLOSED") and j.visa_reason for j in by_ext.values())
+    assert by_ext["fit"].s1_score > by_ext["far"].s1_score > 0 and by_ext["dev"].s1_score == 0.0
+    assert rep.s1_scored == 2 and sum(rep.visa.values()) == 3
+    cos = {c.board: c for c in read_companies(tmp_path / "companies.csv")}
+    assert cos["acme"].last_pass_count == 2 and cos["devshop"].last_pass_count == 0
+    text = "\n".join(rep.lines())
+    assert "s0:       2 pass, 1 dropped (engineering 1)" in text and "s1:       2 scored" in text
+
+
+def test_s1_is_skipped_with_a_note_when_fastembed_is_missing(tmp_path, feeds, monkeypatch):
+    monkeypatch.setattr(pipeline, "load_embedder", lambda: None)
+    write_companies(tmp_path / "companies.csv", [_co("acme")])
+    rep = _collect(tmp_path, {("greenhouse", "acme"): [_job("greenhouse", "acme", "1", s1_score=0.7)],
+                              ("feed", "remotive"): [], ("feed", "jobicy"): []}, use_embeddings=True)
+    assert any(n.startswith("S1 skipped: fastembed not installed") for n in rep.stage_notes)
+    assert runner.load_jobs(tmp_path / "jobs_live.jsonl")[0].s1_score == 0.0

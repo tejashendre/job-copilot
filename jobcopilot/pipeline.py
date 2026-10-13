@@ -1,25 +1,35 @@
-"""One `jobcopilot collect` run: boards and feeds -> SmartRecruiters descriptions -> enrichment -> reposts.
+"""One `jobcopilot collect` run: boards and feeds (keyless and keyed) -> enrichment -> S0 -> SmartRecruiters
+descriptions for S0 passers -> visa -> reposts -> S1.
 
 The runner (collect/runner.py) fetches and merges; this module adds the stages that need the merged job
-set and rewrites data/jobs_live.jsonl once at the end. Each stage reports a count.
+set and rewrites data/jobs_live.jsonl once at the end (sorted by id; `s1_score` carries the rank). Each
+stage reports a count.
 """
 
 from __future__ import annotations
 
 import logging
+import threading
+from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
+from jobcopilot import config
 from jobcopilot.collect import runner
 from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.enrich import enrich_job
 from jobcopilot.enrich.descriptions import refetch_description
 from jobcopilot.enrich.reposts import repost_counts
+from jobcopilot.match import S0Rules, S1Scorer, load_embedder
+from jobcopilot.match.s1 import EmbedFn
 from jobcopilot.models import Ats, Job, RunHealth
+from jobcopilot.registry.store import read_companies
+from jobcopilot.visa import VisaEngine
 
 log = logging.getLogger(__name__)
 
@@ -33,8 +43,13 @@ class PipelineReport:
     descriptions_refetched: int = 0
     descriptions_failed: int = 0
     descriptions_pending: int = 0
+    descriptions_not_needed: int = 0  # dropped by S0, so no request is spent on them
     enriched: int = 0
     reposts: int = 0
+    s0_pass: int = 0
+    s0_drops: Counter = field(default_factory=Counter)
+    visa: Counter = field(default_factory=Counter)
+    s1_scored: int = 0
     stage_notes: list[str] = field(default_factory=list)
 
     def lines(self) -> list[str]:
@@ -43,11 +58,16 @@ class PipelineReport:
             f"boards:   {h.boards_ok} ok, {len(h.boards_failed)} failed",
             f"feeds:    {h.per_ats.get('feed', {}).get('ok', 0)} ok, {h.per_ats.get('feed', {}).get('failed', 0)} failed, "
             f"{h.per_ats.get('feed', {}).get('jobs', 0)} jobs",
+            f"skipped:  {len(h.skipped)} keyed feeds" + (f" ({'; '.join(h.skipped)})" if h.skipped else ""),
             f"merge:    {h.jobs_seen} seen, {h.jobs_live} live, {h.jobs_closed} closed",
-            f"descriptions: {self.descriptions_refetched} refetched, {self.descriptions_failed} failed, "
-            f"{self.descriptions_pending} pending",
             f"enrich:   {self.enriched} jobs",
+            f"s0:       {self.s0_pass} pass, {sum(self.s0_drops.values())} dropped"
+            + (f" ({', '.join(f'{k} {n}' for k, n in sorted(self.s0_drops.items()))})" if self.s0_drops else ""),
+            f"descriptions: {self.descriptions_refetched} refetched, {self.descriptions_failed} failed, "
+            f"{self.descriptions_pending} pending, {self.descriptions_not_needed} not needed (S0 drop)",
+            "visa:     " + ", ".join(f"{v} {self.visa.get(v, 0)}" for v in ("OPEN", "CHECK", "CLOSED")),
             f"reposts:  {self.reposts} jobs flagged",
+            f"s1:       {self.s1_scored} scored",
         ]
         return out + [f"note: {n}" for n in self.stage_notes] + [f"failed {f}" for f in h.boards_failed]
 
@@ -70,32 +90,52 @@ def _optional_skills():
 def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchFn | None = None,
             client: httpx.Client | None = None, rates: dict[str, float] | None = None, skills=None,
             use_feeds: bool = True, refetch: Callable[[Job, httpx.Client | None], str] = refetch_description,
-            sleep: Callable[[float], None] = runner.time.sleep) -> PipelineReport:
+            sleep: Callable[[float], None] = runner.time.sleep, s0: S0Rules | None = None,
+            visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True,
+            profile: str | None = None) -> PipelineReport:
+    now = now or datetime.now(timezone.utc)
     jobs_path = data_dir / "jobs_live.jsonl"
     previous = runner.load_jobs(jobs_path)
     known_text = {j.id: j.description for j in previous if j.description}
+    rates = rates if rates is not None else _optional_rates()
+    skills = skills if skills is not None else _optional_skills()
+    s0 = s0 or S0Rules()
 
-    health = runner.run(data_dir, now=now, fetch=fetch, sleep=sleep, use_feeds=use_feeds)
+    def judge(fresh: list[Job]) -> None:  # S0 on fresh board jobs, so company pass counts and tiers are real
+        for j in fresh:
+            s0.apply(enrich_job(j, rates=rates))
+
+    health = runner.run(data_dir, now=now, fetch=fetch, sleep=sleep, use_feeds=use_feeds, judge=judge)
     report = PipelineReport(health)
     jobs = runner.load_jobs(jobs_path)
 
-    own_client = client is None
-    client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True)
-    try:
-        _fill_descriptions(jobs, known_text, report, client, refetch)
-    finally:
-        if own_client:
-            client.close()
-
-    rates = rates if rates is not None else _optional_rates()
-    skills = skills if skills is not None else _optional_skills()
     if rates is None:
         report.stage_notes.append("no config/fx_rates.yaml: salaries stay unconverted")
     if skills is None:
         report.stage_notes.append("no ESCO cache: skills left empty (python3 -m jobcopilot.enrich.esco)")
+    for j in jobs:  # SmartRecruiters lists carry no text: reuse yesterday's before judging
+        if j.ats == Ats.SMARTRECRUITERS.value and not j.description and j.id in known_text:
+            j.description = known_text[j.id]
     for j in jobs:
         enrich_job(j, rates=rates, skills=skills)
     report.enriched = len(jobs)
+    s0.apply_all(jobs)
+
+    own_client = client is None
+    client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True)
+    try:
+        refetched = _fill_descriptions(jobs, report, client, refetch)
+    finally:
+        if own_client:
+            client.close()
+    for j in refetched:  # the full text can show a language requirement the list did not
+        s0.apply(enrich_job(j, rates=rates, skills=skills))
+    report.s0_pass = sum(j.s0_pass for j in jobs)
+    report.s0_drops = Counter(j.s0_reason.split(":", 1)[0] for j in jobs if not j.s0_pass)
+
+    visa = visa or VisaEngine(today=now.date())
+    visa.apply_all(jobs, read_companies(data_dir / "companies.csv"))
+    report.visa = Counter(j.visa for j in jobs)
 
     live_ids = {j.id for j in jobs}
     history = [j for j in previous if j.id not in live_ids]  # closed since the last run
@@ -104,30 +144,58 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         j.repost_count = counts.get(j.id, 0)
     report.reposts = len(counts)
 
+    if embed is None and use_embeddings:
+        embed = load_embedder()
+    if embed is None:
+        report.stage_notes.append("S1 skipped: fastembed not installed (pip install -e \".[match]\"), scores stay 0")
+        for j in jobs:
+            j.s1_score = 0.0
+    else:
+        text = profile if profile is not None else (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
+        report.s1_scored = S1Scorer(text, embed, now.date()).score_all(jobs)
+
     runner.save_jobs(jobs_path, jobs)
     return report
 
 
-def _fill_descriptions(jobs: list[Job], known_text: dict[str, str], report: PipelineReport,
-                       client: httpx.Client, refetch) -> None:
-    """SmartRecruiters lists carry no text: reuse yesterday's, else fetch (capped per run, errors kept visible)."""
-    budget = MAX_REFETCH
-    streak = 0
+def _fill_descriptions(jobs: list[Job], report: PipelineReport, client: httpx.Client, refetch) -> list[Job]:
+    """SmartRecruiters jobs that pass S0 and still have no text: fetch concurrently (per-host limit), capped per
+    run; the stage stops after REFETCH_STOP_AFTER failures in a row. Returns the jobs that got text."""
+    todo = []
     for j in jobs:
         if j.ats != Ats.SMARTRECRUITERS.value or j.description:
             continue
-        if j.id in known_text:
-            j.description = known_text[j.id]
-            continue
-        if budget <= 0 or streak >= REFETCH_STOP_AFTER:
-            report.descriptions_pending += 1
-            continue
-        budget -= 1
+        if not j.s0_pass:
+            report.descriptions_not_needed += 1
+        else:
+            todo.append(j)
+    lock = threading.Lock()
+    state = {"budget": MAX_REFETCH, "streak": 0, "in_flight": 0}
+    done: list[Job] = []
+
+    def one(j: Job) -> None:
+        with lock:  # an in-flight request may still fail, so it counts toward the stop limit
+            if state["budget"] <= 0 or state["streak"] + state["in_flight"] >= REFETCH_STOP_AFTER:
+                report.descriptions_pending += 1
+                return
+            state["budget"] -= 1
+            state["in_flight"] += 1
         try:
-            j.description = refetch(j, client)
-            report.descriptions_refetched += 1
-            streak = 0
+            text = refetch(j, client)
         except BoardError as exc:
-            streak += 1
-            report.descriptions_failed += 1
+            with lock:
+                state["in_flight"] -= 1
+                state["streak"] += 1
+                report.descriptions_failed += 1
             log.warning("refetch %s: %s", j.id, exc)
+            return
+        with lock:
+            state["in_flight"] -= 1
+            state["streak"] = 0
+            report.descriptions_refetched += 1
+            j.description = text
+            done.append(j)
+
+    with ThreadPoolExecutor(max_workers=runner.PER_HOST) as pool:  # one host: api.smartrecruiters.com
+        list(pool.map(one, todo))
+    return done

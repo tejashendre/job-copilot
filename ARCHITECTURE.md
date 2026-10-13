@@ -196,7 +196,8 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 **Contracts** live in `jobcopilot/models.py` and are the only shapes modules exchange:
 `Company` (one row of `data/companies.csv`), `Job` (one line of `data/jobs_live.jsonl`,
 id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (one line of
-`events.jsonl`), `RunHealth` (`data/run_health.json`). Adding a field: update models.py,
+`events.jsonl`), `RunHealth` (`data/run_health.json`; `skipped` lists keyed feeds not read because
+their key is missing, as "feed: missing NAME", which is not a failure). Adding a field: update models.py,
 this section and a test in the same PR. `Job.from_dict` ignores unknown fields so old and
 new files stay readable.
 

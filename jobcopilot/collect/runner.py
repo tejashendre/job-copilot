@@ -23,6 +23,7 @@ from jobcopilot.collect import ats as ats_adapters
 from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.collect import feeds as feed_adapters
 from jobcopilot.collect.feeds.base import expire_feed_jobs
+from jobcopilot.collect.feeds.keyed import MissingKey
 from jobcopilot.models import Ats, Company, Job, RunHealth
 from jobcopilot.registry.store import read_companies, write_companies
 
@@ -101,6 +102,7 @@ class BoardResult:
     company: Company
     jobs: list[Job] | None = None   # None = not read successfully; never confuse with []
     error: str = ""
+    skipped: str = ""               # a keyed feed without its key: "reed: missing REED_API_KEY"
 
 
 def _host(company: Company) -> str:
@@ -109,9 +111,10 @@ def _host(company: Company) -> str:
 
 
 def feed_boards() -> list[Company]:
-    """Layer B feeds as pseudo-boards. They live in code, not in companies.csv, and are read every run."""
+    """Layer B feeds (keyless and keyed) as pseudo-boards. They live in code, not in companies.csv,
+    and are read every run; a keyed feed without its key is skipped and reported."""
     return [Company(slug=f"feed:{name}", name=name, ats=Ats.FEED.value, board=name, tier=1)
-            for name in sorted(feed_adapters.FEEDS)]
+            for name in sorted({*feed_adapters.FEEDS, *feed_adapters.KEYED_FEEDS})]
 
 
 def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, breaker: _Breaker,
@@ -123,6 +126,8 @@ def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, b
         try:
             with host_limits[host]:
                 jobs = fetch(company.ats, company.board, client)
+        except MissingKey as exc:
+            return BoardResult(company, skipped=str(exc))
         except BoardError as exc:
             breaker.record(host, exc.retryable)
             if exc.retryable and attempt < RETRIES:
@@ -137,6 +142,8 @@ def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, b
 
 
 def _default_fetch(ats: str, board: str, client: httpx.Client | None) -> list[Job]:
+    if ats == Ats.FEED.value and board in feed_adapters.KEYED_FEEDS:
+        return feed_adapters.KEYED_FEEDS[board](client)
     if ats == Ats.FEED.value:
         return feed_adapters.FEEDS[board](client=client)
     return ats_adapters.fetch(ats, board, client=client)
@@ -146,7 +153,8 @@ def _default_fetch(ats: str, board: str, client: httpx.Client | None) -> list[Jo
 
 def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = None,
         sleep: Callable[[float], None] = time.sleep, demote_after_days: int | None = None,
-        use_feeds: bool = False) -> RunHealth:
+        use_feeds: bool = False, judge: Callable[[list[Job]], None] | None = None) -> RunHealth:
+    """`judge` sets s0_pass on freshly fetched board jobs before company stats and tiers are updated."""
     now = now or datetime.now(timezone.utc)
     stamp = _now_iso(now)
     fetch = fetch or _default_fetch
@@ -168,9 +176,14 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
             results = list(pool.map(lambda c: fetch_board(c, fetch, client, breaker, host_limits, sleep), due))
 
+    if judge:
+        judge([j for r in results if r.jobs and r.company.ats != Ats.FEED.value for j in r.jobs])
     ok_boards: dict[tuple[str, str], BoardResult] = {}
     for r in results:
         c = r.company
+        if r.skipped:
+            health.skipped.append(r.skipped)
+            continue
         stats = health.per_ats.setdefault(c.ats, {"ok": 0, "failed": 0, "jobs": 0})
         if r.jobs is None:
             c.consecutive_failures += 1
@@ -194,6 +207,7 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     health.jobs_live = len(merged)
     health.jobs_closed = closed
     health.boards_failed.sort()
+    health.skipped.sort()
     health.finished = _now_iso(datetime.now(timezone.utc))
 
     save_jobs(data_dir / "jobs_live.jsonl", merged)

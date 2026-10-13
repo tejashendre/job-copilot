@@ -236,6 +236,8 @@ def test_companies_csv_round_trip(tmp_path):
 
 def test_cli_collect_against_fixture(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr("jobcopilot.collect.feeds.FEEDS", {})  # feeds are covered in test_pipeline.py
+    monkeypatch.setattr("jobcopilot.collect.feeds.KEYED_FEEDS", {})
+    monkeypatch.setattr("jobcopilot.pipeline.load_embedder", lambda: None)  # S1 is covered in test_match.py
     _setup(tmp_path, [_co("stripe")])
     with respx.mock:
         respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/stripe/jobs.*").mock(
