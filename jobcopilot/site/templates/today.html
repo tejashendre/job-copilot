@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today - Job Copilot</title>
+<style>
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
+.job { border: 1px solid #ccc; border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
+.meta { color: #555; font-size: .9rem; }
+.badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; }
+.OPEN { background: #cfeed6; } .CHECK { background: #fdeebc; } .none { background: #e5e5e5; }
+form { display: inline; } button { cursor: pointer; } input[name=reason] { width: 10rem; }
+</style>
+</head>
+<body>
+<h1>Today</h1>
+<p class="meta">
+{% if show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}
+- {{ jobs|length }} jobs.
+{% if show_all %}<a href="/">Back to new</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
+</p>
+{% for j in jobs %}
+<div class="job">
+  <span class="badge {{ j.visa or 'none' }}">visa {{ j.visa or 'unknown' }}</span>
+  <strong>{% if j.url.startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
+  <div class="meta">
+    {{ j.location_raw or j.country or 'location unknown' }}{% if j.remote %} - {{ j.remote }}{% endif %}
+    - score {{ '%.2f'|format(j.s1_score) }}
+    {% if j.salary_eur_year %}- about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}
+    {% if j.visa_reason %}<br>{{ j.visa_reason }}{% endif %}
+  </div>
+  <form method="post" action="/jobs/{{ j.id }}/apply"><button>Apply</button></form>
+  <form method="post" action="/jobs/{{ j.id }}/save"><button>Save</button></form>
+  <form method="post" action="/jobs/{{ j.id }}/skip">
+    <input name="reason" placeholder="skip reason" required><button>Skip</button>
+  </form>
+</div>
+{% else %}
+<p>Nothing new.</p>
+{% endfor %}
+</body>
+</html>

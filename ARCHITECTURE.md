@@ -70,7 +70,7 @@ routes (UK, Ireland, Canada, Australia, New Zealand, US, Singapore). India off b
 Robustness: tiered reading (priority boards every run, others in weekly rotation,
 tiers move with results); per-host rate limits, backoff and circuit breakers; a
 run-health file naming every failure; **absent = gone only after a successful fetch**;
-feed jobs expire after 7 days unless seen again and are liveness-checked with
+board jobs not confirmed by a successful read for 8 days are closed (`board_job_unverified_days`; covers the weekly tier-2 rotation and boards that always fail, such as Workable from cloud IPs); feed jobs expire after 7 days unless seen again and are liveness-checked with
 Playwright CLI; dedupe on company + normalised title + city.
 
 Honest limit: only employers that publish on a public ATS board or an official feed
@@ -158,7 +158,7 @@ optional Playwright fill that stops before Submit. Records which CV and answers 
 
 ## 9. Logger (M10)
 
-`events.jsonl`, append-only: seen, judged, shown, skipped(reason), saved, applied,
+`events.jsonl`, append-only (a `shown` event with no job_id marks a Today visit; Today shows jobs first seen after the last one): seen, judged, shown, skipped(reason), saved, applied,
 form_question, contacted, replied, interview, rejected(stage, reason), offer, gap_found.
 Views: **Pipeline**, **Gaps** (recurring missing requirements across best matches = the
 learning list), **What works** (rates by country, channel, angle; repeated skip reasons
@@ -173,7 +173,7 @@ pyproject.toml   docs/CLOUD_RUNBOOK.md
 config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labels.csv
              seed_boards.csv (1.3)  answers.yaml (phase 6)
 jobcopilot/  models.py  config.py  cli.py
-             registry/ collect/ enrich/ visa/ match/ ai/ dossier/ site/   (added by slices)
+             registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  jobs_live.jsonl  run_health.json   (on the `data` branch)
 tests/       test_contracts.py, one test file per module, fixtures/
 resume/      master_resume.tex  master_cover_letter.tex  fonts  logo

@@ -153,14 +153,19 @@ def _default_fetch(ats: str, board: str, client: httpx.Client | None) -> list[Jo
 
 def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = None,
         sleep: Callable[[float], None] = time.sleep, demote_after_days: int | None = None,
-        use_feeds: bool = False, judge: Callable[[list[Job]], None] | None = None) -> RunHealth:
+        use_feeds: bool = False, judge: Callable[[list[Job]], None] | None = None,
+        unverified_days: int | None = None) -> RunHealth:
     """`judge` sets s0_pass on freshly fetched board jobs before company stats and tiers are updated."""
     now = now or datetime.now(timezone.utc)
     stamp = _now_iso(now)
     fetch = fetch or _default_fetch
-    if demote_after_days is None:
+    if demote_after_days is None or unverified_days is None:
         from jobcopilot import config
-        demote_after_days = int(config.preferences()["freshness"]["board_demote_after_days"])
+        freshness = config.preferences()["freshness"]
+        if demote_after_days is None:
+            demote_after_days = int(freshness["board_demote_after_days"])
+        if unverified_days is None:
+            unverified_days = int(freshness.get("board_job_unverified_days", 8))
 
     companies = read_companies(data_dir / "companies.csv")
     previous = load_jobs(data_dir / "jobs_live.jsonl")
@@ -203,6 +208,13 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     expired_ids = {j.id for j in expired}
     merged = [j for j in merged if j.id not in expired_ids]
     closed += len(expired)
+    # A kept board job (board failed, breaker open, or not in rotation) is closed once no successful
+    # read has confirmed it for `unverified_days`. Without this, a board that always fails keeps its
+    # jobs for ever (Workable answers 429 to cloud IPs on every scheduled run).
+    stale = unverified_board_jobs(merged, today=now.astimezone(timezone.utc).date(), days=unverified_days)
+    stale_ids = {j.id for j in stale}
+    merged = [j for j in merged if j.id not in stale_ids]
+    closed += len(stale)
     health.jobs_seen = sum(len(r.jobs) for r in ok_boards.values())
     health.jobs_live = len(merged)
     health.jobs_closed = closed
@@ -214,6 +226,22 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     write_companies(data_dir / "companies.csv", companies)
     save_health(data_dir / "run_health.json", health)
     return health
+
+
+def unverified_board_jobs(jobs: list[Job], *, today, days: int) -> list[Job]:
+    """Board jobs (not feeds) whose last successful read is more than `days` days before `today`.
+    A job without a last_seen date is left alone: there is nothing to measure."""
+    out = []
+    for j in jobs:
+        if j.ats == Ats.FEED.value or not j.last_seen:
+            continue
+        try:
+            seen = datetime.fromisoformat(j.last_seen.replace("Z", "+00:00")).date()
+        except ValueError:
+            continue
+        if (today - seen).days > days:
+            out.append(j)
+    return out
 
 
 def merge(previous: list[Job], ok_boards: dict[tuple[str, str], BoardResult], stamp: str) -> tuple[list[Job], int]:
