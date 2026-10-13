@@ -81,11 +81,11 @@ def test_location_to_country(loc, expected):
     ("Gehalt: 3.500 € brutto pro Monat", 3500, 3500, "EUR", "month", 42000.0),
     ("Rémunération : 3 500 € brut par mois", 3500, 3500, "EUR", "month", 42000.0),
     ("Salario: 30.000 - 36.000 EUR anuales", 30000, 36000, "EUR", "year", 33000.0),
-    ("£45k-£55k", 45000, 55000, "GBP", "year", 62500.0),
+    ("Salary £45k-£55k", 45000, 55000, "GBP", "year", 62500.0),
     ("$120k base", 120000, 120000, "USD", "year", 96000.0),
     ("CHF 90'000 pro Jahr", 90000, 90000, "CHF", "year", 90000.0),
     ("€4.200,50 pro Monat", 4200.5, 4200.5, "EUR", "month", 50406.0),
-    ("60,000 EUR", 60000, 60000, "EUR", "year", 60000.0),
+    ("Compensation: 60,000 EUR", 60000, 60000, "EUR", "year", 60000.0),
     ("€45 per hour", 45, 45, "EUR", "hour", None),
     ("500 SEK per day", 500, 500, "SEK", "day", None),
 ])
@@ -98,6 +98,36 @@ def test_parse_salary(text, lo, hi, cur, period, eur):
 @pytest.mark.parametrize("text", ["", "Our 2024 plan", "Team of 50 people", "10 years of experience", "Competitive salary"])
 def test_no_salary(text):
     assert parse_salary(text, RATES) is None
+
+
+# Misparsed real phrases (slice 1.8 run) and their neighbours: none of these is pay.
+@pytest.mark.parametrize("text", [
+    "15 000 EUR de volume de paiement mensuel",
+    "Nos clients traitent 15 000 EUR de volume de paiement mensuel en moyenne",
+    "We process EUR 3.5B GMV annually",
+    "Company raised EUR 40M in funding, annual revenue EUR 12,000,000",
+    "Annual budget of EUR 250,000 for tooling",
+    "Work with iron 50k tonnes per year of steel",     # "iron" must not read as RON
+    "Patron 25,000 members",
+    "Team budget 120,000 EUR",
+])
+def test_not_pay(text):
+    assert parse_salary(text, RATES) is None
+
+
+@pytest.mark.parametrize("text,cur", [
+    ("Salary 50,000 RON per year", "RON"),
+    ("Salary: 50 000 lei... 12,000 RON gross per month", "RON"),
+    ("Gross pay €50,000", "EUR"),
+])
+def test_currency_comes_from_adjacent_text(text, cur):
+    s = parse_salary(text, RATES)
+    assert s is not None and s.currency == cur
+
+
+def test_pay_context_needed_without_period():
+    assert parse_salary("60,000 EUR", RATES) is None
+    assert parse_salary("Base salary 60,000 EUR", RATES).period == "year"
 
 
 def test_unknown_currency_rate_gives_no_eur():
