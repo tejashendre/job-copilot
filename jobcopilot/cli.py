@@ -41,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     nm = sub.add_parser("names", help="fill company names of Ashby and Lever boards still named by token")
     nm.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
     nm.add_argument("--limit", type=int, default=None, help="read at most N boards this run")
+    ms = sub.add_parser("merge-state", help="keep main's registry rows, take run state (tiers, stats) from a data-branch copy")
+    ms.add_argument("--state", required=True, help="companies.csv from the data branch")
+    ms.add_argument("--data-dir", default=None, help="folder holding main's companies.csv (default: data/)")
     serve = sub.add_parser("serve", help="run the website locally (Today page); needs the `site` extra")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -102,6 +105,14 @@ def main(argv: list[str] | None = None) -> int:
         _registry_logging()
         for line in names.build(data_dir / "companies.csv", limit=args.limit):
             print(line)
+    elif args.command == "merge-state":
+        from jobcopilot import config
+        from jobcopilot.registry.store import merge_state, read_companies, write_companies
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        registry, counts = merge_state(read_companies(data_dir / "companies.csv"), read_companies(Path(args.state)))
+        write_companies(data_dir / "companies.csv", registry)
+        print("merge-state: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     elif args.command == "serve":
         import os
 
