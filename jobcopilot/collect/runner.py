@@ -6,7 +6,6 @@ that fails, is skipped by the circuit breaker, or is not in this run's rotation 
 
 from __future__ import annotations
 
-import csv
 import json
 import os
 import threading
@@ -14,7 +13,7 @@ import time
 import zlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,7 +21,10 @@ import httpx
 
 from jobcopilot.collect import ats as ats_adapters
 from jobcopilot.collect.common import TIMEOUT, BoardError
-from jobcopilot.models import Company, Job, RunHealth
+from jobcopilot.collect import feeds as feed_adapters
+from jobcopilot.collect.feeds.base import expire_feed_jobs
+from jobcopilot.models import Ats, Company, Job, RunHealth
+from jobcopilot.registry.store import read_companies, write_companies
 
 # Engineering defaults for politeness and resilience. They are not measured facts; tune here.
 MAX_WORKERS = 8
@@ -40,38 +42,7 @@ def _now_iso(now: datetime) -> str:
 
 
 # ---------------------------------------------------------------- files
-
-_COMPANY_FIELDS = [f.name for f in fields(Company)]
-
-
-def load_companies(path: Path) -> list[Company]:
-    out = []
-    with open(path, encoding="utf-8", newline="") as fh:
-        for row in csv.DictReader(fh):
-            kw = {}
-            for f in fields(Company):
-                if f.name not in row or row[f.name] is None:
-                    continue
-                raw = row[f.name].strip()
-                if f.type in ("int", int):
-                    kw[f.name] = int(raw) if raw else f.default
-                elif f.type in ("bool", bool):
-                    kw[f.name] = raw.lower() in ("true", "1", "yes")
-                else:
-                    kw[f.name] = raw
-            out.append(Company(**kw))
-    return out
-
-
-def save_companies(path: Path, companies: list[Company]) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "w", encoding="utf-8", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=_COMPANY_FIELDS)
-        w.writeheader()
-        for c in sorted(companies, key=lambda c: c.slug):
-            w.writerow({k: getattr(c, k) for k in _COMPANY_FIELDS})
-    os.replace(tmp, path)
-
+# companies.csv is read and written by jobcopilot/registry/store.py only.
 
 def load_jobs(path: Path) -> list[Job]:
     if not path.exists():
@@ -132,9 +103,20 @@ class BoardResult:
     error: str = ""
 
 
+def _host(company: Company) -> str:
+    """Breaker and rate-limit key: one per ATS host, but one per feed (feeds are unrelated hosts)."""
+    return company.slug if company.ats == Ats.FEED.value else company.ats
+
+
+def feed_boards() -> list[Company]:
+    """Layer B feeds as pseudo-boards. They live in code, not in companies.csv, and are read every run."""
+    return [Company(slug=f"feed:{name}", name=name, ats=Ats.FEED.value, board=name, tier=1)
+            for name in sorted(feed_adapters.FEEDS)]
+
+
 def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, breaker: _Breaker,
                 host_limits: dict[str, threading.Semaphore], sleep: Callable[[float], None]) -> BoardResult:
-    host = company.ats
+    host = _host(company)
     for attempt in range(RETRIES + 1):
         if breaker.is_open(host):
             return BoardResult(company, error=f"circuit open for {host}")
@@ -155,13 +137,16 @@ def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, b
 
 
 def _default_fetch(ats: str, board: str, client: httpx.Client | None) -> list[Job]:
+    if ats == Ats.FEED.value:
+        return feed_adapters.FEEDS[board](client=client)
     return ats_adapters.fetch(ats, board, client=client)
 
 
 # ---------------------------------------------------------------- run
 
 def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = None,
-        sleep: Callable[[float], None] = time.sleep, demote_after_days: int | None = None) -> RunHealth:
+        sleep: Callable[[float], None] = time.sleep, demote_after_days: int | None = None,
+        use_feeds: bool = False) -> RunHealth:
     now = now or datetime.now(timezone.utc)
     stamp = _now_iso(now)
     fetch = fetch or _default_fetch
@@ -169,13 +154,15 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
         from jobcopilot import config
         demote_after_days = int(config.preferences()["freshness"]["board_demote_after_days"])
 
-    companies = load_companies(data_dir / "companies.csv")
+    companies = read_companies(data_dir / "companies.csv")
     previous = load_jobs(data_dir / "jobs_live.jsonl")
     health = RunHealth(run_id=now.strftime("%Y%m%dT%H%M%SZ"), started=stamp)
 
     due = [c for c in companies if c.ats in ats_adapters.ADAPTERS and in_rotation(c, now)]
+    feeds = feed_boards() if use_feeds else []
+    due += feeds
     breaker = _Breaker(BREAKER_THRESHOLD)
-    host_limits = {a: threading.Semaphore(PER_HOST) for a in ats_adapters.ADAPTERS}
+    host_limits = {_host(c): threading.Semaphore(PER_HOST) for c in due}
 
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
@@ -194,9 +181,15 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
         stats["ok"] += 1
         stats["jobs"] += len(r.jobs)
         health.boards_ok += 1
-        _update_company(c, r.jobs, now, demote_after_days)
+        if c.ats != Ats.FEED.value:
+            _update_company(c, r.jobs, now, demote_after_days)
 
     merged, closed = merge(previous, ok_boards, stamp)
+    # Feed jobs are not closed by absence (a feed shows a window, not the whole board): they expire by age.
+    expired = expire_feed_jobs(merged, today=now.astimezone(timezone.utc).date())
+    expired_ids = {j.id for j in expired}
+    merged = [j for j in merged if j.id not in expired_ids]
+    closed += len(expired)
     health.jobs_seen = sum(len(r.jobs) for r in ok_boards.values())
     health.jobs_live = len(merged)
     health.jobs_closed = closed
@@ -204,17 +197,18 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     health.finished = _now_iso(datetime.now(timezone.utc))
 
     save_jobs(data_dir / "jobs_live.jsonl", merged)
-    save_companies(data_dir / "companies.csv", companies)
+    write_companies(data_dir / "companies.csv", companies)
     save_health(data_dir / "run_health.json", health)
     return health
 
 
 def merge(previous: list[Job], ok_boards: dict[tuple[str, str], BoardResult], stamp: str) -> tuple[list[Job], int]:
-    """Jobs of successfully read boards are replaced by the fresh fetch; all other jobs are kept."""
+    """Jobs of successfully read boards are replaced by the fresh fetch; all other jobs are kept.
+    Feed boards are the exception: their absent jobs are kept too and left to `expire_feed_jobs`."""
     prev_by_id = {j.id: j for j in previous}
     out: dict[str, Job] = {}
     for j in previous:
-        if (j.ats, j.board.lower()) not in ok_boards:
+        if (j.ats, j.board.lower()) not in ok_boards or j.ats == Ats.FEED.value:
             out[j.id] = j
     fresh_ids: set[str] = set()
     for r in ok_boards.values():
@@ -222,10 +216,12 @@ def merge(previous: list[Job], ok_boards: dict[tuple[str, str], BoardResult], st
             old = prev_by_id.get(j.id)
             j.first_seen = (old.first_seen if old and old.first_seen else stamp)
             j.last_seen = stamp
-            j.company = r.company.name or j.company
+            if r.company.ats != Ats.FEED.value:
+                j.company = r.company.name or j.company
             out[j.id] = j
             fresh_ids.add(j.id)
-    closed = sum(1 for j in previous if (j.ats, j.board.lower()) in ok_boards and j.id not in fresh_ids)
+    closed = sum(1 for j in previous if (j.ats, j.board.lower()) in ok_boards and j.ats != Ats.FEED.value
+                 and j.id not in fresh_ids)
     return list(out.values()), closed
 
 
