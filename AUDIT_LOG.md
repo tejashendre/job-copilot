@@ -59,3 +59,8 @@
 - 1.3 (Sonnet): registry from 20 seed boards + yc-oss; 533 boards verified live (ashby 361, greenhouse 87, lever 41, personio 13, recruitee 13, smartrecruiters 10, teamtailor 6, workable 2; yc 514, manual 19). First full run hung on idle sockets; batch saves and a 300 s stall deadline added. lever:ledger 404 (V3 token stale).
 - Merge conflict only in cli.py (registry vs collect commands); resolved locally keeping both; CI green. End-to-end `collect` over the real registry: 100 boards ok, 0 failed, 4,289 jobs seen, 4,285 live, 20 s.
 - Open: guessed YC tokens may match an unrelated company (no company name on Lever/Ashby); data/companies.csv lives on main until slice 4.1 moves runtime data to the data branch.
+
+## 2026-10-13 - Wave B ready; keyed feeds slice added
+- Cloud credit: $94 of $100 left after slices 1.1, 1.2 (Opus), 1.3, 1.6, 1.7 and two failed starts (about $1.20 per slice).
+- Added slice 1.11 (Reed, Adzuna, France Travail, NAV; keys from env only, skipped when absent). docs/SLICE_PROMPTS.md holds every paste-ready prompt for waves B-E.
+- Keys: local .env plus GitHub Actions secrets; cloud build sessions need none (mocked tests, live checks run locally).
