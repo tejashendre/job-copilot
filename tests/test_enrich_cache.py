@@ -9,7 +9,7 @@ from jobcopilot.enrich import enrich_job
 from jobcopilot.enrich.cache import EnrichCache, make_context
 from jobcopilot.models import Job, job_id
 from jobcopilot.registry.store import write_companies
-from tests.test_pipeline import _co, _collect, _job, feeds  # noqa: F401  (feeds is a fixture)
+from test_pipeline import _co, _collect, _job, feeds  # noqa: F401  (pytest puts tests/ on sys.path; "tests" can be shadowed by an installed package)
 
 TEXT = "Great role in Berlin. 5+ years of experience required. Salary 60000 USD per year. German fluent."
 
