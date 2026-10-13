@@ -120,7 +120,6 @@ Free capacity (October 2026, community-measured, changes without notice):
 | 0 | Rules, ESCO, local embeddings | Unlimited | S0, S1 |
 | 1 | Groq Llama 3.1 8B | ~14,400 req/day | S2 |
 | 1 | Gemini Flash-Lite | ~500 req/day | S2 |
-| 1 | Mistral Experiment plan (training on our data accepted) | Per console | S2, S3 |
 | 1 | Cloudflare Workers AI | 10,000 neurons/day | S2 overflow |
 | 1 | OpenRouter free models | 50 req/day | S2 overflow |
 | 2 | Gemini 3.x Flash | ~20 req/day | S3 |
@@ -131,7 +130,9 @@ Router: per-provider daily quota ledger; failover before a limit; batching; send
 extracted requirements, not full postings; schema-validated JSON, one retry, then
 the next rung; results cached by job hash forever; if all quotas are spent, jobs wait
 for the next run. Only the public-safe capability profile is sent to any provider.
-No model runs on the Oracle VPS.
+No model runs on the Oracle VPS. Mistral is excluded (13 Oct 2026): its terms limit API access to
+business customers and forbid individuals using it for personal projects, and the Free plan
+shows keys as inactive.
 
 **Evaluation set:** 30 jobs labelled by Tejas (apply / maybe / no + reason). Every rule
 or prompt change must keep agreement with the labels, and no fitting job may be

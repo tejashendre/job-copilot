@@ -18,3 +18,4 @@
 - Slice 1.1 on Sonnet cost about $1 of cloud credit for 8 adapters and 68 tests. Budget is not the constraint; review quality is. (2026-10-12)
 - Workable blocks cloud IPs (HTTP 429, Cloudflare 1015) but answers from the home network; capture Workable fixtures locally. (2026-10-12)
 - Private repos on the free GitHub plan cannot use branch protection or rulesets (API 403); protection is a rule in CLAUDE.md. (2026-10-12)
+- Mistral API (Oct 2026): the Experiment plan is gone; Free shows keys "Upgrade to activate"; Commercial Terms limit the API to business customers and exclude individuals' personal projects. Excluded from the AI router. Groq + Gemini are the core, OpenRouter and Cloudflare the backups. (2026-10-13)

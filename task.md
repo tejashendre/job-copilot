@@ -74,7 +74,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 
-- [ ] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Mistral, Cloudflare, OpenRouter behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked.
+- [ ] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked.
 - [ ] **3.2 S2 triage + evaluation harness** (O) Requirement map per job (PROVEN / TRANSFERABLE / BRIDGEABLE / HARD-MISSING). Harness scores agreement with `eval_labels.csv`; no soft-requirement block allowed.
 - [ ] **3.3 S3 dossier + form pre-read** (O) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
 
