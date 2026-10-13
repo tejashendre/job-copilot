@@ -78,3 +78,8 @@
 ## 2026-10-13 - Workable discovery from the home network
 - `jobcopilot commoncrawl --ats workable` run locally (cloud IPs get 429). First attempt aborted when Common Crawl throttled one index block (CrawlIndexError stops the whole run; follow-up: skip the block and continue). Second attempt: 7,055 tokens verified: 406 live with jobs, 457 empty, 40 gone, 6,152 transient (Workable rate-limited the home IP too; retried on the next run).
 - Registry 15,518 -> 15,924 boards (workable 5 -> 411). Re-run the same command on later days to work through the remaining 6,152.
+
+## 2026-10-13 - Slice 1.12 merged (#11)
+- Sonnet: salary parse now needs pay-period or pay-context wording near the figure; payment volume, GMV, revenue, budget and million/billion figures rejected; currency token must stand alone next to the figure (fixes the RON misparse). 356 tests (12 new table tests from real phrases).
+- Trade-off accepted: fewer salaries parsed, no false ones; a missing salary only gives visa CHECK, never CLOSED.
+- Waiting on 1.9 (Opus) for wave C to finish.

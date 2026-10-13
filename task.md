@@ -59,7 +59,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
   Also wire into `pipeline.collect`: the visa engine (`VisaEngine.apply_all`, from 1.8), the keyed feeds (`fetch_keyed()`, from 1.11; feeds with a missing key are listed in run health as skipped, which needs a `skipped` field on `RunHealth`: update models.py and ARCHITECTURE section 12), then S0 and S1. Make the SmartRecruiters description refetch concurrent (per-host limit) and refetch only jobs that pass S0.
   Done when: one full run on the real registry writes ranked `jobs_live.jsonl`; counts per stage logged.
 
-- [ ] **1.12 Enrichment fixes** (S; ARCH 6)
+- [x] **1.12 Enrichment fixes** (S; ARCH 6)
   `jobcopilot/enrich/salary.py`: a salary needs a pay-period or pay-context word near the figure; "15 000 EUR de volume de paiement mensuel" (a payment volume) and budgets such as "EUR 3.5B GMV" must not parse as pay; a currency code must come from the text next to the figure (the RON misparse seen in 1.8). Add the misparsed real phrases as table tests. Only enrich/ files and their tests.
 
 - [x] **1.11 Keyed feeds** (S; ARCH 4)
