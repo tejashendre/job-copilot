@@ -173,7 +173,7 @@ pyproject.toml   docs/CLOUD_RUNBOOK.md
 config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labels.csv
              seed_boards.csv (1.3)  answers.yaml (phase 6)
 jobcopilot/  models.py  config.py  cli.py
-             registry/ collect/ enrich/ visa/ match/ ai/ dossier/ site/   (added by slices)
+             registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  jobs_live.jsonl  run_health.json   (on the `data` branch)
 tests/       test_contracts.py, one test file per module, fixtures/
 resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
