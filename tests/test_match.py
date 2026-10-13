@@ -9,6 +9,7 @@ import pytest
 from jobcopilot import config
 from jobcopilot.enrich import enrich_job
 from jobcopilot.match import S0Rules, S1Scorer
+from jobcopilot.match.s1 import EmbeddingCache
 from jobcopilot.match.roles import engineering_build_role
 from jobcopilot.match.s1 import duties_text, freshness, profile_lines
 from jobcopilot.models import Job, job_id
@@ -196,3 +197,47 @@ def test_s1_ranks_by_profile_similarity_then_freshness_and_never_drops():
 def test_s1_needs_a_profile():
     with pytest.raises(ValueError):
         S1Scorer("# empty\n", _stub_embed, date(2026, 10, 13))
+
+
+def _counting_embed():
+    seen: list[str] = []
+
+    def embed(texts):
+        seen.extend(texts)
+        return _stub_embed(texts)
+
+    return embed, seen
+
+
+def test_embedding_cache_skips_unchanged_jobs_and_survives_a_reload(tmp_path):
+    today = date(2026, 10, 13)
+    path = tmp_path / "emb.json"
+    fit = _job(title="Partner Onboarding Manager", ext="1", description="Onboard customer partners.")
+    far = _job(title="Platform Lead", ext="2", description="Kubernetes backend code.")
+    for j in (fit, far):
+        j.s0_pass = True
+    embed, seen = _counting_embed()
+    S1Scorer(PROFILE, embed, today, EmbeddingCache(path)).score_all([fit, far])
+    first = (fit.s1_score, far.s1_score)
+    seen.clear()
+    S1Scorer(PROFILE, embed, today, EmbeddingCache(path)).score_all([fit, far])  # new object reads the file
+    assert [t for t in seen if "Partner Onboarding" in t or "Platform Lead" in t] == []
+    assert (fit.s1_score, far.s1_score) == first
+
+    fit.description = "Onboard customer partners and investors."  # changed text is embedded again
+    seen.clear()
+    S1Scorer(PROFILE, embed, today, EmbeddingCache(path)).score_all([fit, far])
+    assert len([t for t in seen if t.startswith("Partner Onboarding")]) == 1
+    assert not any(t.startswith("Platform Lead") for t in seen)
+
+
+def test_embedding_cache_prunes_gone_jobs_and_ignores_other_models(tmp_path):
+    path = tmp_path / "emb.json"
+    cache = EmbeddingCache(path)
+    cache.embed(["a", "b"], _stub_embed)
+    cache.prune(["a"])
+    cache.save()
+    assert list(EmbeddingCache(path).vectors) == [EmbeddingCache.key("a")]
+    assert EmbeddingCache(path, model="other").vectors == {}
+    path.write_text("not json", encoding="utf-8")
+    assert EmbeddingCache(path).vectors == {}

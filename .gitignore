@@ -56,3 +56,4 @@ applications_v3/
 *.sqlite3-journal
 *.egg-info/
 .cache/
+.venv/
