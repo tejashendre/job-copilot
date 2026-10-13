@@ -26,7 +26,7 @@ def load_events(path: str | Path) -> list[Event]:
     if not p.exists():
         return []
     out: list[Event] = []
-    for line in p.read_text(encoding="utf-8").splitlines():
+    for line in p.read_text(encoding="utf-8").split("\n"):  # not splitlines(): it also splits on U+2028 inside JSON strings
         if not line.strip():
             continue
         try:
