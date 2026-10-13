@@ -95,6 +95,14 @@ country where this job is based?". The knockout is visible before applying.
 Verdict: **OPEN**, **CHECK**, **CLOSED**. Strong-fit jobs with a knockout go to "reach
 first". Work status is never misstated.
 
+Layers 1-3 (`jobcopilot/visa/`, slice 1.8): each route in the job's country is judged on
+salary and licence, the best route wins. CLOSED comes only from a stated salary below a fresh
+threshold (`checked_on` within 90 days); a figure under 15,000 EUR/yr is read as a benefit,
+not pay. Missing salary, missing or stale rule, unmatched licence and negative posting text
+give CHECK, since the engine does not know the candidate's current permit. Posting phrases
+are regular expressions under `signals` in `config/visa_rules.yaml`; matches are quoted in
+`visa_reason`.
+
 ## 6. Matching (M5) and AI router (M6)
 
 ```

@@ -29,3 +29,9 @@ def visa_rules() -> list[dict]:
         if missing:
             raise ValueError(f"visa rule {rule.get('country', '?')} is missing {missing}")
     return rules
+
+
+def visa_signals() -> dict[str, list[str]]:
+    """Positive and negative posting phrases (regular expressions) for the visa engine, layer 3."""
+    signals = load_yaml("visa_rules.yaml").get("signals") or {}
+    return {kind: list(signals.get(kind) or []) for kind in ("positive", "negative")}
