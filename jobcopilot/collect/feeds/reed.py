@@ -43,7 +43,7 @@ def fetch(client: httpx.Client | None = None, *, env=None, max_pages: int = 3, p
                     company=j.get("employerName") or "", title=j["jobTitle"].strip(), url=j["jobUrl"],
                     location_raw=j.get("locationName") or "", country="GB",
                     posted_at=_date(j.get("date")),
-                    salary_min=lo, salary_max=hi,
+                    salary_min=lo, salary_max=hi, salary_source="posting" if (lo or hi) else "",
                     salary_currency=(j.get("currency") or "GBP") if (lo or hi) else "",
                     # Reed quotes annual figures unless a job is a day or hourly rate; it does not say, so
                     # the period stays empty rather than guessed.
