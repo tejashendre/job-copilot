@@ -121,3 +121,8 @@
 - Cold start (empty caches): total 69 min (ESCO download 7.5 min, Collect 60 min, pack/save/publish under 30 s). Publish succeeded: data branch force-pushed with companies.csv, site_jobs.jsonl (3,000 jobs), run_health.json, collect_report.txt.
 - 2,280 boards ok, 0 failed (Recruitee pacing worked; 206 failed before); 9 feeds ok incl. Reed, Adzuna, France Travail (2,525 jobs); 98,936 live; S0 70,982 pass (regulated 731); visa OPEN 110 / CLOSED 189; tier 1 = 553 boards.
 - The 45-minute target is unproven on a warm run: the next scheduled run reuses the jobs file, embeddings and ESCO caches. Slice 4.3 (enrichment cache) targets the remaining Collect time.
+
+## 2026-10-13 - Wave G merged (4.3 #27, 1.15 #28); registry overwrite fixed (#29); $68 cloud credit left
+- 4.3: enrichment cache keyed by content hash and rule/rate context (2,000-job benchmark: 17.87 s cold, 0.04 s warm); SmartRecruiters refetch budget 900 s / 6,000 requests per run; per-stage timings in the report. CI failed on `from tests.test_pipeline import`: bare pytest puts tests/ on sys.path and an installed third-party package owns the name `tests` (site-packages/tests); now `from test_pipeline import`. 567 tests.
+- 1.15: `jobcopilot names` from Ashby/Lever page titles: token-named rows 3,046 -> 283, 2,763 names changed, 97 s.
+- Review found a design bug: the workflow overwrote data/companies.csv with the data branch's copy, discarding every registry change on main (1.15 names, discoveries, sponsor flags). #29: `jobcopilot merge-state` keeps main's rows and copies only tier/run stats; on real files 15,924 rows, 2,763 names kept, 553 tier-1 kept. 578 tests.
