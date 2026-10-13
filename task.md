@@ -16,9 +16,9 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - Wave A, now: 1.2, 1.3, 1.6, 1.7
 - Wave B, after A is merged: 1.4, 1.5, 1.8
 - Wave B also: 1.10, 1.11
-- Wave C: 1.9
+- Wave C: 1.9, 1.12 (can start before 1.4 is merged)
 
-- [ ] **1.10 Pipeline integration** (S; ARCH 3)
+- [x] **1.10 Pipeline integration** (S; ARCH 3)
   Wire the merged pieces into one `jobcopilot collect` run: feeds (1.6) as boards with `expire_feed_jobs`, `refetch_description` for SmartRecruiters jobs (1.7), `enrich_job` and `repost_counts` on every live job, one registry I/O module (merge `runner.load_companies/save_companies` with `registry/store.py` from 1.3). Done when: one local run prints counts per stage and the tests cover the wiring.
 
 - [x] **1.1 ATS adapters** (S; ARCH 4, 12)
@@ -41,7 +41,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
   Query the Common Crawl CDX index for each ATS host pattern (e.g. `job-boards.greenhouse.io/*`, `boards.greenhouse.io/*`, `jobs.lever.co/*`, `jobs.ashbyhq.com/*`, `apply.workable.com/*`, `jobs.smartrecruiters.com/*`, `*.recruitee.com`, `*.jobs.personio.de`, `*.teamtailor.com`). Extract board tokens, dedupe against the registry, verify live, add with `found_via=commoncrawl`. Polite paging; resumable.
   Done when: the registry size per ATS is measured and logged in AUDIT_LOG (this is the "how much of the market can we read" number).
 
-- [ ] **1.5 Sponsor registers** (S; ARCH 5)
+- [x] **1.5 Sponsor registers** (S; ARCH 5)
   Load the UK register of licensed sponsors (GOV.UK CSV) and the Dutch IND public register; fuzzy-match to registry names; set `sponsor_uk` / `sponsor_nl`; unmatched sponsor names become discovery candidates (resolve to ATS, verify, add with `found_via=uk_register|nl_register`).
   Done when: match counts logged; a test covers the name matcher.
 
@@ -51,14 +51,18 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - [x] **1.7 Enrichment** (S; ARCH 6 S0 inputs)
   `jobcopilot/enrich/`: language of the posting (`langdetect`), seniority from title, location to ISO country beyond the adapters' country-name map (city-only locations such as "Paris" or "Dublin", native names such as "Deutschland", and the European codes the map lacks: AL, AD, BA, LI, MC, MD, ME, MK, RS, SM, UA, XK), salary parse and normalise to EUR/year (monthly vs annual), refetch descriptions where the list endpoint has none (SmartRecruiters), `years_asked`, `languages_required` with level, repost detection, ESCO skill mapping (download the ESCO CSV once into `tests/fixtures` or a cache dir, match skill labels in English; pin the ESCO version). Pure functions, table-driven tests including French, German and Spanish postings.
 
-- [ ] **1.8 Visa engine layers 1-3** (O; ARCH 5)
+- [x] **1.8 Visa engine layers 1-3** (O; ARCH 5)
   `jobcopilot/visa/`: route and threshold from `config/visa_rules.yaml` (stale after 90 days), employer licence from the registry flags, posting-text signals (positive and negative phrases, quoted). Output `visa` OPEN/CHECK/CLOSED and `visa_reason`. Never CLOSED on missing salary alone.
 
 - [ ] **1.9 S0 rules and S1 scoring** (O; ARCH 6)
   `jobcopilot/match/`: S0 applies only `hard_exclusions` and markets from `preferences.yaml`, recording `s0_reason`. S1 ranks by local embeddings (`fastembed`) of title + duties against `config/capability_profile.md`, plus freshness. A test must prove a job asking "5+ years" or "STEM degree" is never dropped.
+  Also wire into `pipeline.collect`: the visa engine (`VisaEngine.apply_all`, from 1.8), the keyed feeds (`fetch_keyed()`, from 1.11; feeds with a missing key are listed in run health as skipped, which needs a `skipped` field on `RunHealth`: update models.py and ARCHITECTURE section 12), then S0 and S1. Make the SmartRecruiters description refetch concurrent (per-host limit) and refetch only jobs that pass S0.
   Done when: one full run on the real registry writes ranked `jobs_live.jsonl`; counts per stage logged.
 
-- [ ] **1.11 Keyed feeds** (S; ARCH 4)
+- [ ] **1.12 Enrichment fixes** (S; ARCH 6)
+  `jobcopilot/enrich/salary.py`: a salary needs a pay-period or pay-context word near the figure; "15 000 EUR de volume de paiement mensuel" (a payment volume) and budgets such as "EUR 3.5B GMV" must not parse as pay; a currency code must come from the text next to the figure (the RON misparse seen in 1.8). Add the misparsed real phrases as table tests. Only enrich/ files and their tests.
+
+- [x] **1.11 Keyed feeds** (S; ARCH 4)
   `jobcopilot/collect/feeds/`: Reed UK (Basic auth, key as username), Adzuna (app_id/app_key query params; countries GB, DE, FR, NL, AT, BE, ES, IT, PL, CH, CA, AU, NZ, SG, US), France Travail (OAuth client credentials, token refreshed on expiry, scope from `.env.example`), Norway NAV feed (Bearer token; terms: drop ads once marked inactive and never expose their contact data). Keys come from environment variables only; with a key missing the feed is skipped and reported in run health, never an error. Offline tests on fixtures; `live` tests skip when the key is absent.
 
 ## Phase 2 - Website (local first)

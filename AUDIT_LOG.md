@@ -64,3 +64,8 @@
 - Cloud credit: $94 of $100 left after slices 1.1, 1.2 (Opus), 1.3, 1.6, 1.7 and two failed starts (about $1.20 per slice).
 - Added slice 1.11 (Reed, Adzuna, France Travail, NAV; keys from env only, skipped when absent). docs/SLICE_PROMPTS.md holds every paste-ready prompt for waves B-E.
 - Keys: local .env plus GitHub Actions secrets; cloud build sessions need none (mocked tests, live checks run locally).
+
+## 2026-10-13 - Wave B merges (1.5 #8, 1.8 #6, 1.10 #9, 1.11 #7; reviewed locally)
+- 1.8 (Opus): visa layers 1-3, signals in visa_rules.yaml (EN/FR/DE/ES); real run 4,276 jobs: OPEN 4, CHECK 4,254, CLOSED 18 (17 genuine stated low pay, 1 RON misparse); 62 negative posting signals. Negative text and unmatched licence give CHECK, not CLOSED (confirmed). 1.5: UK register 125,786 orgs, NL 13,016; 68 UK and 14 NL matches (strict, a floor); companies.csv not yet re-flagged (run `jobcopilot sponsors` after 1.4).
+- 1.10: single pipeline, feeds as pseudo-boards; real run 5,791 live jobs (1,224 from 6 feeds), 179 reposts; refetch sequential, capped 200. 1.11: Reed, Adzuna (15 countries), France Travail OAuth, NAV; fixtures hand-written until live tests run locally with keys. cli.py conflict between 1.5 and 1.10 resolved locally; CI green.
+- Next: wave C (1.9 Opus with visa + keyed-feed wiring; 1.12 salary fixes). 1.4 (Common Crawl, 533 -> 15,518 boards) still running.
