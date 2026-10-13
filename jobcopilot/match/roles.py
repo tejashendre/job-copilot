@@ -44,3 +44,20 @@ def engineering_build_role(title: str) -> str:
         if m:
             return m.group(0).strip()
     return ""
+
+
+# Regulated professions: the title names a job that needs a local licence. Title words are language data.
+# Narrow on purpose: "Doctor of ..." (a degree), "Legal Counsel" or "Teacher Trainer" are kept for S1.
+_REGULATED = re.compile(
+    r"\b(?:doctors?(?!\s+of\b)|physicians?|m[ée]decins?|[aä]rzt(?:in)?|[äa]rzte|fach[aä]rzt(?:in)?|"
+    r"nurses?|infirmi(?:er|ère|eres|ers)|pflegefachkr[aä]ft(?:e)?|pflegefachfrau|pflegefachmann|krankenschwester|krankenpfleger|"
+    r"pharmacists?|pharmaci(?:en|enne)s?|apotheker(?:in)?|"
+    r"lawyers?|avocat(?:e)?s?|rechtsanw[aä]lt(?:in|e)?|solicitors?|"
+    r"(?:licensed|certified|qualified)\s+teachers?)\b"
+)
+
+
+def regulated_profession(title: str) -> str:
+    """The matched title words when the title names a regulated profession, else ""."""
+    m = _REGULATED.search((title or "").lower())
+    return m.group(0).strip() if m else ""

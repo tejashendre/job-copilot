@@ -6,6 +6,10 @@ pay-context word ("salary", "base", "gehalt"...) near it; figures next to money-
 ("payment volume", "GMV", "budget", "revenue") or with a million/billion suffix are not pay. The one
 inference allowed is that a pay-context amount of 15,000 or more with no period is annual. Day and
 hour rates keep their period but get no EUR/year figure (working time is unknown).
+
+A figure with "not guaranteed" wording next to it ("up to", "bis zu", "jusqu'à", "hasta", commission,
+Provision, OTE, variable, bonus) is not base pay: `parse_salary` skips it and `parse_variable_salary`
+returns it, so it fills a separate field and never reaches the visa salary check.
 """
 
 from __future__ import annotations
@@ -57,6 +61,16 @@ _NOT_PAY = re.compile(
     r"payments? processed|assets under|\baum\b|market cap|deal size|ticket",
 )
 
+# Wording that makes a figure a ceiling or variable pay, not a guaranteed amount. Read in the text just
+# before and just after the figure; a base figure next to such a word is also set aside, which can
+# only turn a visa OPEN into CHECK, never the reverse.
+_NOT_GUARANTEED = re.compile(
+    r"\bup to\b|\bbis zu\b|\bbis\s+(?:max|maximal|maximum)\b|jusqu['’]\s?(?:à|a)\b|\bhasta\b|\bcommissions?\b|"
+    r"\bprovision(?:en|s)?\b|\bote\b|\bon[- ]target\b|\bvariable\b|\bvariablen?\b|\bbonus(?:es)?\b|"
+    r"\brealistisch\b|\bréalisable\b|\bpotential earnings\b|\bearning potential\b",
+    re.IGNORECASE,
+)
+
 
 @dataclass
 class Salary:
@@ -65,6 +79,7 @@ class Salary:
     currency: str
     period: str          # year | month | day | hour | ""
     eur_year: float | None
+    guaranteed: bool = True   # False: "up to", commission, OTE, bonus or variable wording near the figure
 
 
 def _to_float(token: str, k: bool) -> float:
@@ -99,7 +114,21 @@ def _context(text: str, start: int, end: int) -> str:
 
 
 def parse_salary(text: str, rates: dict[str, float] | None = None) -> Salary | None:
-    """First salary stated in `text`, or None. `rates` = units of currency per 1 EUR (see fx.py)."""
+    """First guaranteed (base) salary stated in `text`, or None. `rates` = units of currency per 1 EUR
+    (see fx.py)."""
+    return next((s for s in _salaries(text, rates) if s.guaranteed), None)
+
+
+def parse_variable_salary(text: str, rates: dict[str, float] | None = None) -> Salary | None:
+    """First figure marked not guaranteed ("up to", commission, OTE...), or None. Never use it for a visa."""
+    return next((s for s in _salaries(text, rates) if not s.guaranteed), None)
+
+
+def _not_guaranteed(text: str, start: int, end: int) -> bool:
+    return bool(_NOT_GUARANTEED.search(text[max(0, start - 35): start] + " " + text[end: end + 20]))
+
+
+def _salaries(text: str, rates: dict[str, float] | None):
     for m in _SPAN.finditer(text or ""):
         cur = m.group("c1") or m.group("c2") or m.group("c3")
         if not cur:
@@ -128,5 +157,4 @@ def parse_salary(text: str, rates: dict[str, float] | None = None) -> Salary | N
             eur = round((lo + hi) / 2 * factor / rates[currency], 2)
         if not period and not eur and lo < 100:
             continue  # a stray small number next to a currency sign, not a pay figure
-        return Salary(lo, hi, currency, period, eur)
-    return None
+        yield Salary(lo, hi, currency, period, eur, guaranteed=not _not_guaranteed(text, m.start(), m.end()))
