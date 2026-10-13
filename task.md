@@ -54,7 +54,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - [x] **1.8 Visa engine layers 1-3** (O; ARCH 5)
   `jobcopilot/visa/`: route and threshold from `config/visa_rules.yaml` (stale after 90 days), employer licence from the registry flags, posting-text signals (positive and negative phrases, quoted). Output `visa` OPEN/CHECK/CLOSED and `visa_reason`. Never CLOSED on missing salary alone.
 
-- [ ] **1.9 S0 rules and S1 scoring** (O; ARCH 6)
+- [x] **1.9 S0 rules and S1 scoring** (O; ARCH 6)
   `jobcopilot/match/`: S0 applies only `hard_exclusions` and markets from `preferences.yaml`, recording `s0_reason`. S1 ranks by local embeddings (`fastembed`) of title + duties against `config/capability_profile.md`, plus freshness. A test must prove a job asking "5+ years" or "STEM degree" is never dropped.
   Also wire into `pipeline.collect`: the visa engine (`VisaEngine.apply_all`, from 1.8), the keyed feeds (`fetch_keyed()`, from 1.11; feeds with a missing key are listed in run health as skipped, which needs a `skipped` field on `RunHealth`: update models.py and ARCHITECTURE section 12), then S0 and S1. Make the SmartRecruiters description refetch concurrent (per-host limit) and refetch only jobs that pass S0.
   Done when: one full run on the real registry writes ranked `jobs_live.jsonl`; counts per stage logged.
@@ -79,7 +79,7 @@ Parallel waves (independent slices can run at the same time, one cloud session e
 - [ ] **3.3 S3 dossier + form pre-read** (O) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
 
 ## Phase 4 - Automation
-- [ ] **4.1** (S) `.github/workflows/collect.yml`: twice daily, runs collect + enrich + visa + match, commits `data/` to the `data` branch only. Security pass (Claude Security review) before enabling.
+- [ ] **4.1** (S) `.github/workflows/collect.yml`: twice daily, runs `jobcopilot collect` (collect, enrich, visa, S0, S1), commits `data/` to the `data` branch only. Install with `pip install -e ".[match]"` and cache `.cache/fastembed` (about 0.22 GB model) and `.cache/esco`. Pass the GitHub secrets (GROQ, GEMINI, OPENROUTER, CLOUDFLARE, REED, ADZUNA, FRANCE_TRAVAIL) as env vars. Add an embedding cache keyed by job hash so unchanged jobs are not re-embedded. Security pass (Claude Security review) before enabling.
 
 ## Phase 5 - Oracle website
 - [ ] **5.1** (S) Dockerfile and compose service for the site; pulls the `data` branch on a schedule; backs `events.jsonl` up daily; deploy notes in `docs/`. Needs: VPS access details from Tejas.

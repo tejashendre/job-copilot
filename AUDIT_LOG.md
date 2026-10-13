@@ -83,3 +83,8 @@
 - Sonnet: salary parse now needs pay-period or pay-context wording near the figure; payment volume, GMV, revenue, budget and million/billion figures rejected; currency token must stand alone next to the figure (fixes the RON misparse). 356 tests (12 new table tests from real phrases).
 - Trade-off accepted: fewer salaries parsed, no false ones; a missing salary only gives visa CHECK, never CLOSED.
 - Waiting on 1.9 (Opus) for wave C to finish.
+
+## 2026-10-13 - Slice 1.9 merged (#12); country-code fix (#13); secrets in place
+- 1.9 (Opus): S0 (hard exclusions and markets only; unknown country never drops) and S1 (fastembed multilingual MiniLM, 0.85 similarity + 0.15 freshness); pipeline runs keyed feeds, visa, S0, concurrent refetch for S0 passers, S1. Real run: 5,435 live, S0 3,928 pass / 1,507 dropped (engineering 716, language 315, market 289, internship 187); visa OPEN 16, CHECK 5,400, CLOSED 19. Soft requirements proven never to drop a job.
+- #13 (local): two-letter location suffixes were taken as countries (NY, UK); names now resolve first, then US states to US, Canadian provinces to CA, UK to GB, otherwise only real ISO codes. "Early stage" no longer tags intern. 14 location + 6 title cases.
+- GitHub Actions secrets set by Tejas (10 names: GROQ, GEMINI, OPENROUTER, CLOUDFLARE x2, REED, ADZUNA x2, FRANCE_TRAVAIL x2). Slice 4.1 updated with fastembed install/cache and secret wiring.
