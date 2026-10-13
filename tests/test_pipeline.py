@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 
 import httpx
 import pytest
@@ -245,3 +246,16 @@ def test_s1_is_skipped_with_a_note_when_fastembed_is_missing(tmp_path, feeds, mo
                               ("feed", "remotive"): [], ("feed", "jobicy"): []}, use_embeddings=True)
     assert any(n.startswith("S1 skipped: fastembed not installed") for n in rep.stage_notes)
     assert runner.load_jobs(tmp_path / "jobs_live.jsonl")[0].s1_score == 0.0
+
+
+def test_collect_workflow_is_scheduled_and_publishes_only_the_data_branch():
+    text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8")
+    assert "schedule:" in text and "pull_request" not in text
+    assert 'pip install -e ".[enrich,match]"' in text   # langdetect is called for every job
+    assert "set -o pipefail" in text                    # a crashed collect must not look green behind tee
+    assert ".cache/fastembed" in text and ".cache/esco" in text and ".cache/embeddings.json" in text
+    assert "refs/heads/data" in text and "git push origin main" not in text
+    for secret in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "REED_API_KEY",
+                   "ADZUNA_APP_KEY", "FRANCE_TRAVAIL_CLIENT_SECRET"):
+        assert f"secrets.{secret}" in text
+    assert chr(0x2014) not in text

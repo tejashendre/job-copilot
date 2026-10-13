@@ -26,7 +26,7 @@ from jobcopilot.enrich import enrich_job
 from jobcopilot.enrich.descriptions import refetch_description
 from jobcopilot.enrich.reposts import repost_counts
 from jobcopilot.match import S0Rules, S1Scorer, load_embedder
-from jobcopilot.match.s1 import EmbedFn
+from jobcopilot.match.s1 import EmbeddingCache, EmbedFn
 from jobcopilot.models import Ats, Job, RunHealth
 from jobcopilot.registry.store import read_companies
 from jobcopilot.visa import VisaEngine
@@ -91,7 +91,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             client: httpx.Client | None = None, rates: dict[str, float] | None = None, skills=None,
             use_feeds: bool = True, refetch: Callable[[Job, httpx.Client | None], str] = refetch_description,
             sleep: Callable[[float], None] = runner.time.sleep, s0: S0Rules | None = None,
-            visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True,
+            visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True, embed_cache: Path | None = None,
             profile: str | None = None) -> PipelineReport:
     now = now or datetime.now(timezone.utc)
     jobs_path = data_dir / "jobs_live.jsonl"
@@ -152,7 +152,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             j.s1_score = 0.0
     else:
         text = profile if profile is not None else (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
-        report.s1_scored = S1Scorer(text, embed, now.date()).score_all(jobs)
+        report.s1_scored = S1Scorer(text, embed, now.date(), EmbeddingCache(embed_cache) if embed_cache else None).score_all(jobs)
 
     runner.save_jobs(jobs_path, jobs)
     return report

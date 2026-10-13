@@ -1,0 +1,106 @@
+name: collect
+
+# Twice a day: collect, enrich, visa, S0, S1. Writes data/ to the `data` branch only; `main` keeps code history.
+# Triggers are schedule and manual only, never pull requests, so repository secrets never reach PR code.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+    - cron: "17 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # push the `data` branch; nothing else
+
+concurrency:
+  group: collect
+  cancel-in-progress: false   # single-writer rule: runs never overlap
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[enrich,match]"   # enrich: langdetect, called for every job
+
+      # Model (about 0.22 GB) and ESCO skills are downloaded once, then restored from the cache.
+      - name: Restore model and ESCO cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/fastembed
+            .cache/esco
+          key: collect-models-${{ hashFiles('jobcopilot/match/s1.py', 'jobcopilot/enrich/esco.py') }}
+
+      # Embeddings by job hash: unchanged jobs are not embedded again. Each run saves a new copy; the newest restores.
+      - name: Restore embedding cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/embeddings.json
+          key: collect-embeddings-${{ github.run_id }}
+          restore-keys: collect-embeddings-
+
+      - name: Download ESCO skills if not cached
+        run: |
+          if ! ls .cache/esco/skills_*.csv >/dev/null 2>&1; then
+            python -c "from jobcopilot.enrich import esco; print(esco.download(), \"skills\")"
+          fi
+
+      # The `data` branch holds the last published data/. On the first run it does not exist yet and main's seed is used.
+      - name: Overlay the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth=1 origin data
+            git --work-tree=. checkout FETCH_HEAD -- data
+          fi
+
+      - name: Collect
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          REED_API_KEY: ${{ secrets.REED_API_KEY }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          FRANCE_TRAVAIL_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
+          FRANCE_TRAVAIL_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
+        run: |
+          set -o pipefail   # without it the step takes tee's exit code and a crashed collect looks green
+          python -m jobcopilot collect | tee collect_report.txt
+
+      - name: Publish data/ to the data branch
+        run: |
+          set -e
+          rm -rf /tmp/data-branch
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth=1 origin data
+            git worktree add /tmp/data-branch FETCH_HEAD
+          else
+            git worktree add --detach /tmp/data-branch
+            git -C /tmp/data-branch checkout --orphan data
+            git -C /tmp/data-branch rm -rf --quiet . || true
+          fi
+          mkdir -p /tmp/data-branch/data
+          cp -r data/. /tmp/data-branch/data/
+          cp collect_report.txt /tmp/data-branch/data/collect_report.txt
+          cd /tmp/data-branch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "no data changes"
+          else
+            git commit -m "data: collect $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin HEAD:refs/heads/data
+          fi

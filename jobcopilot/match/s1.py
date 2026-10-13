@@ -7,6 +7,8 @@ Without fastembed the stage is skipped and every score stays 0.0, said in the ru
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import re
 from collections.abc import Callable, Sequence
@@ -41,6 +43,51 @@ def load_embedder(model: str = MODEL, cache_dir: Path = CACHE_DIR) -> EmbedFn | 
         return None
     m = TextEmbedding(model, cache_dir=str(cache_dir))
     return lambda texts: [[float(x) for x in v] for v in m.embed(texts)]
+
+
+class EmbeddingCache:
+    """Vectors by hash of the text that was embedded, so an unchanged job is not embedded again.
+    The key also covers the model name; a model change starts an empty cache. Stored as JSON."""
+
+    def __init__(self, path: Path | None = None, model: str = MODEL):
+        self.path = path
+        self.model = model
+        self.vectors: dict[str, list[float]] = {}
+        self.dirty = False
+        if path is not None and path.exists():
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                raw = {}
+            if isinstance(raw, dict) and raw.get("model") == model and isinstance(raw.get("vectors"), dict):
+                self.vectors = raw["vectors"]
+
+    @staticmethod
+    def key(text: str) -> str:
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
+
+    def embed(self, texts: list[str], embed: EmbedFn) -> list[Sequence[float]]:
+        keys = [self.key(t) for t in texts]
+        missing = {k: t for k, t in zip(keys, texts) if k not in self.vectors}
+        if missing:
+            for k, v in zip(missing, embed(list(missing.values()))):
+                self.vectors[k] = [round(float(x), 6) for x in v]
+            self.dirty = True
+        return [self.vectors[k] for k in keys]
+
+    def prune(self, texts: list[str]) -> None:
+        """Keep only vectors for the texts of this run, so the file does not grow without bound."""
+        keep = {self.key(t) for t in texts}
+        if set(self.vectors) - keep:
+            self.vectors = {k: v for k, v in self.vectors.items() if k in keep}
+            self.dirty = True
+
+    def save(self) -> None:
+        if self.path is None or not self.dirty:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps({"model": self.model, "vectors": self.vectors}), encoding="utf-8")
+        self.dirty = False
 
 
 def profile_lines(markdown: str) -> list[str]:
@@ -87,8 +134,9 @@ def _unit(v: Sequence[float]) -> list[float]:
 
 
 class S1Scorer:
-    def __init__(self, profile_markdown: str, embed: EmbedFn, today: date):
+    def __init__(self, profile_markdown: str, embed: EmbedFn, today: date, cache: EmbeddingCache | None = None):
         self.embed = embed
+        self.cache = cache
         self.today = today
         self.lines = profile_lines(profile_markdown)
         if not self.lines:
@@ -106,7 +154,13 @@ class S1Scorer:
         for j in jobs:
             if not j.s0_pass:
                 j.s1_score = 0.0
-        vectors = self.embed([duties_text(j) for j in passing]) if passing else []
+        texts = [duties_text(j) for j in passing]
+        if self.cache is not None:
+            vectors = self.cache.embed(texts, self.embed) if texts else []
+            self.cache.prune(texts)
+            self.cache.save()
+        else:
+            vectors = self.embed(texts) if texts else []
         for j, vec in zip(passing, vectors):
             score = SIMILARITY_WEIGHT * self.similarity(vec) + FRESHNESS_WEIGHT * freshness(j, self.today)
             j.s1_score = round(score, 4)
