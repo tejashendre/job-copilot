@@ -116,3 +116,8 @@
 - #25: enrich_job never cleared a salary parsed under an old rule, so jobs kept from earlier runs stayed visa OPEN on it (Cyrus Digital, commission ceiling, after 1.14). New Job.salary_source: "posting" kept, "text" re-derived each run. Re-score of the real 97k file with merged rules: regulated drops 711, shown OPEN 64 -> 54.
 - #26: visa thresholds 2026 with sources: NL EUR 3,122/month verified (IND newsletter 18 Dec 2025); GB GBP 41,700 (EUR 49,362, conflicting GBP 38,700 reports noted); IE General EUR 36,605 and Critical Skills EUR 40,904 (from 1 Mar 2026); FR EUR 39,582 and DE EUR 45,934.20 re-confirmed.
 - Run 38431501627 (first after 4.2, empty caches): ESCO download 7.5 min, Collect still running after 47 min, so the 45-minute target is not met on a cold start. Wave G written: 4.3 (enrichment cache, refetch backlog, stage timings), 1.15 (company names), L.1 (local).
+
+## 2026-10-13 - First successful scheduled-pipeline run (38431501627)
+- Cold start (empty caches): total 69 min (ESCO download 7.5 min, Collect 60 min, pack/save/publish under 30 s). Publish succeeded: data branch force-pushed with companies.csv, site_jobs.jsonl (3,000 jobs), run_health.json, collect_report.txt.
+- 2,280 boards ok, 0 failed (Recruitee pacing worked; 206 failed before); 9 feeds ok incl. Reed, Adzuna, France Travail (2,525 jobs); 98,936 live; S0 70,982 pass (regulated 731); visa OPEN 110 / CLOSED 189; tier 1 = 553 boards.
+- The 45-minute target is unproven on a warm run: the next scheduled run reuses the jobs file, embeddings and ESCO caches. Slice 4.3 (enrichment cache) targets the remaining Collect time.
