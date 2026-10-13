@@ -285,3 +285,17 @@ def test_cli_collect_against_fixture(tmp_path, capsys, monkeypatch):
 def test_cli_collect_without_registry(tmp_path, capsys):
     assert cli.main(["collect", "--data-dir", str(tmp_path)]) == 1
     assert "companies.csv is missing" in capsys.readouterr().out
+
+
+def test_hand_picked_boards_stay_tier_1_whatever_their_score():
+    from jobcopilot.models import Company, Job
+    picked = Company(slug="ashby:qonto", name="Qonto", ats="ashby", board="qonto", found_via="manual", tier=1)
+    found = [Company(slug=f"greenhouse:c{i}", name=f"C{i}", ats="greenhouse", board=f"c{i}", found_via="commoncrawl")
+             for i in range(8)]
+    jobs = [Job(id=f"j{i}", ats="greenhouse", board=f"c{i}", external_id=str(i), company="C", title="T",
+                url="u", s0_pass=True, s1_score=0.9 - i * 0.1) for i in range(8)]
+    jobs.append(Job(id="q", ats="ashby", board="qonto", external_id="q", company="Qonto", title="T",
+                    url="u", s0_pass=True, s1_score=0.01))   # lowest score of all
+    runner.assign_tiers([picked, *found], jobs, max_tier1=1500)
+    assert picked.tier == 1
+    assert sum(c.tier == 1 for c in found) == 3   # top quarter of 9 scored boards, rounded up; the pin is extra

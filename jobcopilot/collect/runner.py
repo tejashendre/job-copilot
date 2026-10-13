@@ -89,7 +89,9 @@ def interleave_by_host(boards: list[Company]) -> list[Company]:
 
 def assign_tiers(companies: list[Company], jobs: list[Job], max_tier1: int) -> int:
     """Tier 1 = boards whose best S1 score (live S0-pass jobs) is in the top quarter of scored boards,
-    at most `max_tier1`; every other board is tier 2. Needs S1 scores. Returns the tier-1 count."""
+    at most `max_tier1`, plus every hand-picked board (`found_via == "manual"`, Tejas's own target
+    companies from config/seed_boards.csv), which is read every run whatever its score.
+    Every other board is tier 2. Needs S1 scores. Returns the tier-1 count."""
     best: dict[tuple[str, str], float] = {}
     for j in jobs:
         if j.ats == Ats.FEED.value or not j.s0_pass or j.status != Status.LIVE.value:
@@ -99,7 +101,7 @@ def assign_tiers(companies: list[Company], jobs: list[Job], max_tier1: int) -> i
     ranked = sorted(best, key=lambda k: (-best[k], k))
     top = set(ranked[:min(math.ceil(len(ranked) / 4), max_tier1)])
     for c in companies:
-        c.tier = 1 if (c.ats, c.board.lower()) in top else 2
+        c.tier = 1 if (c.ats, c.board.lower()) in top or c.found_via == "manual" else 2
     return sum(c.tier == 1 for c in companies)
 
 
