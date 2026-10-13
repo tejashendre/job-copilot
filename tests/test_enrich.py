@@ -84,7 +84,11 @@ def test_seniority(title, expected):
     ("Salt Lake City, UT", ""), ("Atlanta, GA", ""), ("Boulder, CO", ""), ("Miami, FL", ""),
     ("Pittsburgh, PA", ""), ("Jackson, MS", ""), ("Raleigh, NC", ""), ("Wilmington, DE", ""),
     ("Halifax, NS, CA", "CA"), ("San Francisco, CA, US", "US"), ("US-CA", "US"),
-    ("Berlin, DE", "DE"), ("Remote - DE", "DE"), ("Remote (CA)", "CA"),
+    ("Berlin, DE", ""), ("Remote - DE", "DE"), ("Remote (CA)", "CA"),  # DE is also Delaware
+    # a US or Canadian code vetoes a European namesake from the city table
+    ("Cambridge, MA", ""), ("Birmingham, AL", ""), ("Brisbane, CA", ""), ("Vancouver, WA", ""),
+    ("Naples, FL", ""), ("Dublin, OH", ""), ("640-RS-FL-Miromar Outlets", ""), ("ET/CT/PT Remote", ""),
+    ("Remote - US, Ann Arbor, MI", "US"), ("Vancouver, BC", "CA"), ("Montréal, QC", "CA"),
     # "UK" is GB; a two-letter token that is no ISO code is not a country
     ("London, UK", "GB"), ("Remote (UK)", "GB"), ("UK", "GB"), ("Remote - EU", ""), ("ZZ", ""),
 ])

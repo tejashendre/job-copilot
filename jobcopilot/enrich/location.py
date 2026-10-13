@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from jobcopilot.collect.common import country_from_location, country_iso
+from jobcopilot.collect.common import ISO_ALPHA2, country_from_location, country_iso
 
 _EXTRA_COUNTRIES = {
     # the European codes the adapters' map lacks
@@ -85,11 +85,13 @@ _CITIES = {
 _CITY = {c: iso for iso, cities in _CITIES.items() for c in cities}
 
 # Two-letter US state (and DC) and Canadian province codes: "City, ST" in North American postings.
-_US_CA_SUBDIVISIONS = frozenset("""
+_US_STATES = frozenset("""
 AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY
 NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY
-AB BC MB NB NL NS NT NU ON PE QC SK YT
 """.split())
+_CA_PROVINCES = frozenset("AB BC MB NB NL NS NT NU ON PE QC SK YT".split())
+_US_CA_SUBDIVISIONS = _US_STATES | _CA_PROVINCES
+_SUBDIVISION_COUNTRY = {**{c: "US" for c in _US_STATES}, **{c: "CA" for c in _CA_PROVINCES}}
 
 
 def _fold(text: str) -> str:
@@ -113,12 +115,17 @@ def location_to_country(location: str) -> str:
     # (separator before, text) for each non-empty part
     parts = [(pieces[k - 1].strip() if k else "", pieces[k].strip())
              for k in range(0, len(pieces), 2) if pieces[k].strip()]
+    slots = {i for i in range(len(parts)) if _state_slot(parts, i)}
+    # A state code ("Cambridge, MA") or a code that is no country ("640-RS-FL-Miromar") places the job
+    # in the US or Canada: a city table match elsewhere ("Cambridge" is GB) is then a namesake.
+    allowed = {_SUBDIVISION_COUNTRY[c] for i, (_, t) in enumerate(parts)
+               if (c := t.upper()) in _US_CA_SUBDIVISIONS and (i in slots or c not in ISO_ALPHA2)}
     # last part first ("Paris, France" ends in the country), then every part from the right
     for i in range(len(parts) - 1, -1, -1):
-        if _state_slot(parts, i):
+        if i in slots:
             continue
         iso = _lookup(parts[i][1])
-        if iso:
+        if iso and (not allowed or iso in allowed):
             return iso
     return ""
 
