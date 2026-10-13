@@ -70,7 +70,7 @@ routes (UK, Ireland, Canada, Australia, New Zealand, US, Singapore). India off b
 Robustness: tiered reading (priority boards every run, others in weekly rotation,
 tiers move with results); per-host rate limits, backoff and circuit breakers; a
 run-health file naming every failure; **absent = gone only after a successful fetch**;
-feed jobs expire after 7 days unless seen again and are liveness-checked with
+board jobs not confirmed by a successful read for 8 days are closed (`board_job_unverified_days`; covers the weekly tier-2 rotation and boards that always fail, such as Workable from cloud IPs); feed jobs expire after 7 days unless seen again and are liveness-checked with
 Playwright CLI; dedupe on company + normalised title + city.
 
 Honest limit: only employers that publish on a public ATS board or an official feed
