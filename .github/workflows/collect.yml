@@ -30,7 +30,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
-      - run: pip install -e ".[match]"
+      - run: pip install -e ".[enrich,match]"   # enrich: langdetect, called for every job
 
       # Model (about 0.22 GB) and ESCO skills are downloaded once, then restored from the cache.
       - name: Restore model and ESCO cache
@@ -75,7 +75,9 @@ jobs:
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           FRANCE_TRAVAIL_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
           FRANCE_TRAVAIL_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
-        run: python -m jobcopilot collect | tee collect_report.txt
+        run: |
+          set -o pipefail   # without it the step takes tee's exit code and a crashed collect looks green
+          python -m jobcopilot collect | tee collect_report.txt
 
       - name: Publish data/ to the data branch
         run: |
