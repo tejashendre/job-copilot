@@ -38,6 +38,10 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
     sp.add_argument("--discover-limit", type=int, default=300,
                     help="probe ATS boards for the first N unmatched sponsors per register (0 = flags only)")
+    serve = sub.add_parser("serve", help="run the website locally (Today page); needs the `site` extra")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -83,6 +87,20 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("sponsors:")
         sponsors.build(data_dir / "companies.csv", discover_limit=args.discover_limit)
+    elif args.command == "serve":
+        import os
+
+        from jobcopilot import config
+
+        if not os.environ.get("JOBCOPILOT_SITE_PASSWORD"):
+            print("JOBCOPILOT_SITE_PASSWORD is not set: refusing to serve without a login")
+            return 1
+        import uvicorn
+
+        from jobcopilot.site.app import create_app
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        uvicorn.run(create_app(data_dir), host=args.host, port=args.port)
     return 0
 
 
