@@ -52,7 +52,8 @@ class EnrichCache:
     @staticmethod
     def key(job: Job) -> str:
         # A salary given in the source's own fields is kept as data, so it is part of the key.
-        raw = "\x1f".join((job.title, job.description, job.location_raw, "posting" if job.salary_source == "posting" else ""))
+        raw = "\x1f".join((job.title or "", job.description or "", job.location_raw or "",
+                           "posting" if job.salary_source == "posting" else ""))
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
     def enrich(self, job: Job, *, rates: dict[str, float] | None = None, skills=None) -> Job:
