@@ -134,3 +134,40 @@ def test_3000_job_page_is_small_and_fast(client, tmp_path):
     elapsed = time.perf_counter() - start
     print(f"3000-job page: {len(r.content)} bytes, {elapsed:.2f}s")
     assert len(r.content) < 500_000 and elapsed < 2
+
+
+def test_label_is_saved_shown_and_latest_wins(client, tmp_path, monkeypatch):
+    labels = tmp_path / "labels.csv"
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(labels))
+    jid = client.get("/?all=1", auth=AUTH).text.split('id="job-', 1)[1].split('"', 1)[0]
+    r = client.post(f"/jobs/{jid}/label", data={"label": "maybe", "reason": "good company, heavy targets",
+                                                 "back": "/?all=1&page=1"}, auth=AUTH, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/?all=1&page=1#job-{jid}"
+    client.post(f"/jobs/{jid}/label", data={"label": "apply", "reason": "customer onboarding, my lane"}, auth=AUTH)
+    from jobcopilot.site import store
+    got = store.read_labels(labels)
+    assert got[jid]["label"] == "apply" and got[jid]["reason"] == "customer onboarding, my lane"
+    page = client.get("/?all=1", auth=AUTH).text
+    assert "labelled: apply" in page and "Labelled: 1 of 30" in page
+
+
+def test_label_needs_a_reason_a_valid_choice_and_a_local_redirect(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
+    jid = client.get("/?all=1", auth=AUTH).text.split('id="job-', 1)[1].split('"', 1)[0]
+    assert client.post(f"/jobs/{jid}/label", data={"label": "apply", "reason": " "}, auth=AUTH).status_code == 422
+    assert client.post(f"/jobs/{jid}/label", data={"label": "yes", "reason": "x"}, auth=AUTH).status_code == 422
+    assert client.post("/jobs/nope/label", data={"label": "no", "reason": "x"}, auth=AUTH).status_code == 404
+    r = client.post(f"/jobs/{jid}/label", data={"label": "no", "reason": "x", "back": "https://evil.example/"},
+                    auth=AUTH, follow_redirects=False)
+    assert r.headers["location"].startswith("/?all=1")
+
+
+def test_old_three_column_label_file_is_upgraded(tmp_path):
+    from jobcopilot.models import Job
+    from jobcopilot.site import store
+    path = tmp_path / "eval_labels.csv"
+    path.write_text("job_url,label,reason\n# label: apply | maybe | no.\n", encoding="utf-8")
+    j = Job(id="j1", ats="ashby", board="x", external_id="1", company="X", title="T", url="https://x/1")
+    store.append_label(path, j, "no", "pure cold calling")
+    assert path.read_text(encoding="utf-8").splitlines()[0] == ",".join(store.LABEL_COLUMNS)
+    assert store.read_labels(path)["j1"]["label"] == "no"

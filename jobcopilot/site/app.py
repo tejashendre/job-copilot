@@ -42,15 +42,35 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         since = store.last_visit(events)
         query = {k: v for k, v in (("all", "1" if all else ""), ("country", country), ("visa", visa),
                                    ("remote", remote)) if v}
+        labels = store.read_labels(store.labels_path())
+        back = "/?" + urlencode({**query, **({"page": str(view["page"])} if view["page"] > 1 else {})})
         response = TEMPLATES.TemplateResponse(request, "today.html", {
             **view, "since": since, "show_all": bool(all), "country": country, "visa": visa,
-            "remote": remote, "query": urlencode(query)})
+            "remote": remote, "query": urlencode(query), "labels": labels, "back": back})
         # Opening the page counts as a visit: the next one shows only what arrives after this.
         # Viewing the full list, or paging past the first page, does not move the marker.
         if not all and view["page"] == 1:
             store.append_event(path, Event(ts=store.now_iso(), type="shown",
                                            payload={"count": len(view["rows"])}))
         return response
+
+    @app.post("/jobs/{job_id}/label")
+    async def label(job_id: str, request: Request, _: None = Depends(auth)):
+        job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
+        if job is None:
+            raise HTTPException(404)
+        form = parse_qs((await request.body()).decode("utf-8"))
+        choice = (form.get("label", [""])[0]).strip()
+        reason = (form.get("reason", [""])[0]).strip()
+        if choice not in store.LABELS:
+            raise HTTPException(422, "Label must be apply, maybe or no")
+        if not reason:
+            raise HTTPException(422, "A label needs a short reason")
+        store.append_label(store.labels_path(), job, choice, reason)
+        back = (form.get("back", ["/?all=1"])[0]) or "/?all=1"
+        if not back.startswith("/") or back.startswith("//"):   # only redirect within this site
+            back = "/?all=1"
+        return RedirectResponse(f"{back}#job-{job_id}", status_code=303)
 
     @app.post("/jobs/{job_id}/{action}")
     async def decide(job_id: str, action: str, request: Request, _: None = Depends(auth)):

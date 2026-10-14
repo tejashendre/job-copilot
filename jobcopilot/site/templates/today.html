@@ -14,6 +14,11 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 .filters { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; }
 .desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
 .job form { margin-top: .4rem; } summary { cursor: pointer; color: #345; }
+.labelbox { margin-top: .5rem; padding-top: .5rem; border-top: 1px dashed #ccc; }
+.labelbox input[name=reason] { width: 16rem; }
+.lab { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; background: #dde7f7; }
+.lab-apply { background: #cfeed6; } .lab-no { background: #f6d5d5; } .lab-maybe { background: #fdeebc; }
+.progress { font-weight: 600; }
 @media (max-width: 600px) { body { font-size: 15px; margin: .5rem auto; } input[name=reason] { width: 7rem; } }
 </style>
 </head>
@@ -24,6 +29,7 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 - {{ total }} roles{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.
 {% if show_all %}<a href="/">Back to new</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
 </p>
+<p class="progress">Labelled: {{ labels|length }} of 30 (more is better; change a label any time, the latest counts)</p>
 <form method="get" action="/" class="filters">
   {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
   <label>Country <select name="country"><option value="">any</option>
@@ -35,8 +41,9 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
   <button>Filter</button>
 </form>
 {% for g in rows %}{% set j = g.job %}
-<div class="job">
+<div class="job" id="job-{{ j.id }}">
   <span class="badge {{ j.visa or 'none' }}">visa {{ j.visa or 'unknown' }}</span>
+  {% if j.id in labels %}<span class="lab lab-{{ labels[j.id].label }}">labelled: {{ labels[j.id].label }}</span>{% endif %}
   <strong>{% if j.url.startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
   <div class="meta">
     {% if g.count > 1 %}{{ g.count }} locations{% else %}{{ g.locations[0] }}{% endif %}{% if j.remote %} - {{ j.remote }}{% endif %}
@@ -53,6 +60,15 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
   <form method="post" action="/jobs/{{ j.id }}/save"><button>Save</button></form>
   <form method="post" action="/jobs/{{ j.id }}/skip">
     <input name="reason" placeholder="skip reason" required><button>Skip</button>
+  </form>
+  <form method="post" action="/jobs/{{ j.id }}/label" class="labelbox">
+    <input type="hidden" name="back" value="{{ back }}">
+    <strong>Label:</strong>
+    <input name="reason" placeholder="one-line reason, e.g. customer onboarding, my lane" required
+           value="{{ labels[j.id].reason if j.id in labels else '' }}">
+    <button name="label" value="apply">Apply</button>
+    <button name="label" value="maybe">Maybe</button>
+    <button name="label" value="no">No</button>
   </form>
 </div>
 {% else %}
