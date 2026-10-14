@@ -3,6 +3,7 @@ site_jobs.jsonl (the published slim file) when present, else jobs_live.jsonl (a 
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from dataclasses import dataclass
@@ -142,3 +143,51 @@ def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = Fals
     page = min(max(page, 1), pages)
     return {"rows": rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], "total": len(rows),
             "page": page, "pages": pages, **options}
+
+
+# ---------------------------------------------------------------- evaluation labels (phase 3, slice 3.2)
+
+LABELS = ("apply", "maybe", "no")
+LABEL_COLUMNS = ["job_url", "label", "reason", "title", "company", "job_id", "labelled_at"]
+
+
+def labels_path() -> Path:
+    return Path(os.environ.get("JOBCOPILOT_LABELS_PATH", str(config.CONFIG_DIR / "eval_labels.csv")))
+
+
+def read_labels(path: Path) -> dict[str, dict]:
+    """Latest label per job id (a later row replaces an earlier one). Rows without a job_id
+    (hand-written, or the old header comment) are skipped."""
+    if not path.exists():
+        return {}
+    out: dict[str, dict] = {}
+    with path.open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            jid = (row.get("job_id") or "").strip()
+            if jid and (row.get("label") or "") in LABELS:
+                out[jid] = row
+    return out
+
+
+def append_label(path: Path, job: Job, label: str, reason: str) -> None:
+    """Append one row; the file keeps every label ever given, read_labels keeps the latest."""
+    if label not in LABELS:
+        raise ValueError(f"label must be one of {LABELS}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = []
+    if path.exists():   # upgrade the old 3-column file (job_url,label,reason) in place, once
+        with path.open(newline="", encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            if reader.fieldnames != LABEL_COLUMNS:
+                rows = [r for r in reader if (r.get("job_url") or "").strip() and not r["job_url"].startswith("#")]
+                with path.open("w", newline="", encoding="utf-8") as out:
+                    w = csv.DictWriter(out, fieldnames=LABEL_COLUMNS, extrasaction="ignore", lineterminator="\n")
+                    w.writeheader()
+                    w.writerows(rows)
+    new = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=LABEL_COLUMNS, lineterminator="\n")
+        if new:
+            w.writeheader()
+        w.writerow({"job_url": job.url, "label": label, "reason": reason.strip(), "title": job.title,
+                    "company": job.company, "job_id": job.id, "labelled_at": now_iso()})
