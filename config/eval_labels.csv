@@ -1,2 +1,10 @@
-job_url,label,reason
-# label: apply | maybe | no. Tejas fills 30 rows in phase 3 (slice 3.2). Every rule or prompt change must keep agreeing with these.
+job_url,label,reason,title,company,job_id,labelled_at
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,no,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:09Z
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,apply,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:16Z
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,no,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:19Z
+https://job-boards.greenhouse.io/anthropic/jobs/5449831008,apply,if i was lucky to apply i will definitely do this job but i as of now unprepared,Enterprise Account Executive - CEE,Anthropic,8403fcf96a1fba95,2026-10-14T11:51:13Z
+https://www.arbeitnow.fr/jobs/companies/photoroom/smb-go-to-market-lead-paris-203479,no,too senior no skills,SMB Go-to-Market Lead,Photoroom,943f5c4217d48462,2026-10-14T11:56:15Z
+https://job-boards.greenhouse.io/anthropic/jobs/5449831008,maybe,if i was lucky to apply i will definitely do this job but i as of now unprepared,Enterprise Account Executive - CEE,Anthropic,8403fcf96a1fba95,2026-10-14T11:56:25Z
+https://momomedical.recruitee.com/o/account-managerin-vertriebsauendienst-in-nurnberg,maybe,not right now because of german,Account Manager:in - Vertriebsaußendienst in Nürnberg,Momo Medical,ac74c4f31a6dc28a,2026-10-14T11:56:40Z
+https://job-boards.greenhouse.io/artefactjobs/jobs/8195674002,no,too senior no skills not my job,Senior Data Scientist,Welcome to the Jungle,f55e221cb622d43b,2026-10-14T13:07:13Z
+https://www.arbeitnow.fr/jobs/companies/seyna/talent-pool-customer-success-manager-paris-194491,no,french language hence not eligble,Talent Pool - Customer Success Manager,Seyna,d6232d029861b454,2026-10-14T13:08:07Z

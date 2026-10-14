@@ -13,7 +13,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
 from jobcopilot.models import Event
-from jobcopilot.site import store
+from jobcopilot.site import labelling, store
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 security = HTTPBasic()
@@ -60,6 +60,37 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             store.append_event(path, Event(ts=store.now_iso(), type="shown",
                                            payload={"count": len(view["rows"])}))
         return response
+
+    @app.get("/label")
+    def label_mode(request: Request, skip: str = "", _: None = Depends(auth)):
+        jobs = store.load_jobs(data_dir)
+        labels = store.read_labels(store.labels_path())
+        skipped = {s for s in skip.split(",") if s}
+        job, bucket = labelling.next_job(jobs, labels, skipped)
+        counts = {k: sum(1 for r in labels.values() if r["label"] == k) for k in store.LABELS}
+        return TEMPLATES.TemplateResponse(request, "label.html", {
+            "job": job, "bucket": bucket, "labelled": len(labels), "counts": counts,
+            "facts": labelling.facts(job) if job else [], "excerpt": labelling.excerpt(job) if job else "",
+            "reasons": labelling.REASONS, "skip": ",".join(sorted(skipped)),
+            "skip_next": ",".join(sorted(skipped | ({job.id} if job else set())))})
+
+    @app.post("/label/{job_id}")
+    async def label_fast(job_id: str, request: Request, _: None = Depends(auth)):
+        job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
+        if job is None:
+            raise HTTPException(404)
+        form = parse_qs((await request.body()).decode("utf-8"))
+        choice = (form.get("label", [""])[0]).strip()
+        tags = [t for t in form.get("tag", []) if t in labelling.REASONS]
+        note = (form.get("note", [""])[0]).strip()
+        if choice not in store.LABELS:
+            raise HTTPException(422, "Label must be apply, maybe or no")
+        reason = labelling.reason_text(tags, note)
+        if not reason:
+            raise HTTPException(422, "Pick at least one reason or write a note")
+        store.append_label(store.labels_path(), job, choice, reason, tags)
+        skip = (form.get("skip", [""])[0]).strip()
+        return RedirectResponse("/label" + (f"?skip={skip}" if skip else ""), status_code=303)
 
     @app.post("/jobs/{job_id}/label")
     async def label(job_id: str, request: Request, _: None = Depends(auth)):

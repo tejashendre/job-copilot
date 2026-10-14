@@ -148,7 +148,7 @@ def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = Fals
 # ---------------------------------------------------------------- evaluation labels (phase 3, slice 3.2)
 
 LABELS = ("apply", "maybe", "no")
-LABEL_COLUMNS = ["job_url", "label", "reason", "title", "company", "job_id", "labelled_at"]
+LABEL_COLUMNS = ["job_url", "label", "reason", "title", "company", "job_id", "labelled_at", "tags"]
 
 
 def labels_path() -> Path:
@@ -169,7 +169,7 @@ def read_labels(path: Path) -> dict[str, dict]:
     return out
 
 
-def append_label(path: Path, job: Job, label: str, reason: str) -> None:
+def append_label(path: Path, job: Job, label: str, reason: str, tags: list[str] | None = None) -> None:
     """Append one row; the file keeps every label ever given, read_labels keeps the latest."""
     if label not in LABELS:
         raise ValueError(f"label must be one of {LABELS}")
@@ -190,4 +190,5 @@ def append_label(path: Path, job: Job, label: str, reason: str) -> None:
         if new:
             w.writeheader()
         w.writerow({"job_url": job.url, "label": label, "reason": reason.strip(), "title": job.title,
-                    "company": job.company, "job_id": job.id, "labelled_at": now_iso()})
+                    "company": job.company, "job_id": job.id, "labelled_at": now_iso(),
+                    "tags": ",".join(tags or [])})
