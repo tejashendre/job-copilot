@@ -265,3 +265,57 @@ def test_unclear_titles_are_not_regulated(title):
 def test_regulated_rule_follows_the_preference():
     prefs = {**PREFS, "hard_exclusions": {**PREFS["hard_exclusions"], "regulated_professions": False}}
     assert _s0(_job(title="Médecin Généraliste"), prefs).s0_pass
+
+
+def test_vectorised_similarity_matches_the_per_job_formula():
+    import math
+    import random
+
+    rng = random.Random(1)
+    profile = [[rng.gauss(0, 1) for _ in range(8)] for _ in range(5)]
+    jobs = [[rng.gauss(0, 1) for _ in range(8)] for _ in range(20)]
+    scorer = S1Scorer(PROFILE, lambda texts: [profile[i % 5] for i in range(len(texts))], date(2026, 10, 14))
+    scorer.profile = s1_unit_rows(profile)
+
+    def by_hand(v):
+        n = math.sqrt(sum(x * x for x in v))
+        u = [x / n for x in v]
+        sims = sorted((sum(a * b for a, b in zip(u, [x / math.sqrt(sum(y * y for y in p)) for x in p]))
+                       for p in profile), reverse=True)[:3]
+        return max(0.0, sum(sims) / 3)
+
+    got = scorer.similarities(jobs)
+    for v, g in zip(jobs, got):
+        assert abs(by_hand(v) - float(g)) < 1e-5
+
+
+def s1_unit_rows(rows):
+    import numpy as np
+
+    from jobcopilot.match.s1 import _unit_rows
+    return _unit_rows(np.asarray(rows, dtype=np.float32))
+
+
+def test_embedding_time_budget_scores_cached_jobs_and_leaves_new_ones_waiting(tmp_path):
+    today = date(2026, 10, 14)
+    path = tmp_path / "vectors.npz"
+    old = _job(title="Partner Onboarding Manager", ext="1", description="Onboard customer partners.")
+    old.s0_pass, old.first_seen = True, "2026-10-01T00:00:00Z"
+    S1Scorer(PROFILE, _stub_embed, today, EmbeddingCache(path)).score_all([old])   # cached now
+    new = _job(title="Customer Implementation Lead", ext="2", description="Implement for customers.")
+    new.s0_pass, new.first_seen = True, "2026-10-14T00:00:00Z"
+    embed, seen = _counting_embed()
+    scorer = S1Scorer(PROFILE, embed, today, EmbeddingCache(path), embed_seconds=0)
+    seen.clear()                               # the profile lines are embedded at construction
+    assert scorer.score_all([old, new]) == 1   # only the cached job is scored
+    assert old.s1_score > 0 and new.s1_score == 0.0 and scorer.waiting == 1
+    assert not any(t.startswith("Customer Implementation") for t in seen)
+
+
+def test_embedding_cache_file_is_compact_numpy_not_json(tmp_path):
+    path = tmp_path / "vectors.npz"
+    cache = EmbeddingCache(path)
+    cache.embed(["a", "b"], _stub_embed)
+    cache.save()
+    assert path.read_bytes()[:2] == b"PK"      # a NumPy .npz (zip) archive
+    assert len(EmbeddingCache(path).vectors) == 2
