@@ -20,16 +20,23 @@ security = HTTPBasic()
 ACTIONS = {"apply": "applied", "save": "saved", "skip": "skipped"}
 
 
-def create_app(data_dir: Path | None = None) -> FastAPI:
+def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> FastAPI:
+    """`require_login=False` is for `serve --local-no-login` only, which binds to 127.0.0.1:
+    on one's own machine a login adds nothing. Any other host always needs the login."""
     app = FastAPI(title="Job Copilot", docs_url=None, redoc_url=None, openapi_url=None)
 
-    def auth(creds: HTTPBasicCredentials = Depends(security)) -> None:
+    def no_login() -> None:   # loopback-only local use; the serve command enforces 127.0.0.1
+        return None
+
+    def login(creds: HTTPBasicCredentials = Depends(security)) -> None:
         user = os.environ.get("JOBCOPILOT_SITE_USER", "")
         password = os.environ.get("JOBCOPILOT_SITE_PASSWORD", "")
         ok = bool(user and password) and secrets.compare_digest(creds.username.encode(), user.encode()) \
             and secrets.compare_digest(creds.password.encode(), password.encode())
         if not ok:  # a missing password in env locks the site rather than opening it
             raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": "Basic"})
+
+    auth = login if require_login else no_login
 
     @app.get("/")
     def index(request: Request, all: int = 0, page: int = 1, country: str = "", visa: str = "",

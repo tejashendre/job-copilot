@@ -19,6 +19,9 @@ def _registry_logging() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jobcopilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -47,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="run the website locally (Today page); needs the `site` extra")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--local-no-login", action="store_true",
+                       help="no login, only on 127.0.0.1 (this machine); refused for any other host")
     serve.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl or jobs_live.jsonl (default: data/)")
     args = parser.parse_args(argv)
 
@@ -118,15 +123,20 @@ def main(argv: list[str] | None = None) -> int:
 
         from jobcopilot import config
 
-        if not os.environ.get("JOBCOPILOT_SITE_PASSWORD"):
-            print("JOBCOPILOT_SITE_PASSWORD is not set: refusing to serve without a login")
+        if args.local_no_login:
+            if args.host not in LOOPBACK_HOSTS:
+                print("--local-no-login only serves on 127.0.0.1 or localhost; use a login for any other host")
+                return 1
+        elif not os.environ.get("JOBCOPILOT_SITE_PASSWORD"):
+            print("JOBCOPILOT_SITE_PASSWORD is not set: refusing to serve without a login "
+                  "(on this machine only, --local-no-login serves without one)")
             return 1
         import uvicorn
 
         from jobcopilot.site.app import create_app
 
         data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
-        uvicorn.run(create_app(data_dir), host=args.host, port=args.port)
+        uvicorn.run(create_app(data_dir, require_login=not args.local_no_login), host=args.host, port=args.port)
     return 0
 
 

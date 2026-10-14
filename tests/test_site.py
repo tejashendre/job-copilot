@@ -171,3 +171,16 @@ def test_old_three_column_label_file_is_upgraded(tmp_path):
     store.append_label(path, j, "no", "pure cold calling")
     assert path.read_text(encoding="utf-8").splitlines()[0] == ",".join(store.LABEL_COLUMNS)
     assert store.read_labels(path)["j1"]["label"] == "no"
+
+
+def test_local_no_login_mode_serves_without_credentials(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "")
+    monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
+    (tmp_path / "jobs_live.jsonl").write_text(json.dumps(job("a", "OPEN", 0.5).to_dict()), encoding="utf-8")
+    assert TestClient(create_app(tmp_path, require_login=False)).get("/?all=1").status_code == 200
+    assert TestClient(create_app(tmp_path)).get("/?all=1").status_code == 401   # default still locked
+
+
+def test_no_login_is_refused_for_a_non_loopback_host():
+    from jobcopilot import cli
+    assert cli.main(["serve", "--local-no-login", "--host", "0.0.0.0"]) == 1
