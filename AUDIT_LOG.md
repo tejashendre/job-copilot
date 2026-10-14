@@ -126,3 +126,7 @@
 - 4.3: enrichment cache keyed by content hash and rule/rate context (2,000-job benchmark: 17.87 s cold, 0.04 s warm); SmartRecruiters refetch budget 900 s / 6,000 requests per run; per-stage timings in the report. CI failed on `from tests.test_pipeline import`: bare pytest puts tests/ on sys.path and an installed third-party package owns the name `tests` (site-packages/tests); now `from test_pipeline import`. 567 tests.
 - 1.15: `jobcopilot names` from Ashby/Lever page titles: token-named rows 3,046 -> 283, 2,763 names changed, 97 s.
 - Review found a design bug: the workflow overwrote data/companies.csv with the data branch's copy, discarding every registry change on main (1.15 names, discoveries, sponsor flags). #29: `jobcopilot merge-state` keeps main's rows and copies only tier/run stats; on real files 15,924 rows, 2,763 names kept, 553 tier-1 kept. 578 tests.
+
+## 2026-10-14 - Collect crash on JSON nulls fixed (#30)
+- Runs 38444589698 (manual) and 38473641946 (first scheduled, 21:51 UTC) failed after ~20 min: TypeError in EnrichCache.key, location_raw None. Sources send explicit nulls and dict.get(key, "") returns None. Job.__post_init__ now turns None text fields into ""; cache key tolerant. 580 tests.
+- Real 320-board sample (40 per ATS) locally before merge: 326 boards ok, 0 failed, 18,098 live, enrich 16,392 + 1,706 from cache; timings collect 258 s, enrich 40 s, refetch 970 s, visa 74 s, s1 460 s (cold). Verification run 38518959913 started.
