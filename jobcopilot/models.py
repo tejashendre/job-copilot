@@ -104,6 +104,14 @@ class Job:
     s0_reason: str = ""            # why it was dropped, when it was
     s1_score: float = 0.0
 
+    def __post_init__(self) -> None:
+        # Text fields are never None. Sources send explicit nulls ({"location": null}), and
+        # dict.get(key, "") returns None for them; one such job crashed a whole collect run
+        # (the enrichment cache key joins title, description and location as text).
+        for f in fields(self):
+            if f.type in ("str", str) and getattr(self, f.name) is None:
+                setattr(self, f.name, "")
+
     def to_dict(self) -> dict:
         return asdict(self)
 
