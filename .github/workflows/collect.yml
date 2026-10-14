@@ -47,9 +47,9 @@ jobs:
       - name: Restore embedding cache
         uses: actions/cache/restore@v4
         with:
-          path: .cache/embeddings.json
-          key: collect-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: collect-embeddings-
+          path: .cache/embeddings.npz
+          key: collect-vectors-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: collect-vectors-
 
       # Enrichment by job hash: unchanged jobs are not enriched again (same save/restore pattern as embeddings).
       - name: Restore enrichment cache
@@ -120,12 +120,14 @@ jobs:
           key: collect-jobs-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save embedding cache
+        if: always()   # keep checkpointed work even when Collect is cut off
         uses: actions/cache/save@v4
         with:
-          path: .cache/embeddings.json
-          key: collect-embeddings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .cache/embeddings.npz
+          key: collect-vectors-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save enrichment cache
+        if: always()   # keep checkpointed work even when Collect is cut off
         uses: actions/cache/save@v4
         with:
           path: .cache/enrich.json

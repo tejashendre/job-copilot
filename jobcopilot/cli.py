@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         if not (data_dir / "companies.csv").exists():
             print(f"no registry: {data_dir / 'companies.csv'} is missing (slice 1.3 seeds it)")
             return 1
-        report = pipeline.collect(data_dir, embed_cache=config.ROOT / ".cache" / "embeddings.json",
+        report = pipeline.collect(data_dir, embed_cache=config.ROOT / ".cache" / "embeddings.npz",
                                    enrich_cache=config.ROOT / ".cache" / "enrich.json")
         for line in report.lines():
             print(line)

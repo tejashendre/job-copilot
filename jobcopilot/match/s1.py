@@ -8,12 +8,15 @@ Without fastembed the stage is skipped and every score stays 0.0, said in the ru
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
+import sys
+import time
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
+
+import numpy as np
 
 from jobcopilot.models import Job
 
@@ -42,38 +45,72 @@ def load_embedder(model: str = MODEL, cache_dir: Path = CACHE_DIR) -> EmbedFn | 
     except ImportError:
         return None
     m = TextEmbedding(model, cache_dir=str(cache_dir))
-    return lambda texts: [[float(x) for x in v] for v in m.embed(texts)]
+    # float32 rows, never Python float lists: 71,000 jobs x 384 dims as Python floats cost
+    # gigabytes of memory on a 7 GB runner.
+    return lambda texts: np.asarray(list(m.embed(texts)), dtype=np.float32).reshape(len(texts), -1)
+
+
+def _progress(msg: str) -> None:
+    """Progress on stderr, flushed, so a long or killed run shows where it was."""
+    print(f"{time.strftime('%H:%M:%S')} s1: {msg}", file=sys.stderr, flush=True)
 
 
 class EmbeddingCache:
     """Vectors by hash of the text that was embedded, so an unchanged job is not embedded again.
-    The key also covers the model name; a model change starts an empty cache. Stored as JSON."""
+    The key also covers the model name; a model change starts an empty cache. Stored as a NumPy
+    archive (keys + float32 matrix), about 109 MB for 71,000 jobs where JSON took 284 MB, and
+    checkpointed while embedding so a run cut off by a time limit keeps what it computed."""
+
+    CHECKPOINT = 5_000    # new vectors between saves while embedding
 
     def __init__(self, path: Path | None = None, model: str = MODEL):
         self.path = path
         self.model = model
-        self.vectors: dict[str, list[float]] = {}
+        self.vectors: dict[str, np.ndarray] = {}
         self.dirty = False
+        self.hits = 0
+        self.misses = 0
         if path is not None and path.exists():
             try:
-                raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                raw = {}
-            if isinstance(raw, dict) and raw.get("model") == model and isinstance(raw.get("vectors"), dict):
-                self.vectors = raw["vectors"]
+                with np.load(path, allow_pickle=False) as z:
+                    if str(z["model"]) == model:
+                        self.vectors = dict(zip((str(k) for k in z["keys"]), z["matrix"].astype(np.float32)))
+            except Exception:   # corrupt, old JSON format or unreadable: start empty
+                self.vectors = {}
 
     @staticmethod
     def key(text: str) -> str:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
 
-    def embed(self, texts: list[str], embed: EmbedFn) -> list[Sequence[float]]:
+    def embed(self, texts: list[str], embed: EmbedFn, *, seconds: float | None = None) -> list[np.ndarray | None]:
+        """Vectors in the order of `texts`; None for a text not embedded within `seconds`.
+        Texts are embedded in the order given, so callers put the newest jobs first."""
         keys = [self.key(t) for t in texts]
-        missing = {k: t for k, t in zip(keys, texts) if k not in self.vectors}
-        if missing:
-            for k, v in zip(missing, embed(list(missing.values()))):
-                self.vectors[k] = [round(float(x), 6) for x in v]
+        missing = list(dict.fromkeys(k for k in keys if k not in self.vectors))
+        by_key = dict(zip(keys, texts))
+        self.misses = len(missing)
+        self.hits = len(keys) - sum(1 for k in keys if k not in self.vectors)
+        _progress(f"{len(keys)} texts: {self.hits} from cache, {self.misses} to embed"
+                  + (f", budget {seconds:.0f}s" if seconds is not None else ""))
+        deadline = None if seconds is None else time.monotonic() + seconds
+        done = 0
+        for i in range(0, len(missing), self.CHECKPOINT):
+            if deadline is not None and time.monotonic() >= deadline:
+                break
+            chunk = missing[i:i + self.CHECKPOINT]
+            for j in range(0, len(chunk), 250):   # small batches so the deadline is checked often
+                if deadline is not None and time.monotonic() >= deadline:
+                    break
+                part = chunk[j:j + 250]
+                for k, v in zip(part, np.asarray(embed([by_key[k] for k in part]), dtype=np.float32)):
+                    self.vectors[k] = v
+                done += len(part)
             self.dirty = True
-        return [self.vectors[k] for k in keys]
+            self.save()
+            _progress(f"embedded {done}/{len(missing)}")
+        if done < len(missing):
+            _progress(f"time budget reached: {len(missing) - done} texts wait for the next run")
+        return [self.vectors.get(k) for k in keys]
 
     def prune(self, texts: list[str]) -> None:
         """Keep only vectors for the texts of this run, so the file does not grow without bound."""
@@ -86,7 +123,12 @@ class EmbeddingCache:
         if self.path is None or not self.dirty:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"model": self.model, "vectors": self.vectors}), encoding="utf-8")
+        keys = list(self.vectors)
+        matrix = np.stack([self.vectors[k] for k in keys]) if keys else np.zeros((0, 0), dtype=np.float32)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        with open(tmp, "wb") as fh:   # a file handle, so numpy does not append ".npz" to the name
+            np.savez(fh, model=np.array(self.model), keys=np.array(keys, dtype=str), matrix=matrix)
+        tmp.replace(self.path)
         self.dirty = False
 
 
@@ -133,20 +175,36 @@ def _unit(v: Sequence[float]) -> list[float]:
     return [x / n for x in v]
 
 
+def _unit_rows(m: np.ndarray) -> np.ndarray:
+    norms = np.linalg.norm(m, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    return m / norms
+
+
 class S1Scorer:
-    def __init__(self, profile_markdown: str, embed: EmbedFn, today: date, cache: EmbeddingCache | None = None):
+    def __init__(self, profile_markdown: str, embed: EmbedFn, today: date, cache: EmbeddingCache | None = None,
+                 embed_seconds: float | None = None):
         self.embed = embed
         self.cache = cache
+        self.embed_seconds = embed_seconds   # time budget for new vectors per run; None = no limit
+        self.waiting = 0
         self.today = today
         self.lines = profile_lines(profile_markdown)
         if not self.lines:
             raise ValueError("capability profile has no lines to match against")
-        self.profile = [_unit(v) for v in embed(self.lines)]
+        self.profile = _unit_rows(np.asarray(embed(self.lines), dtype=np.float32))
+
+    def similarities(self, vectors: np.ndarray) -> np.ndarray:
+        """Mean of each job's best TOP_K cosine matches among profile lines, all jobs at once."""
+        if len(vectors) == 0:
+            return np.zeros(0, dtype=np.float32)
+        sims = _unit_rows(np.asarray(vectors, dtype=np.float32)) @ self.profile.T
+        k = min(TOP_K, sims.shape[1])
+        top = np.sort(sims, axis=1)[:, -k:]
+        return np.maximum(0.0, top.mean(axis=1))
 
     def similarity(self, vec: Sequence[float]) -> float:
-        u = _unit(vec)
-        sims = sorted((sum(a * b for a, b in zip(u, p)) for p in self.profile), reverse=True)[:TOP_K]
-        return max(0.0, sum(sims) / len(sims))
+        return float(self.similarities(np.asarray([vec], dtype=np.float32))[0])
 
     def score_all(self, jobs: list[Job]) -> int:
         """Score every S0-passing job in place; dropped jobs get 0.0. Returns the number scored."""
@@ -154,14 +212,24 @@ class S1Scorer:
         for j in jobs:
             if not j.s0_pass:
                 j.s1_score = 0.0
+        # newest first: under a time budget, today's jobs are embedded before the backlog
+        passing.sort(key=lambda j: j.first_seen or "", reverse=True)
         texts = [duties_text(j) for j in passing]
+        started = time.monotonic()
         if self.cache is not None:
-            vectors = self.cache.embed(texts, self.embed) if texts else []
+            got = self.cache.embed(texts, self.embed, seconds=self.embed_seconds) if texts else []
             self.cache.prune(texts)
             self.cache.save()
         else:
-            vectors = self.embed(texts) if texts else []
-        for j, vec in zip(passing, vectors):
-            score = SIMILARITY_WEIGHT * self.similarity(vec) + FRESHNESS_WEIGHT * freshness(j, self.today)
+            got = list(np.asarray(self.embed(texts), dtype=np.float32)) if texts else []
+        ready = [(j, v) for j, v in zip(passing, got) if v is not None]
+        self.waiting = len(passing) - len(ready)
+        sims = self.similarities(np.stack([v for _, v in ready])) if ready else []
+        for (j, _), sim in zip(ready, sims):
+            score = SIMILARITY_WEIGHT * float(sim) + FRESHNESS_WEIGHT * freshness(j, self.today)
             j.s1_score = round(score, 4)
-        return len(passing)
+        for j, v in zip(passing, got):   # not embedded yet: no score until a later run embeds it
+            if v is None:
+                j.s1_score = 0.0
+        _progress(f"scored {len(ready)} jobs, {self.waiting} waiting, in {time.monotonic() - started:.0f}s")
+        return len(ready)

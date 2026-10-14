@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import sys
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -37,6 +38,7 @@ log = logging.getLogger(__name__)
 
 MAX_REFETCH = 6000  # SmartRecruiters posting requests per run; the rest wait for the next run
 REFETCH_SECONDS = 900  # time budget of the refetch stage, so a backlog drains over runs without stretching one
+S1_EMBED_SECONDS = 1200  # new S1 vectors per run (the model embeds ~16 texts/s on a laptop); newest jobs first
 REFETCH_STOP_AFTER = 5  # consecutive refetch failures before the stage stops; the rest wait for the next run
 
 
@@ -122,6 +124,10 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     def lap(stage: str) -> None:
         nonlocal t0
         timings[stage] = timings.get(stage, 0.0) + clock() - t0
+        # stderr and flushed: the report prints only at the end, so a run killed by a time
+        # limit used to leave no trace of where it was (13 Oct 2026).
+        print(f"{time.strftime('%H:%M:%S')} stage {stage} done in {clock() - t0:.0f}s "
+              f"(total {sum(timings.values()):.0f}s)", file=sys.stderr, flush=True)
         t0 = clock()
 
     def judge(fresh: list[Job]) -> None:  # S0 on fresh board jobs, so company pass counts and tiers are real
@@ -184,7 +190,11 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             j.s1_score = 0.0
     else:
         text = profile if profile is not None else (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
-        report.s1_scored = S1Scorer(text, embed, now.date(), EmbeddingCache(embed_cache) if embed_cache else None).score_all(jobs)
+        scorer = S1Scorer(text, embed, now.date(), EmbeddingCache(embed_cache) if embed_cache else None,
+                          embed_seconds=S1_EMBED_SECONDS if embed_cache else None)
+        report.s1_scored = scorer.score_all(jobs)
+        if scorer.waiting:
+            report.stage_notes.append(f"S1: {scorer.waiting} jobs wait for embedding (time budget); they score 0 until a later run")
         if max_tier1 is None:
             max_tier1 = int(config.preferences()["freshness"].get("max_tier1_boards", 1500))
         companies = read_companies(data_dir / "companies.csv")
