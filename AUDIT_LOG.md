@@ -130,3 +130,7 @@
 ## 2026-10-14 - Collect crash on JSON nulls fixed (#30)
 - Runs 38444589698 (manual) and 38473641946 (first scheduled, 21:51 UTC) failed after ~20 min: TypeError in EnrichCache.key, location_raw None. Sources send explicit nulls and dict.get(key, "") returns None. Job.__post_init__ now turns None text fields into ""; cache key tolerant. 580 tests.
 - Real 320-board sample (40 per ATS) locally before merge: 326 boards ok, 0 failed, 18,098 live, enrich 16,392 + 1,706 from cache; timings collect 258 s, enrich 40 s, refetch 970 s, visa 74 s, s1 460 s (cold). Verification run 38518959913 started.
+
+## 2026-10-14 - S1 timeout fixed (#31)
+- Run 38518959913 cancelled at 120 min: the stage before S1 finished at 57 min (onnxruntime warning at 06:49), S1 ran 63+ min with no output. Real-model benchmark: ~16 texts/s embedding on the laptop (2,000 jobs cold 123 s, warm 2.4 s); pure-Python similarity ~1.5 min per 71k; JSON vector cache 284 MB.
+- #31: float32 .npz vector cache (109 MB), checkpoint every 5,000, always() cache saves in the workflow, vectorised similarity (0.15 s per 71k, same scores, tested), 20-minute newest-first embedding budget per run (rest wait; verified with the real model: 500 per 20 s run, resumes), per-stage progress on stderr. numpy is a core dependency. 583 tests. Verification run 38533375993 started.
