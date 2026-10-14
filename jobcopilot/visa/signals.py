@@ -23,15 +23,17 @@ class Signals:
 
 class SignalMatcher:
     def __init__(self, phrases: dict[str, list[str]]):
-        self.positive = [re.compile(p, re.IGNORECASE) for p in phrases.get("positive", [])]
-        self.negative = [re.compile(p, re.IGNORECASE) for p in phrases.get("negative", [])]
+        self.positive = [_compile(p) for p in phrases.get("positive", [])]
+        self.negative = [_compile(p) for p in phrases.get("negative", [])]
 
     def find(self, text: str) -> Signals:
         text = re.sub(r"\s+", " ", (text or "").replace("’", "'"))
-        neg_spans = _spans(self.negative, text)
+        low = text.lower()
+        low = low if len(low) == len(text) else None   # lowercasing kept every position: the fast path applies
+        neg_spans = _spans(self.negative, text, low)
         out = Signals(negative=_quotes(neg_spans, text))
         pos_spans = []
-        for start, end in _spans(self.positive, text):
+        for start, end in _spans(self.positive, text, low):
             if any(start < n_end and n_start < end for n_start, n_end in neg_spans):
                 continue
             if _NEGATION.search(text[max(0, start - 40):start]):
@@ -41,11 +43,19 @@ class SignalMatcher:
         return out
 
 
-def _spans(patterns: list[re.Pattern], text: str) -> list[tuple[int, int]]:
+def _compile(pattern: str) -> tuple[re.Pattern, re.Pattern | None]:
+    """The phrase case-insensitive, and, when its source has no capital letter (so no escape such as \\S),
+    also case-sensitive for lowercased text: the same matches about 4x faster than re.I, which kept the visa
+    stage at minutes for 280,000 S0-pass jobs (slice 4.4)."""
+    return re.compile(pattern, re.IGNORECASE), (re.compile(pattern) if pattern == pattern.lower() else None)
+
+
+def _spans(patterns: list[tuple[re.Pattern, re.Pattern | None]], text: str, low: str | None) -> list[tuple[int, int]]:
     spans = []
-    for pat in patterns:
-        for m in pat.finditer(text):
-            end = _WORD_TAIL.match(text, m.end()).end()  # "sponsor" -> "sponsorship"
+    for any_case, lower_case in patterns:
+        pat, hay = (lower_case, low) if low is not None and lower_case is not None else (any_case, text)
+        for m in pat.finditer(hay):
+            end = _WORD_TAIL.match(hay, m.end()).end()  # "sponsor" -> "sponsorship"
             spans.append((m.start(), end))
     spans.sort()
     merged: list[tuple[int, int]] = []

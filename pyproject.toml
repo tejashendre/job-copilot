@@ -28,5 +28,6 @@ include = ["jobcopilot*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["live: hits real job-board APIs; excluded from CI by default"]
-addopts = "-m 'not live'"
+markers = ["live: hits real job-board APIs; excluded from CI by default",
+           "scale: 500,000 synthetic jobs (slice 4.4); excluded by default, CI runs it as its own job"]
+addopts = "-m 'not live and not scale'"

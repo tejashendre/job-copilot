@@ -1,5 +1,7 @@
 """S1 scoring, 0 tokens: rank S0-passing jobs by local embeddings of title + duties against
-config/capability_profile.md, plus freshness. S1 only orders jobs; it never drops one.
+config/capability_profile.md, plus freshness. Only the best `s1.max_embed_candidates` by the S0.5
+pre-rank (match/prerank.py) are embedded; the rest keep their pre-rank, scaled below every embedded
+score. S1 only orders jobs; it never drops one.
 
 Embeddings run on this machine (`fastembed`, optional group `match`); nothing is sent anywhere.
 Without fastembed the stage is skipped and every score stays 0.0, said in the run report.
@@ -28,6 +30,7 @@ FRESHNESS_WEIGHT = 0.15
 FRESH_DAYS = 30        # freshness falls from 1 (today) to 0 (this many days old)
 TOP_K = 3              # similarity = mean of the job's best TOP_K matches among profile lines
 DUTIES_CHARS = 500     # the model reads ~128 tokens; the rest of the text would be cut anyway
+PRERANK_SHARE = 0.9    # a job ranked by pre-rank only scores at most this share of the lowest embedded score
 
 EmbedFn = Callable[[list[str]], Sequence[Sequence[float]]]
 
@@ -36,6 +39,8 @@ _DUTIES = re.compile(
     r"(responsibilities|what you(?:'|’)ll do|what you will do|your role|the role|your mission|duties|your tasks|"
     r"key tasks|vos missions|vos responsabilit[ée]s|ihre aufgaben|deine aufgaben|aufgaben|tus funciones|"
     r"responsabilidades|funciones)", re.I)
+# The same pattern on lowercased text: about 4x faster than re.I, which mattered at 500,000 jobs (slice 4.4).
+_DUTIES_LOWER = re.compile(_DUTIES.pattern)
 
 
 def load_embedder(model: str = MODEL, cache_dir: Path = CACHE_DIR) -> EmbedFn | None:
@@ -154,7 +159,8 @@ def profile_lines(markdown: str) -> list[str]:
 
 def duties_text(job: Job) -> str:
     text = job.description or ""
-    m = _DUTIES.search(text)
+    low = text.lower()   # same positions unless lowercasing changed the length ("İ"): then the re.I path
+    m = _DUTIES_LOWER.search(low) if len(low) == len(text) else _DUTIES.search(text)
     start = m.start() if m else 0
     return f"{job.title}\n{' '.join(text[start:start + DUTIES_CHARS].split())}".strip()
 
@@ -188,6 +194,8 @@ class S1Scorer:
         self.cache = cache
         self.embed_seconds = embed_seconds   # time budget for new vectors per run; None = no limit
         self.waiting = 0
+        self.candidates = 0      # jobs sent to the model this run (slice 4.4)
+        self.prerank_only = 0    # passing jobs left to their pre-rank score
         self.today = today
         self.lines = profile_lines(profile_markdown)
         if not self.lines:
@@ -206,15 +214,27 @@ class S1Scorer:
     def similarity(self, vec: Sequence[float]) -> float:
         return float(self.similarities(np.asarray([vec], dtype=np.float32))[0])
 
-    def score_all(self, jobs: list[Job]) -> int:
-        """Score every S0-passing job in place; dropped jobs get 0.0. Returns the number scored."""
+    def score_all(self, jobs: list[Job], prerank: dict[str, float] | None = None,
+                  max_candidates: int | None = None) -> int:
+        """Score every S0-passing job in place; dropped jobs get 0.0. Returns the number scored by the model.
+
+        With `prerank` and `max_candidates`, only the best `max_candidates` by pre-rank are embedded
+        (slice 4.4). Every other passing job, and a candidate still waiting under the time budget, keeps
+        its pre-rank as the score, scaled below the lowest embedded score so the model decides the top."""
+        prerank = prerank or {}
         passing = [j for j in jobs if j.s0_pass]
         for j in jobs:
             if not j.s0_pass:
                 j.s1_score = 0.0
+        if max_candidates is not None and len(passing) > max_candidates:
+            passing.sort(key=lambda j: (-prerank.get(j.id, 0.0), j.id))
+            candidates, rest = passing[:max_candidates], passing[max_candidates:]
+        else:
+            candidates, rest = passing, []
+        self.candidates, self.prerank_only = len(candidates), len(rest)
         # newest first: under a time budget, today's jobs are embedded before the backlog
-        passing.sort(key=lambda j: j.first_seen or "", reverse=True)
-        texts = [duties_text(j) for j in passing]
+        candidates.sort(key=lambda j: j.first_seen or "", reverse=True)
+        texts = [duties_text(j) for j in candidates]
         started = time.monotonic()
         if self.cache is not None:
             got = self.cache.embed(texts, self.embed, seconds=self.embed_seconds) if texts else []
@@ -222,14 +242,22 @@ class S1Scorer:
             self.cache.save()
         else:
             got = list(np.asarray(self.embed(texts), dtype=np.float32)) if texts else []
-        ready = [(j, v) for j, v in zip(passing, got) if v is not None]
-        self.waiting = len(passing) - len(ready)
+        ready = [(j, v) for j, v in zip(candidates, got) if v is not None]
+        self.waiting = len(candidates) - len(ready)
         sims = self.similarities(np.stack([v for _, v in ready])) if ready else []
         for (j, _), sim in zip(ready, sims):
             score = SIMILARITY_WEIGHT * float(sim) + FRESHNESS_WEIGHT * freshness(j, self.today)
             j.s1_score = round(score, 4)
-        for j, v in zip(passing, got):   # not embedded yet: no score until a later run embeds it
-            if v is None:
-                j.s1_score = 0.0
-        _progress(f"scored {len(ready)} jobs, {self.waiting} waiting, in {time.monotonic() - started:.0f}s")
+        floor = min((j.s1_score for j, _ in ready), default=1.0)
+        waiting = [j for j, v in zip(candidates, got) if v is None]   # not embedded yet: a later run will
+        for j in rest + waiting:
+            j.s1_score = scaled_prerank(prerank.get(j.id, 0.0), floor)
+        _progress(f"scored {len(ready)} jobs, {self.waiting} waiting, {len(rest)} by pre-rank only, "
+                  f"in {time.monotonic() - started:.0f}s")
         return len(ready)
+
+
+def scaled_prerank(prerank: float, floor: float) -> float:
+    """A pre-rank (0..1) as an S1 score strictly below `floor`, the lowest embedded score (when it is
+    above 0). Truncated, not rounded, to 4 decimals, so rounding cannot lift it to the floor."""
+    return math.floor(PRERANK_SHARE * floor * max(0.0, min(1.0, prerank)) * 10_000) / 10_000

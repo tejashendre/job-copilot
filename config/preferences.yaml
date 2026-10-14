@@ -45,3 +45,7 @@ freshness:
 
 site:
   max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
+
+s1:
+  max_embed_candidates: 15000    # S0-pass jobs sent to the embedding model per run, best pre-rank first;
+                                 # the rest keep their pre-rank score, below every embedded score

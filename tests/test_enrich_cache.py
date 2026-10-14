@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 from jobcopilot import pipeline
 from jobcopilot.collect import runner
 from jobcopilot.enrich import cache as cache_mod
 from jobcopilot.enrich import enrich_job
-from jobcopilot.enrich.cache import EnrichCache, make_context
+from jobcopilot.enrich.cache import KEEP_DAYS, EnrichCache, make_context
 from jobcopilot.models import Job, job_id
 from jobcopilot.registry.store import write_companies
 from test_pipeline import _co, _collect, _job, feeds  # noqa: F401  (pytest puts tests/ on sys.path; "tests" can be shadowed by an installed package)
@@ -68,13 +70,20 @@ def test_posting_salary_is_kept_and_not_overwritten_by_a_cached_text_salary(tmp_
 def test_unreadable_cache_file_is_ignored_and_gone_jobs_are_pruned(tmp_path):
     path = tmp_path / "e.json"
     path.write_text("{not json", encoding="utf-8")
-    c = EnrichCache(path, make_context(None))
+    day = date(2026, 10, 1)
+    c = EnrichCache(path, make_context(None), today=day)
     c.enrich(_j("1"))
     c.enrich(_j("2", title="Other"))
     c.save()
-    d = EnrichCache(path, make_context(None))
+    # Slice 4.4: an entry not used in a run is kept for KEEP_DAYS, because an S0-dropped job is stored
+    # minimal and is enriched again only when its board is read (tier 2: once a week).
+    d = EnrichCache(path, make_context(None), today=day + timedelta(days=7))
     d.enrich(_j("1"))
     d.save()
+    assert len(EnrichCache(path, make_context(None)).entries) == 2
+    e = EnrichCache(path, make_context(None), today=day + timedelta(days=KEEP_DAYS + 1))
+    e.enrich(_j("1"))
+    e.save()
     assert len(EnrichCache(path, make_context(None)).entries) == 1
 
 

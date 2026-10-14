@@ -56,11 +56,30 @@ def load_jobs(path: Path) -> list[Job]:
         return [Job.from_dict(json.loads(line)) for line in fh if line.strip()]
 
 
+# What the working file keeps of an S0-dropped job: enough for absent = closed (ats, board, last_seen),
+# the unverified-job expiry, first_seen and repost detection (company, title, location_raw), plus the
+# fields Job needs to be built. About half the live jobs are dropped, and nothing else reads them.
+MINIMAL_FIELDS = ("id", "ats", "board", "external_id", "company", "title", "url", "location_raw",
+                  "first_seen", "last_seen", "status", "s0_reason")
+
+
+def is_dropped(job: Job) -> bool:
+    """S0 dropped the job (it carries a reason). Such a job is kept as a minimal record only."""
+    return not job.s0_pass and bool(job.s0_reason)
+
+
+def record(job: Job) -> dict:
+    """The working-file line for a job: the full record, or the minimal one for an S0 drop."""
+    if is_dropped(job):
+        return {f: getattr(job, f) for f in MINIMAL_FIELDS}
+    return job.to_dict()
+
+
 def save_jobs(path: Path, jobs: list[Job]) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     with open(tmp, "w", encoding="utf-8") as fh:
         for j in sorted(jobs, key=lambda j: j.id):
-            fh.write(json.dumps(j.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
+            fh.write(json.dumps(record(j), ensure_ascii=False, sort_keys=True) + "\n")
     os.replace(tmp, path)
 
 

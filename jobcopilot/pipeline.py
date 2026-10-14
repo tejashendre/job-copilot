@@ -1,5 +1,9 @@
 """One `jobcopilot collect` run: boards and feeds (keyless and keyed) -> enrichment -> S0 -> SmartRecruiters
-descriptions for S0 passers -> visa -> reposts -> S1 -> tiers -> site file.
+descriptions for S0 passers -> visa (S0 passers) -> reposts -> S0.5 pre-rank -> S1 -> tiers -> site file.
+
+Work is bounded by what can reach the site, not by the size of the market (slice 4.4): an S0-dropped job is
+stored as a minimal record (runner.MINIMAL_FIELDS) and is not enriched, judged or checked again until its
+board is read; only the best `s1.max_embed_candidates` by pre-rank go to the embedding model.
 
 The runner (collect/runner.py) fetches and merges; this module adds the stages that need the merged job
 set and rewrites data/jobs_live.jsonl once at the end (sorted by id; `s1_score` carries the rank), then
@@ -8,6 +12,7 @@ data/site_jobs.jsonl (the slim file that is published). Each stage reports a cou
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import sys
@@ -29,6 +34,7 @@ from jobcopilot.enrich.cache import EnrichCache, make_context
 from jobcopilot.enrich.descriptions import refetch_description
 from jobcopilot.enrich.reposts import repost_counts
 from jobcopilot.match import S0Rules, S1Scorer, load_embedder
+from jobcopilot.match.prerank import max_embed_candidates_from_config, prerank
 from jobcopilot.match.s1 import EmbeddingCache, EmbedFn
 from jobcopilot.models import Ats, Job, RunHealth
 from jobcopilot.registry.store import read_companies, write_companies
@@ -57,6 +63,10 @@ class PipelineReport:
     s0_drops: Counter = field(default_factory=Counter)
     visa: Counter = field(default_factory=Counter)
     s1_scored: int = 0
+    prerank: int = 0           # S0-pass jobs given a pre-rank score
+    embed_candidates: int = 0  # of those, sent to the embedding model (top s1.max_embed_candidates)
+    embed_cap: int = 0
+    s1_waiting: int = 0        # candidates not embedded within the time budget
     tier1: int | None = None   # None = tiers not re-ranked (S1 skipped)
     site_jobs: int = 0
     stage_notes: list[str] = field(default_factory=list)
@@ -74,9 +84,13 @@ class PipelineReport:
             + (f" ({', '.join(f'{k} {n}' for k, n in sorted(self.s0_drops.items()))})" if self.s0_drops else ""),
             f"descriptions: {self.descriptions_refetched} refetched, {self.descriptions_failed} failed, "
             f"{self.descriptions_pending} pending, {self.descriptions_not_needed} not needed (S0 drop)",
-            "visa:     " + ", ".join(f"{v} {self.visa.get(v, 0)}" for v in ("OPEN", "CHECK", "CLOSED")),
+            "visa:     " + ", ".join(f"{v} {self.visa.get(v, 0)}" for v in ("OPEN", "CHECK", "CLOSED"))
+            + " (S0 pass only)",
             f"reposts:  {self.reposts} jobs flagged",
-            f"s1:       {self.s1_scored} scored",
+            f"prerank:  {self.prerank} S0-pass jobs ranked, top {self.embed_candidates} sent to S1 "
+            f"(s1.max_embed_candidates {self.embed_cap})",
+            f"s1:       {self.s1_scored} scored by embeddings, {self.prerank - self.s1_scored} keep the pre-rank score "
+            f"({self.s1_waiting} of them wait for embedding)",
             "tiers:    " + (f"{self.tier1} boards tier 1" if self.tier1 is not None else "unchanged (no S1 scores)"),
             f"site:     {self.site_jobs} jobs in {publish.SITE_FILE}",
         ]
@@ -107,16 +121,17 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             sleep: Callable[[float], None] = runner.time.sleep, s0: S0Rules | None = None,
             visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True, embed_cache: Path | None = None,
             enrich_cache: Path | None = None,
-            profile: str | None = None, max_tier1: int | None = None, max_site_jobs: int | None = None) -> PipelineReport:
+            profile: str | None = None, max_tier1: int | None = None, max_site_jobs: int | None = None,
+            max_embed_candidates: int | None = None) -> PipelineReport:
     now = now or datetime.now(timezone.utc)
     jobs_path = data_dir / "jobs_live.jsonl"
-    previous = runner.load_jobs(jobs_path)
-    known_text = {j.id: j.description for j in previous if j.description}
+    previous, known_text = _previous_run(jobs_path)
     rates = rates if rates is not None else _optional_rates()
     skills = skills if skills is not None else _optional_skills()
     s0 = s0 or S0Rules()
     from jobcopilot.enrich import esco
-    cache = EnrichCache(enrich_cache, make_context(rates, esco.DEFAULT_CACHE.name if skills is not None else ""))
+    cache = EnrichCache(enrich_cache, make_context(rates, esco.DEFAULT_CACHE.name if skills is not None else ""),
+                        today=now.date())
     timings: dict[str, float] = {}
     clock = time.monotonic
     t0 = clock()
@@ -138,21 +153,26 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     report = PipelineReport(health)
     lap("collect")
     jobs = runner.load_jobs(jobs_path)
+    # S0-dropped jobs arrive as minimal records (dropped by the judge pass this run, or kept from an
+    # earlier run for a board not read now): they keep their verdict and skip every stage below.
+    work = [j for j in jobs if not runner.is_dropped(j)]
 
     if rates is None:
         report.stage_notes.append("no config/fx_rates.yaml: salaries stay unconverted")
     if skills is None:
         report.stage_notes.append("no ESCO cache: skills left empty (python3 -m jobcopilot.enrich.esco)")
-    for j in jobs:  # SmartRecruiters lists carry no text: reuse yesterday's before judging
+    for j in work:  # SmartRecruiters lists carry no text: reuse yesterday's before judging
         if j.ats == Ats.SMARTRECRUITERS.value and not j.description and j.id in known_text:
             j.description = known_text[j.id]
+    del known_text
     lap("load")
-    for j in jobs:
+    for j in work:
         cache.enrich(j, rates=rates, skills=skills)
-    report.enriched = len(jobs)
-    report.enrich_cached = max(0, len(jobs) - cache.misses)  # misses count the judge pass too: one per changed job
+    # Distinct texts enriched this run, by the judge pass (fresh board jobs) or here; a miss is a changed text.
+    report.enriched = len(cache.used)
+    report.enrich_cached = len(cache.used) - cache.misses
     lap("enrich")
-    s0.apply_all(jobs)
+    s0.apply_all(work)
     lap("s0")
 
     own_client = client is None
@@ -168,9 +188,13 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     report.s0_pass = sum(j.s0_pass for j in jobs)
     report.s0_drops = Counter(j.s0_reason.split(":", 1)[0] for j in jobs if not j.s0_pass)
 
+    passing = [j for j in work if j.s0_pass]
+    for j in work:   # a dropped job never reaches the site, so no verdict is spent on it
+        if not j.s0_pass:
+            j.visa = j.visa_reason = ""
     visa = visa or VisaEngine(today=now.date())
-    visa.apply_all(jobs, read_companies(data_dir / "companies.csv"))
-    report.visa = Counter(j.visa for j in jobs)
+    visa.apply_all(passing, read_companies(data_dir / "companies.csv"))
+    report.visa = Counter(j.visa for j in passing)
     lap("visa")
 
     live_ids = {j.id for j in jobs}
@@ -182,19 +206,27 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     cache.save()
     lap("reposts")
 
+    text = profile if profile is not None else (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
+    pre = prerank(passing, text, now.date(), skills)
+    report.prerank = len(pre)
+    report.embed_cap = max_embed_candidates if max_embed_candidates is not None else max_embed_candidates_from_config()
+    lap("prerank")
+
     if embed is None and use_embeddings:
         embed = load_embedder()
     if embed is None:
-        report.stage_notes.append("S1 skipped: fastembed not installed (pip install -e \".[match]\"), scores stay 0")
+        report.stage_notes.append("S1 skipped: fastembed not installed (pip install -e \".[match]\"), "
+                                  "scores are the pre-rank only")
         for j in jobs:
-            j.s1_score = 0.0
+            j.s1_score = round(pre[j.id], 4) if j.id in pre else 0.0
     else:
-        text = profile if profile is not None else (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
         scorer = S1Scorer(text, embed, now.date(), EmbeddingCache(embed_cache) if embed_cache else None,
                           embed_seconds=S1_EMBED_SECONDS if embed_cache else None)
-        report.s1_scored = scorer.score_all(jobs)
+        report.s1_scored = scorer.score_all(jobs, pre, report.embed_cap)
+        report.embed_candidates, report.s1_waiting = scorer.candidates, scorer.waiting
         if scorer.waiting:
-            report.stage_notes.append(f"S1: {scorer.waiting} jobs wait for embedding (time budget); they score 0 until a later run")
+            report.stage_notes.append(f"S1: {scorer.waiting} jobs wait for embedding (time budget); "
+                                      "they keep the pre-rank score until a later run")
         if max_tier1 is None:
             max_tier1 = int(config.preferences()["freshness"].get("max_tier1_boards", 1500))
         companies = read_companies(data_dir / "companies.csv")
@@ -209,6 +241,24 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     lap("save")
     report.stage_seconds = timings
     return report
+
+
+def _previous_run(path: Path) -> tuple[list[Job], dict[str, str]]:
+    """The last run's jobs as minimal records (repost history needs only their key fields; full copies of
+    500,000 jobs next to this run's cost gigabytes on a 7 GB runner), and the SmartRecruiters texts by id."""
+    previous: list[Job] = []
+    known_text: dict[str, str] = {}
+    if not path.exists():
+        return previous, known_text
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            if d.get("ats") == Ats.SMARTRECRUITERS.value and d.get("description"):
+                known_text[d["id"]] = d["description"]
+            previous.append(Job.from_dict({f: d[f] for f in runner.MINIMAL_FIELDS if f in d}))
+    return previous, known_text
 
 
 def _fill_descriptions(jobs: list[Job], report: PipelineReport, client: httpx.Client, refetch) -> list[Job]:
