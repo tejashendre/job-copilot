@@ -184,3 +184,44 @@ def test_local_no_login_mode_serves_without_credentials(tmp_path, monkeypatch):
 def test_no_login_is_refused_for_a_non_loopback_host():
     from jobcopilot import cli
     assert cli.main(["serve", "--local-no-login", "--host", "0.0.0.0"]) == 1
+
+
+def test_label_mode_saves_reason_tags_and_moves_to_the_next_job(client, tmp_path, monkeypatch):
+    labels = tmp_path / "labels.csv"
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(labels))
+    page = client.get("/label", auth=AUTH).text
+    first = page.split('action="/label/', 1)[1].split('"', 1)[0]
+    assert "Needs a language" in page and "Labelled 0 of 30" in page
+    r = client.post(f"/label/{first}", data={"label": "no", "tag": ["language", "too_senior"], "note": ""},
+                    auth=AUTH, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/label"
+    from jobcopilot.site import store
+    row = store.read_labels(labels)[first]
+    assert row["label"] == "no" and row["tags"] == "language,too_senior"
+    assert row["reason"].startswith("Needs a language")
+    second = client.get("/label", auth=AUTH).text.split('action="/label/', 1)[1].split('"', 1)[0]
+    assert second != first
+
+
+def test_label_mode_needs_a_reason_and_skip_moves_on(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
+    page = client.get("/label", auth=AUTH).text
+    first = page.split('action="/label/', 1)[1].split('"', 1)[0]
+    assert client.post(f"/label/{first}", data={"label": "apply"}, auth=AUTH).status_code == 422
+    nxt = client.get(f"/label?skip={first}", auth=AUTH).text.split('action="/label/', 1)[1].split('"', 1)[0]
+    assert nxt != first
+
+
+def test_label_queue_shows_one_job_per_company_title_and_rotates_buckets():
+    from jobcopilot.models import Job
+    from jobcopilot.site import labelling
+
+    def j(i, title, visa="CHECK", score=0.5, country=""):
+        return Job(id=i, ats="greenhouse", board="b", external_id=i, company="Acme", title=title,
+                   url=f"https://x/{i}", visa=visa, s1_score=score, s0_pass=True, country=country)
+    jobs = [j("1", "Ops Lead", score=0.9), j("2", "Ops Lead", score=0.8),   # same role, two cities
+            j("3", "Onboarding", visa="OPEN", score=0.2), j("4", "Analyst", country="FR", score=0.1)]
+    pool = labelling.candidates(jobs, {}, set())
+    assert [x.id for x in pool].count("2") == 0          # duplicate title collapsed
+    picks = [labelling.next_job(jobs, {str(k): {"label": "no"} for k in range(n)}, set())[1] for n in range(4)]
+    assert set(picks) >= {"top", "open", "priority"}

@@ -29,7 +29,7 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 - {{ total }} roles{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.
 {% if show_all %}<a href="/">Back to new</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
 </p>
-<p class="progress">Labelled: {{ labels|length }} of 30 (more is better; change a label any time, the latest counts)</p>
+<p class="progress">Labelled: {{ labels|length }} of 30 - <a href="/label">Fast label mode (one job at a time, one-click reasons)</a></p>
 <form method="get" action="/" class="filters">
   {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
   <label>Country <select name="country"><option value="">any</option>

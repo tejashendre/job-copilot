@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label - Job Copilot</title>
+<style>
+:root { --ink: #1b1b1b; --muted: #5a5a5a; --line: #d9d9d9; --apply: #1f7a3d; --maybe: #9a6b00; --no: #a12a2a; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 1rem auto; padding: 0 1rem; color: var(--ink); background: #fafafa; }
+header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
+.progress { font-weight: 600; } .muted { color: var(--muted); font-size: .9rem; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin: .75rem 0; }
+h1 { font-size: 1.35rem; margin: .1rem 0; } h1 a { color: inherit; }
+.company { font-size: 1.05rem; color: var(--muted); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .75rem 0; font-size: .95rem; }
+dt { color: var(--muted); } dd { margin: 0; }
+.excerpt { font-size: .95rem; color: #333; border-left: 3px solid var(--line); padding-left: .75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0; }
+.chip input { position: absolute; opacity: 0; }
+.chip span { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: .25rem .7rem; cursor: pointer; background: #fff; font-size: .9rem; user-select: none; }
+.chip input:checked + span { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
+.chip input:focus-visible + span { outline: 2px solid #3a6ea5; }
+.key { font-size: .75rem; opacity: .6; margin-right: .2rem; }
+input[name=note] { width: 100%; box-sizing: border-box; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.actions button, .skip { font: inherit; font-weight: 600; padding: .55rem 1.1rem; border-radius: 6px; border: 0; color: #fff; cursor: pointer; }
+.b-apply { background: var(--apply); } .b-maybe { background: var(--maybe); } .b-no { background: var(--no); }
+.skip { background: #e8e8e8; color: var(--ink); text-decoration: none; font-weight: 500; }
+.hint { font-size: .85rem; color: var(--muted); margin-top: .5rem; }
+@media (max-width: 600px) { body { font-size: 15px; } dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="progress">Labelled {{ labelled }} of 30</span>
+  <span class="muted">apply {{ counts.apply }} - maybe {{ counts.maybe }} - no {{ counts.no }} - <a href="/?all=1">list view</a></span>
+</header>
+
+{% if job %}
+<div class="card">
+  <div class="muted">Showing a {{ {"top": "top-ranked", "open": "visa OPEN", "priority": "priority-country", "spread": "random"}[bucket] }} job, so the labels cover the whole range.</div>
+  <h1>{% if job.url.startswith(("http://", "https://")) %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">{{ job.title }}</a>{% else %}{{ job.title }}{% endif %}</h1>
+  <div class="company">{{ job.company }}</div>
+  <dl>{% for k, v in facts %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+  {% if excerpt %}<div class="excerpt">{{ excerpt }}</div>{% else %}<p class="muted">No description in the list; open the title for the full posting.</p>{% endif %}
+
+  <form method="post" action="/label/{{ job.id }}" id="f">
+    <input type="hidden" name="skip" value="{{ skip }}">
+    <div class="chips">
+      {% for tag, text in reasons.items() %}
+      <label class="chip"><input type="checkbox" name="tag" value="{{ tag }}"><span>{% if loop.index <= 9 %}<span class="key">{{ loop.index }}</span>{% endif %}{{ text }}</span></label>
+      {% endfor %}
+    </div>
+    <input name="note" placeholder="Optional note in your own words" autocomplete="off">
+    <div class="actions">
+      <button class="b-apply" name="label" value="apply">Apply <span class="key">A</span></button>
+      <button class="b-maybe" name="label" value="maybe">Maybe <span class="key">M</span></button>
+      <button class="b-no" name="label" value="no">No <span class="key">N</span></button>
+      <a class="skip" href="/label?skip={{ skip_next }}">Not sure, next <span class="key">S</span></a>
+    </div>
+  </form>
+  <p class="hint">Pick one or more reasons (or press 1-9), then A, M or N. Judge interest and fit, not your chances.</p>
+</div>
+{% else %}
+<div class="card"><h1>Nothing left to label</h1><p>Every job in this list has a label or was skipped. <a href="/label">Start again</a> to see skipped ones.</p></div>
+{% endif %}
+
+<script>
+// Keyboard: 1-9 toggle a reason, A/M/N label, S skips. Ignored while typing in the note.
+document.addEventListener("keydown", function (e) {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  var f = document.getElementById("f"); if (!f) return;
+  var k = e.key.toLowerCase();
+  if (k >= "1" && k <= "9") {
+    var box = f.querySelectorAll("input[name=tag]")[parseInt(k, 10) - 1];
+    if (box) { box.checked = !box.checked; e.preventDefault(); }
+  } else if (k === "a" || k === "m" || k === "n") {
+    var btn = f.querySelector("button[value=" + {a: "apply", m: "maybe", n: "no"}[k] + "]");
+    if (btn) { e.preventDefault(); btn.click(); }
+  } else if (k === "s") {
+    var skip = document.querySelector("a.skip"); if (skip) { e.preventDefault(); skip.click(); }
+  }
+});
+</script>
+</body>
+</html>
