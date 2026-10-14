@@ -98,6 +98,13 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 
 - [ ] **L.1 (local, reviewer)** Common Crawl: one unreadable index block aborts the whole run; skip it, record it, continue. Re-run Workable discovery from the home network to work through the 6,152 unverified tokens.
 
+- [ ] **4.4 Scale to the full registry** (O; ARCH 3, 6)
+  Measured run 38533375993 (14 Oct, 80 min, success): 2,911 boards, 145,792 jobs seen, 185,032 live (98,936 the run before: weekly rotation keeps adding boards' jobs; on track for 500,000+ once every board has been read). Timings: collect 1,484 s, enrich 385 s, refetch 950 s, visa 276 s, S1 1,252 s with the 20-min budget: 16,250 embedded at ~13.5 texts/s, 87,406 waiting, 107,868 jobs scored 0. Work must be bounded by what can reach the site, not by the size of the market.
+  1. Working file keeps full records only for S0-pass jobs; S0-dropped jobs keep a minimal record (id, ats, board, title, first_seen, last_seen, s0_reason) so absent = closed and repost detection still work.
+  2. A zero-AI pre-rank (S0.5) for every S0-pass job: lexical overlap (TF-IDF or BM25 over title + duties) with capability_profile.md plus ESCO skill overlap (enrichment already maps skills), plus freshness. Only the top `s1.max_embed_candidates` (new key, default 15000) by pre-rank, newest first, go to the embedding model; the rest keep their pre-rank as the score, scaled below any embedded score so the model still decides the top of the list.
+  3. Visa runs on S0-pass jobs only; enrichment of unchanged jobs stays cached.
+  4. Done when: a test with 500,000 synthetic jobs keeps every stage except collect under 10 minutes on CI hardware; one real workflow run finishes under 90 minutes; the collect report shows pre-rank and embed counts.
+
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 
 - [ ] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked.

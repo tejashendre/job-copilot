@@ -134,3 +134,8 @@
 ## 2026-10-14 - S1 timeout fixed (#31)
 - Run 38518959913 cancelled at 120 min: the stage before S1 finished at 57 min (onnxruntime warning at 06:49), S1 ran 63+ min with no output. Real-model benchmark: ~16 texts/s embedding on the laptop (2,000 jobs cold 123 s, warm 2.4 s); pure-Python similarity ~1.5 min per 71k; JSON vector cache 284 MB.
 - #31: float32 .npz vector cache (109 MB), checkpoint every 5,000, always() cache saves in the workflow, vectorised similarity (0.15 s per 71k, same scores, tested), 20-minute newest-first embedding budget per run (rest wait; verified with the real model: 500 per 20 s run, resumes), per-stage progress on stderr. numpy is a core dependency. 583 tests. Verification run 38533375993 started.
+
+## 2026-10-14 - Run 38533375993 succeeded after #31; scale is the next limit
+- 80 min, published. Progress logs show: collect 1,484 s (2,911 boards ok, 2 failed), enrich 385 s (11,347 cached of 185,032), refetch 950 s (4,358), visa 276 s, S1 1,252 s: vector cache empty (new .npz key), 16,250 embedded at ~13.5 texts/s, 87,406 waiting under the budget. 185,032 live jobs (98,936 the run before): the weekly rotation keeps adding boards' jobs.
+- Also merged: #32 label buttons on the Today page (config/eval_labels.csv, counter, latest label wins) and #33 `serve --local-no-login` (loopback only; Chrome had failed 14 Basic-auth attempts). Tejas is labelling on the local site with the 13 Oct site file.
+- Slice 4.4 written: bound work by what can reach the site (minimal records for S0 drops, zero-AI pre-rank, embed only the top 15,000 candidates, visa on S0-pass only).
