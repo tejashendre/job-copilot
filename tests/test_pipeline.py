@@ -115,11 +115,11 @@ def test_smartrecruiters_refetch_reuse_failure_and_cap(tmp_path, feeds, monkeypa
 
 def test_enrichment_and_repost_counts_on_live_jobs(tmp_path, feeds):
     write_companies(tmp_path / "companies.csv", [_co("acme")])
-    gone = _job("greenhouse", "acme", "old", title="Data Engineer", location_raw="Berlin, Germany", company="Acme Inc")
+    gone = _job("greenhouse", "acme", "old", title="Partner Manager", location_raw="Berlin, Germany", company="Acme Inc")
     runner.save_jobs(tmp_path / "jobs_live.jsonl", [gone])  # closed in this run: becomes repost history
-    a = _job("greenhouse", "acme", "new", title="Senior Data Engineer", location_raw="Berlin, Germany",
+    a = _job("greenhouse", "acme", "new", title="Senior Partner Manager", location_raw="Berlin, Germany",
              description="Great role in Berlin. 5+ years of experience required. Salary 60000 USD per year.")
-    b = _job("greenhouse", "acme", "new2", title="Data Engineer", location_raw="Berlin, Germany")
+    b = _job("greenhouse", "acme", "new2", title="Partner Manager", location_raw="Berlin, Germany")
     rep = _collect(tmp_path, {("greenhouse", "acme"): [a, b], ("feed", "remotive"): [], ("feed", "jobicy"): []})
     by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
     assert by_ext["new"].seniority == "senior" and by_ext["new"].country == "DE"
@@ -230,9 +230,10 @@ def test_visa_s0_and_s1_are_written_and_company_pass_counts_are_real(tmp_path, f
                               ("feed", "remotive"): [], ("feed", "jobicy"): []},
                    embed=embed, profile="# P\n\n## Proven\n\n- Partner onboarding for customers.\n")
     by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
-    assert all(j.visa in ("OPEN", "CHECK", "CLOSED") and j.visa_reason for j in by_ext.values())
+    assert all(by_ext[e].visa in ("OPEN", "CHECK", "CLOSED") and by_ext[e].visa_reason for e in ("fit", "far"))
+    assert by_ext["dev"].visa == "" and by_ext["dev"].visa_reason == ""   # slice 4.4: visa on S0 pass only
     assert by_ext["fit"].s1_score > by_ext["far"].s1_score > 0 and by_ext["dev"].s1_score == 0.0
-    assert rep.s1_scored == 2 and sum(rep.visa.values()) == 3
+    assert rep.s1_scored == 2 and sum(rep.visa.values()) == 2
     cos = {c.board: c for c in read_companies(tmp_path / "companies.csv")}
     assert cos["acme"].last_pass_count == 2 and cos["devshop"].last_pass_count == 0
     text = "\n".join(rep.lines())
@@ -251,7 +252,9 @@ def test_s1_is_skipped_with_a_note_when_fastembed_is_missing(tmp_path, feeds, mo
     rep = _collect(tmp_path, {("greenhouse", "acme"): [_job("greenhouse", "acme", "1", s1_score=0.7)],
                               ("feed", "remotive"): [], ("feed", "jobicy"): []}, use_embeddings=True)
     assert any(n.startswith("S1 skipped: fastembed not installed") for n in rep.stage_notes)
-    assert runner.load_jobs(tmp_path / "jobs_live.jsonl")[0].s1_score == 0.0
+    # Slice 4.4: without the model the pre-rank is the score (the stale 0.7 is replaced), and tiers stay as they were.
+    job = runner.load_jobs(tmp_path / "jobs_live.jsonl")[0]
+    assert job.s1_score != 0.7 and 0 < job.s1_score <= 1 and rep.prerank == 1 and rep.tier1 is None
 
 
 def test_collect_workflow_is_scheduled_and_publishes_only_the_data_branch():

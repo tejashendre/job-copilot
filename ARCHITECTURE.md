@@ -116,8 +116,12 @@ are regular expressions under `signals` in `config/visa_rules.yaml`; matches are
 
 ```
  S0 rules, 0 tokens       closed, language, visa CLOSED, duplicates, ghost signals
- S1 scoring, 0 tokens     ESCO skill overlap + local embeddings vs capability profile
-                          + freshness. Ranks; never blocks on soft requirements
+ S0.5 pre-rank, 0 tokens BM25 of title + duties vs capability profile + ESCO skill
+                          overlap + freshness, for every S0-pass job (match/prerank.py)
+ S1 scoring, 0 tokens     local embeddings vs capability profile + freshness, for the top
+                          s1.max_embed_candidates (15,000) by pre-rank only; the rest keep
+                          their pre-rank, scaled below the lowest embedded score, so the
+                          model decides the top. Ranks; never blocks on soft requirements
  S2 triage, cheap LLM     5-10 jobs per call -> requirement map
  S3 dossier, strong LLM   ~30 best jobs/day -> Fit-and-Reach dossier
 ```
@@ -142,6 +146,12 @@ for the next run. Only the public-safe capability profile is sent to any provide
 No model runs on the Oracle VPS. Mistral is excluded (13 Oct 2026): its terms limit API access to
 business customers and forbid individuals using it for personal projects, and the Free plan
 shows keys as inactive.
+
+**Bounded work (slice 4.4):** the market grows (185,032 live jobs on 14 Oct 2026, 500,000+ once every
+board is read), so the work of a run is bounded by what can reach the site. An S0-dropped job is stored as a
+minimal record and is not enriched, judged, checked for visa or embedded again until its board is read; visa
+runs on S0-pass jobs only; only the pre-rank's top candidates are embedded. A test with 500,000 synthetic
+jobs (`pytest -m scale`, its own CI job) keeps every stage except collect under 10 minutes.
 
 **Evaluation set:** 30 jobs labelled by Tejas (apply / maybe / no + reason). Every rule
 or prompt change must keep agreement with the labels, and no fitting job may be
@@ -214,7 +224,10 @@ new files stay readable.
 
 **Storage:** flat files. `jobs_live.jsonl` is the working file: sorted by id, descriptions trimmed
 to 6,000 characters and refetched on demand; about 330 MB for 96,000 jobs, so it never goes to git
-(GitHub rejects files over 100 MB) and lives gzipped in the Actions cache. The published file is
+(GitHub rejects files over 100 MB) and lives gzipped in the Actions cache. An S0-dropped job keeps a minimal record only (`runner.MINIMAL_FIELDS`: id, ats, board, external_id,
+company, title, url, location_raw, first_seen, last_seen, status, s0_reason), enough for absent = closed,
+the unverified-job expiry and repost detection; it keeps its verdict until its board is read again, so a
+preferences change reaches it within one rotation. The published file is
 `site_jobs.jsonl`: live, S0 pass, visa not CLOSED, the best `site.max_jobs` (3,000) by visa then
 S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).
 The website reads it when present, else `jobs_live.jsonl`. The scheduled run force-pushes one orphan
