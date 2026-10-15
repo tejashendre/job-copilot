@@ -15,7 +15,10 @@ Set JOBCOPILOT_SCALE_JOBS to try a smaller size locally.
 from __future__ import annotations
 
 import os
-import resource
+try:
+    import resource   # Unix only; peak memory is reported where it exists
+except ImportError:
+    resource = None
 import zlib
 from datetime import timedelta
 
@@ -108,7 +111,7 @@ def test_500k_jobs_every_stage_but_collect_under_ten_minutes(tmp_path, monkeypat
     rep = pipeline.collect(tmp_path, now=NOW, fetch=fetch, sleep=lambda s: None, use_feeds=False, rates=None,
                            skills=None, embed=_embed, embed_cache=tmp_path / "embeddings.npz",
                            enrich_cache=tmp_path / "enrich.json")
-    peak_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+    peak_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2 if resource else float("nan")
     print("\n".join(rep.lines()) + f"\npeak memory {peak_gb:.1f} GB")
 
     expected_pass = sum(1 for i in range(N) if not CONTENT[i % CONTENTS][3])
