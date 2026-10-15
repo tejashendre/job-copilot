@@ -1,10 +1,13 @@
-job_url,label,reason,title,company,job_id,labelled_at
-https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,no,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:09Z
-https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,apply,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:16Z
-https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,no,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:19Z
-https://job-boards.greenhouse.io/anthropic/jobs/5449831008,apply,if i was lucky to apply i will definitely do this job but i as of now unprepared,Enterprise Account Executive - CEE,Anthropic,8403fcf96a1fba95,2026-10-14T11:51:13Z
-https://www.arbeitnow.fr/jobs/companies/photoroom/smb-go-to-market-lead-paris-203479,no,too senior no skills,SMB Go-to-Market Lead,Photoroom,943f5c4217d48462,2026-10-14T11:56:15Z
-https://job-boards.greenhouse.io/anthropic/jobs/5449831008,maybe,if i was lucky to apply i will definitely do this job but i as of now unprepared,Enterprise Account Executive - CEE,Anthropic,8403fcf96a1fba95,2026-10-14T11:56:25Z
-https://momomedical.recruitee.com/o/account-managerin-vertriebsauendienst-in-nurnberg,maybe,not right now because of german,Account Manager:in - Vertriebsaußendienst in Nürnberg,Momo Medical,ac74c4f31a6dc28a,2026-10-14T11:56:40Z
-https://job-boards.greenhouse.io/artefactjobs/jobs/8195674002,no,too senior no skills not my job,Senior Data Scientist,Welcome to the Jungle,f55e221cb622d43b,2026-10-14T13:07:13Z
-https://www.arbeitnow.fr/jobs/companies/seyna/talent-pool-customer-success-manager-paris-194491,no,french language hence not eligble,Talent Pool - Customer Success Manager,Seyna,d6232d029861b454,2026-10-14T13:08:07Z
+job_url,label,reason,title,company,job_id,labelled_at,tags
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,no,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:09Z,
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,apply,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:16Z,
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264030,no,not right now because of german,Technische*r Objektleiter*in (m/w/d),Picnic,032dc3858a56f547,2026-10-14T11:48:19Z,
+https://job-boards.greenhouse.io/anthropic/jobs/5449831008,apply,if i was lucky to apply i will definitely do this job but i as of now unprepared,Enterprise Account Executive - CEE,Anthropic,8403fcf96a1fba95,2026-10-14T11:51:13Z,
+https://www.arbeitnow.fr/jobs/companies/photoroom/smb-go-to-market-lead-paris-203479,no,too senior no skills,SMB Go-to-Market Lead,Photoroom,943f5c4217d48462,2026-10-14T11:56:15Z,
+https://job-boards.greenhouse.io/anthropic/jobs/5449831008,maybe,if i was lucky to apply i will definitely do this job but i as of now unprepared,Enterprise Account Executive - CEE,Anthropic,8403fcf96a1fba95,2026-10-14T11:56:25Z,
+https://momomedical.recruitee.com/o/account-managerin-vertriebsauendienst-in-nurnberg,maybe,not right now because of german,Account Manager:in - Vertriebsaußendienst in Nürnberg,Momo Medical,ac74c4f31a6dc28a,2026-10-14T11:56:40Z,
+https://job-boards.greenhouse.io/artefactjobs/jobs/8195674002,no,too senior no skills not my job,Senior Data Scientist,Welcome to the Jungle,f55e221cb622d43b,2026-10-14T13:07:13Z,
+https://www.arbeitnow.fr/jobs/companies/seyna/talent-pool-customer-success-manager-paris-194491,no,french language hence not eligble,Talent Pool - Customer Success Manager,Seyna,d6232d029861b454,2026-10-14T13:08:07Z,
+https://jobs.picnic.app/nl/vacancies?gh_jid=8264017,no,Needs a language I don't have; Not my field; Company or industry not for me,Technischer Facility Manager (m/w/d),Picnic,0c8f7693f8ab7568,2026-10-14T14:34:13Z,"language,not_my_field,company"
+https://www.arbeitnow.ch/jobs/companies/benchling/solution-consultant-rd-zurich-499267,no,Not my field; Skills I don't have yet; Company or industry not for me,Solution Consultant - R&D,Benchling,dcdefa4f271a7a34,2026-10-14T14:34:53Z,"not_my_field,skills_gap,company"
+https://www.arbeitnow.fr/jobs/companies/seyna/talent-pool-actuaire-pricing-profitability-paris-110020,maybe,Needs a language I don't have,Talent Pool - Actuaire (Pricing / Profitability),Seyna,dcfbb3276db581b9,2026-10-14T14:50:42Z,language

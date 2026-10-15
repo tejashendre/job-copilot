@@ -139,3 +139,8 @@
 - 80 min, published. Progress logs show: collect 1,484 s (2,911 boards ok, 2 failed), enrich 385 s (11,347 cached of 185,032), refetch 950 s (4,358), visa 276 s, S1 1,252 s: vector cache empty (new .npz key), 16,250 embedded at ~13.5 texts/s, 87,406 waiting under the budget. 185,032 live jobs (98,936 the run before): the weekly rotation keeps adding boards' jobs.
 - Also merged: #32 label buttons on the Today page (config/eval_labels.csv, counter, latest label wins) and #33 `serve --local-no-login` (loopback only; Chrome had failed 14 Basic-auth attempts). Tejas is labelling on the local site with the 13 Oct site file.
 - Slice 4.4 written: bound work by what can reach the site (minimal records for S0 drops, zero-AI pre-rank, embed only the top 15,000 candidates, visa on S0-pass only).
+
+## 2026-10-15 - Slice 4.4 merged (#34); scheduled runs healthy
+- 4.4 (Opus): minimal records for S0 drops, BM25 + ESCO pre-rank, embed only the top 15,000, visa on S0-pass only. 500,000 synthetic jobs: non-collect stages 219 s (bound 600 s), peak 4.9 GB. Review fix: tests/test_scale.py imported the Unix-only `resource` module, breaking collection on Windows; now optional. 595 tests.
+- Scheduled runs since #31: 10:15 UTC 52 min success, 20:41 UTC 52 min success (data published 14 Oct 21:33). Verification run 38694984374 started for 4.4.
+- Label mode (#35) in use: 9 of 30 labelled (2 apply/maybe-level, rest no); reason tags recorded.
