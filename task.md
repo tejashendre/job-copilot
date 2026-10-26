@@ -109,7 +109,9 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
   Six of nine scheduled runs from 22 to 26 Oct 2026 were killed for running out of memory (exit code 137) on the ~7 GB runner: the working file reached 569,988 live jobs (last success 23 Oct: load 145 s, save 89 s), and the kill came at S1 start (model load) or during collect. #36 added 8 GB swap and per-stage memory logging as a stopgap.
   1. Store descriptions in the working file trimmed to 2,000 characters (the site shows 1,500, S1 and pre-rank use about 500); compute the enrichment cache key from the same first 2,000 characters so a stored job and its fresh fetch share one key and kept jobs are never re-enriched on trimmed text.
   2. Free what later stages do not need before S1 loads the model (descriptions of jobs outside the embed candidates and the site set).
-  3. Done when: the run report shows peak memory under 5 GB for the real working file, and three scheduled runs in a row succeed.
+  Update 26 Oct: with 8 GB swap added, verification run 40325653677 still died about 15 minutes into Collect and the runner lost its whole log, so swap is not enough: memory use itself must drop several-fold.
+  3. Never hold the whole working file in memory at once: stream it (read, merge and write job by job, or in chunks), so memory depends on the jobs being processed, not on the 570,000 stored.
+  4. Done when: a test with 600,000 stored jobs shows peak memory under 3 GB; the run report shows peak memory under 5 GB on the real file; three scheduled runs in a row succeed.
 
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 

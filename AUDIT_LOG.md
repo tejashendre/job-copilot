@@ -149,3 +149,7 @@
 - Six of the nine scheduled runs from 22 to 26 October failed. Each ended with exit code 137 or "runner received a shutdown signal", which is the operating system killing the process for running out of memory. The working file had grown to 569,988 live jobs, and the kill came either as S1 started loading the model or during collect.
 - PR #36 added an 8 GB swap file to the workflow and prints current and peak memory after every stage. All 598 tests pass. Verification run 40325653677 was started.
 - Open: slice 4.5 is written to reduce memory itself (descriptions trimmed to 2,000 characters in the working file, matching enrichment cache key, freeing memory before S1).
+
+## 2026-10-26 - Swap did not stop the failures
+- Verification run 40325653677, with the 8 GB swap from #36, died about 15 minutes into Collect, and GitHub kept no log for the job. Swap turns a kill into slowness only when the shortfall is small; this one is not.
+- Slice 4.5 now also requires streaming the working file instead of loading all 570,000 jobs, with a 600,000-job memory test under 3 GB.
