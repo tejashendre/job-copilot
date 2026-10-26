@@ -121,3 +121,63 @@ def test_500k_jobs_every_stage_but_collect_under_ten_minutes(tmp_path, monkeypat
     assert rep.embed_candidates == min(rep.embed_cap, expected_pass) and rep.s1_waiting == 0
     after_collect = sum(v for k, v in rep.stage_seconds.items() if k != "collect")
     assert after_collect < LIMIT_SECONDS, rep.stage_seconds
+
+
+# ---------------------------------------------------------------- slice 4.5: memory budget
+
+STORED = int(os.environ.get("JOBCOPILOT_MEMORY_JOBS", "600000"))
+MEMORY_LIMIT_GB = 3.0
+
+
+def _distinct(i: int, judged: bool) -> Job:
+    """As _make, but every description is its own string, as parsed from a board's JSON: shared strings would
+    hide the memory a real file costs. The distinct part comes after the stored 2,000 characters, so the
+    enrichment cache still sees CONTENTS texts (the cold enrichment is not what this test measures)."""
+    j = _make(i, judged)
+    j.description = f"{j.description} {'x' * 200} Posting {i}."
+    return j
+
+
+def _memory_run(data_dir: str, n: int) -> tuple[list[str], float | None]:
+    """One steady-state run over `n` stored jobs, in a fresh interpreter so that nothing else counts toward
+    its peak: every board is read again (the worst case: a run normally reads tier 1 and a seventh of tier 2)."""
+    from pathlib import Path
+
+    tmp = Path(data_dir)
+    boards = (n + PER_BOARD - 1) // PER_BOARD
+    write_companies(tmp / "companies.csv",
+                    [Company(slug=f"greenhouse:b{b}", name=f"Company b{b}", ats="greenhouse", board=f"b{b}", tier=1)
+                     for b in range(boards)])
+    order = sorted((job_id("greenhouse", f"b{i // PER_BOARD}", str(i)), i) for i in range(n))
+    with open(tmp / "jobs_live.jsonl", "w", encoding="utf-8") as fh:   # streamed: the setup holds no job list
+        for _, i in order:
+            fh.write(runner.dumps(_distinct(i, judged=True)))
+    del order
+    runner.MAX_WORKERS = 4
+
+    def fetch(ats, board, client):
+        b = int(board[1:])
+        return [_distinct(i, judged=False) for i in range(b * PER_BOARD, min(n, (b + 1) * PER_BOARD))]
+
+    rep = pipeline.collect(tmp, now=NOW, fetch=fetch, sleep=lambda s: None, use_feeds=False, rates=None,
+                           skills=None, embed=_embed, embed_cache=tmp / "embeddings.npz",
+                           enrich_cache=tmp / "enrich.json")
+    peak = rep.peak_memory_gb
+    if peak is None and resource is not None:   # macOS reports bytes, Linux kilobytes; CI is Linux
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+    return rep.lines(), peak
+
+
+@pytest.mark.scale
+def test_600k_stored_jobs_peak_memory_under_3_gb(tmp_path):
+    import multiprocessing
+
+    with multiprocessing.get_context("spawn").Pool(1) as pool:
+        lines, peak = pool.apply(_memory_run, (str(tmp_path), STORED))
+    print("\n".join(lines) + f"\npeak memory {peak} GB")
+    assert f"merge:    {STORED} seen, {STORED} live, 0 closed" in lines
+    if peak is None:
+        pytest.skip("this platform does not report peak memory")
+    assert peak < MEMORY_LIMIT_GB
+    stored = [len(line) for line in (tmp_path / "jobs_live.jsonl").open(encoding="utf-8")]
+    assert len(stored) == STORED

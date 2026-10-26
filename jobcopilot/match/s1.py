@@ -234,7 +234,19 @@ class S1Scorer:
         self.candidates, self.prerank_only = len(candidates), len(rest)
         # newest first: under a time budget, today's jobs are embedded before the backlog
         candidates.sort(key=lambda j: j.first_seen or "", reverse=True)
-        texts = [duties_text(j) for j in candidates]
+        scores, floor = self.score_candidates([(j.id, duties_text(j), freshness(j, self.today)) for j in candidates])
+        for j in candidates:
+            if j.id in scores:
+                j.s1_score = scores[j.id]
+        for j in rest + [j for j in candidates if j.id not in scores]:   # not embedded yet: a later run will
+            j.s1_score = scaled_prerank(prerank.get(j.id, 0.0), floor)
+        return len(scores)
+
+    def score_candidates(self, candidates: list[tuple[str, str, float]]) -> tuple[dict[str, float], float]:
+        """(job id, duties text, freshness) of the jobs to embed, newest first. Returns the S1 score by id of
+        those embedded within the time budget, and the floor (their lowest score; 1.0 when none) below which
+        scaled_prerank puts every other passing job. Sets `waiting`."""
+        texts = [t for _, t, _ in candidates]
         started = time.monotonic()
         if self.cache is not None:
             got = self.cache.embed(texts, self.embed, seconds=self.embed_seconds) if texts else []
@@ -242,19 +254,13 @@ class S1Scorer:
             self.cache.save()
         else:
             got = list(np.asarray(self.embed(texts), dtype=np.float32)) if texts else []
-        ready = [(j, v) for j, v in zip(candidates, got) if v is not None]
+        ready = [(c, v) for c, v in zip(candidates, got) if v is not None]
         self.waiting = len(candidates) - len(ready)
         sims = self.similarities(np.stack([v for _, v in ready])) if ready else []
-        for (j, _), sim in zip(ready, sims):
-            score = SIMILARITY_WEIGHT * float(sim) + FRESHNESS_WEIGHT * freshness(j, self.today)
-            j.s1_score = round(score, 4)
-        floor = min((j.s1_score for j, _ in ready), default=1.0)
-        waiting = [j for j, v in zip(candidates, got) if v is None]   # not embedded yet: a later run will
-        for j in rest + waiting:
-            j.s1_score = scaled_prerank(prerank.get(j.id, 0.0), floor)
-        _progress(f"scored {len(ready)} jobs, {self.waiting} waiting, {len(rest)} by pre-rank only, "
-                  f"in {time.monotonic() - started:.0f}s")
-        return len(ready)
+        scores = {c[0]: round(SIMILARITY_WEIGHT * float(sim) + FRESHNESS_WEIGHT * c[2], 4)
+                  for (c, _), sim in zip(ready, sims)}
+        _progress(f"scored {len(ready)} jobs, {self.waiting} waiting, in {time.monotonic() - started:.0f}s")
+        return scores, min(scores.values(), default=1.0)
 
 
 def scaled_prerank(prerank: float, floor: float) -> float:

@@ -14,7 +14,7 @@ from datetime import date
 from jobcopilot import config
 from jobcopilot.models import Company, Job, Visa
 from jobcopilot.visa.routes import Route, licence_finding, routes_by_country, salary_finding
-from jobcopilot.visa.signals import SignalMatcher
+from jobcopilot.visa.signals import SignalMatcher, Signals
 
 _RANK = {Visa.CLOSED: 0, Visa.CHECK: 1, Visa.OPEN: 2}
 
@@ -26,7 +26,14 @@ class VisaEngine:
         self.matcher = SignalMatcher(config.visa_signals() if signals is None else signals)
         self.today = today or date.today()
 
-    def assess(self, job: Job, company: Company | None = None) -> tuple[Visa, str]:
+    def posting_signals(self, job: Job) -> dict:
+        """Layer 3 phrases of the job's text as plain data, for the enrichment cache: a stored job keeps only
+        the first part of its text (slice 4.5), so its phrases are found once, on the full fetch."""
+        sig = self.matcher.find(f"{job.title}\n{job.description}")
+        return {"positive": sig.positive, "negative": sig.negative}
+
+    def assess(self, job: Job, company: Company | None = None, signals: dict | None = None) -> tuple[Visa, str]:
+        """`signals`: posting_signals() of the job's full text, when the job holds only part of it."""
         country = (job.country or "").upper()
         if not country:
             verdict, notes = Visa.CHECK, ["country unknown"]
@@ -36,7 +43,7 @@ class VisaEngine:
             verdict, notes = max((self._route(job, r, company) for r in self.routes[country]),
                                  key=lambda vn: _RANK[vn[0]])
 
-        sig = self.matcher.find(f"{job.title}\n{job.description}")
+        sig = Signals(**signals) if signals is not None else self.matcher.find(f"{job.title}\n{job.description}")
         if sig.negative:
             notes.append("posting says " + ", ".join(f'"{q}"' for q in sig.negative))
             if verdict is Visa.OPEN:
@@ -55,15 +62,23 @@ class VisaEngine:
                 verdict = lic[0]
         return verdict, notes
 
-    def apply(self, job: Job, company: Company | None = None) -> Job:
+    def apply(self, job: Job, company: Company | None = None, signals: dict | None = None) -> Job:
         """Set job.visa and job.visa_reason in place and return the job."""
-        verdict, reason = self.assess(job, company)
+        verdict, reason = self.assess(job, company, signals)
         job.visa, job.visa_reason = verdict.value, reason
         return job
 
     def apply_all(self, jobs: list[Job], companies: list[Company]) -> list[Job]:
         """Match each job to its registry company by slug (`ats:board`); feed jobs have none."""
-        by_slug = {c.slug.lower(): c for c in companies}
+        by_slug = by_company_slug(companies)
         for job in jobs:
             self.apply(job, by_slug.get(f"{job.ats}:{job.board}".lower()))
         return jobs
+
+    def signals_id(self) -> str:
+        """The phrases in use, for the enrichment cache context: changing them finds phrases again."""
+        return repr([[p.pattern for p, _ in self.matcher.positive], [p.pattern for p, _ in self.matcher.negative]])
+
+
+def by_company_slug(companies: list[Company]) -> dict[str, Company]:
+    return {c.slug.lower(): c for c in companies}

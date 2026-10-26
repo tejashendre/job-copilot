@@ -2,6 +2,10 @@
 
 Freshness rule (ARCHITECTURE section 4): absent = gone only after a SUCCESSFUL fetch. A board
 that fails, is skipped by the circuit breaker, or is not in this run's rotation keeps its jobs.
+
+Memory (slice 4.5): the working file is never held in memory. Each board's jobs are judged and written
+to a spill file as the board arrives; the merge then walks yesterday's file (sorted by id) and the spilled
+jobs (an id -> offset index, sorted) side by side and writes the new file line by line.
 """
 
 from __future__ import annotations
@@ -13,7 +17,7 @@ import threading
 import time
 import zlib
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,9 +27,9 @@ import httpx
 from jobcopilot.collect import ats as ats_adapters
 from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.collect import feeds as feed_adapters
-from jobcopilot.collect.feeds.base import expire_feed_jobs
+from jobcopilot.collect.feeds.base import expire_feed_jobs, expiry_days
 from jobcopilot.collect.feeds.keyed import MissingKey
-from jobcopilot.models import Ats, Company, Job, RunHealth, Status
+from jobcopilot.models import STORED_DESCRIPTION_LIMIT, Ats, Company, Job, RunHealth, Status
 from jobcopilot.registry.store import read_companies, write_companies
 
 # Engineering defaults for politeness and resilience. They are not measured facts; tune here.
@@ -49,11 +53,18 @@ def _now_iso(now: datetime) -> str:
 # ---------------------------------------------------------------- files
 # companies.csv is read and written by jobcopilot/registry/store.py only.
 
-def load_jobs(path: Path) -> list[Job]:
+def iter_jobs(path: Path):
+    """The jobs of a JSONL file one at a time, in file order."""
     if not path.exists():
-        return []
+        return
     with open(path, encoding="utf-8") as fh:
-        return [Job.from_dict(json.loads(line)) for line in fh if line.strip()]
+        for line in fh:
+            if line.strip():
+                yield Job.from_dict(json.loads(line))
+
+
+def load_jobs(path: Path) -> list[Job]:
+    return list(iter_jobs(path))
 
 
 # What the working file keeps of an S0-dropped job: enough for absent = closed (ats, board, last_seen),
@@ -69,17 +80,30 @@ def is_dropped(job: Job) -> bool:
 
 
 def record(job: Job) -> dict:
-    """The working-file line for a job: the full record, or the minimal one for an S0 drop."""
+    """The working-file line for a job: the full record with its description cut to STORED_DESCRIPTION_LIMIT,
+    or the minimal one for an S0 drop."""
     if is_dropped(job):
         return {f: getattr(job, f) for f in MINIMAL_FIELDS}
-    return job.to_dict()
+    out = job.to_dict()
+    out["description"] = out["description"][:STORED_DESCRIPTION_LIMIT]
+    return out
+
+
+def dumps(job: Job) -> str:
+    """One working-file line, newline included."""
+    return json.dumps(record(job), ensure_ascii=False, sort_keys=True) + "\n"
+
+
+def minimal(d: dict) -> Job:
+    """A Job from the minimal fields of a working-file line: enough for absent = closed, expiry and reposts."""
+    return Job.from_dict({f: d[f] for f in MINIMAL_FIELDS if f in d})
 
 
 def save_jobs(path: Path, jobs: list[Job]) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     with open(tmp, "w", encoding="utf-8") as fh:
         for j in sorted(jobs, key=lambda j: j.id):
-            fh.write(json.dumps(record(j), ensure_ascii=False, sort_keys=True) + "\n")
+            fh.write(dumps(j))
     os.replace(tmp, path)
 
 
@@ -106,17 +130,25 @@ def interleave_by_host(boards: list[Company]) -> list[Company]:
     return out
 
 
-def assign_tiers(companies: list[Company], jobs: list[Job], max_tier1: int) -> int:
+def note_best(best: dict[tuple[str, str], float], job: Job) -> None:
+    """Record the job's S1 score as its board's best so far, for assign_tiers. Only live S0-pass board jobs count."""
+    if job.ats == Ats.FEED.value or not job.s0_pass or job.status != Status.LIVE.value:
+        return
+    key = (job.ats, job.board.lower())
+    best[key] = max(best.get(key, job.s1_score), job.s1_score)
+
+
+def assign_tiers(companies: list[Company], jobs, max_tier1: int,
+                 best: dict[tuple[str, str], float] | None = None) -> int:
     """Tier 1 = boards whose best S1 score (live S0-pass jobs) is in the top quarter of scored boards,
     at most `max_tier1`, plus every hand-picked board (`found_via == "manual"`, Tejas's own target
     companies from config/seed_boards.csv), which is read every run whatever its score.
-    Every other board is tier 2. Needs S1 scores. Returns the tier-1 count."""
-    best: dict[tuple[str, str], float] = {}
-    for j in jobs:
-        if j.ats == Ats.FEED.value or not j.s0_pass or j.status != Status.LIVE.value:
-            continue
-        key = (j.ats, j.board.lower())
-        best[key] = max(best.get(key, j.s1_score), j.s1_score)
+    Every other board is tier 2. Needs S1 scores: from `jobs`, or as `best` collected with note_best
+    while the jobs streamed past. Returns the tier-1 count."""
+    if best is None:
+        best = {}
+        for j in jobs:
+            note_best(best, j)
     ranked = sorted(best, key=lambda k: (-best[k], k))
     top = set(ranked[:min(math.ceil(len(ranked) / 4), max_tier1)])
     for c in companies:
@@ -234,10 +266,13 @@ def _default_fetch(ats: str, board: str, client: httpx.Client | None) -> list[Jo
 def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = None,
         sleep: Callable[[float], None] = time.sleep, demote_after_days: int | None = None,
         use_feeds: bool = False, judge: Callable[[list[Job]], None] | None = None,
-        unverified_days: int | None = None) -> RunHealth:
-    """`judge` sets s0_pass on freshly fetched board jobs before company stats and tiers are updated."""
+        unverified_days: int | None = None, gone: Callable[[Job], None] | None = None) -> RunHealth:
+    """`judge` sets s0_pass on each read board's or feed's fresh jobs before company stats and tiers are updated;
+    a judged S0 drop is then kept as a minimal record. `gone` receives, as a minimal Job, every job of
+    yesterday's file that this run closes (repost detection counts them)."""
     now = now or datetime.now(timezone.utc)
     stamp = _now_iso(now)
+    today = now.astimezone(timezone.utc).date()
     fetch = fetch or _default_fetch
     if demote_after_days is None or unverified_days is None:
         from jobcopilot import config
@@ -246,9 +281,9 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
             demote_after_days = int(freshness["board_demote_after_days"])
         if unverified_days is None:
             unverified_days = int(freshness.get("board_job_unverified_days", 8))
+    feed_days = expiry_days()
 
     companies = read_companies(data_dir / "companies.csv")
-    previous = load_jobs(data_dir / "jobs_live.jsonl")
     health = RunHealth(run_id=now.strftime("%Y%m%dT%H%M%SZ"), started=stamp)
 
     due = [c for c in companies if c.ats in ats_adapters.ADAPTERS and in_rotation(c, now)]
@@ -258,56 +293,70 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     pacer = _Pacer(HOST_PACE_SECONDS, sleep)
     host_limits = {_host(c): threading.Semaphore(PER_HOST) for c in due}
 
-    with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
-        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-            results = list(pool.map(lambda c: fetch_board(c, fetch, client, breaker, host_limits, sleep, pacer), due))
-    health.breakers = dict(sorted(breaker.reasons.items()))
+    jobs_path = data_dir / "jobs_live.jsonl"
+    spill_path = data_dir / "jobs_fresh.tmp"
+    index: dict[str, int] = {}             # fresh job id -> byte offset of its line in the spill file
+    ok_boards: set[tuple[str, str]] = set()
+    try:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client, \
+                ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool, open(spill_path, "wb") as spill:
+            # Each board is judged and spilled as it arrives, then freed: as_completed drops a future once it
+            # is handed over, and nothing else here may keep one (a list of them held every fetched job).
+            for fut in as_completed({pool.submit(fetch_board, c, fetch, client, breaker, host_limits, sleep, pacer)
+                                     for c in due}):
+                _take(fut.result(), health, ok_boards, index, spill, stamp, now, demote_after_days, judge)
+        health.breakers = dict(sorted(breaker.reasons.items()))
 
-    if judge:
-        judge([j for r in results if r.jobs and r.company.ats != Ats.FEED.value for j in r.jobs])
-    ok_boards: dict[tuple[str, str], BoardResult] = {}
-    for r in results:
-        c = r.company
-        if r.skipped:
-            health.skipped.append(r.skipped)
-            continue
-        stats = health.per_ats.setdefault(c.ats, {"ok": 0, "failed": 0, "jobs": 0})
-        if r.jobs is None:
-            c.consecutive_failures += 1
-            stats["failed"] += 1
-            health.boards_failed.append(f"{c.slug}: {r.error}")
-            continue
-        ok_boards[(c.ats, c.board.lower())] = r
-        stats["ok"] += 1
-        stats["jobs"] += len(r.jobs)
-        health.boards_ok += 1
-        if c.ats != Ats.FEED.value:
-            _update_company(c, r.jobs, now, demote_after_days)
+        def keep(job: Job) -> bool:
+            # Feed jobs are not closed by absence (a feed shows a window, not the whole board): they expire by age.
+            # A kept board job (board failed, breaker open, or not in rotation) is closed once no successful
+            # read has confirmed it for `unverified_days`. Without this, a board that always fails keeps its
+            # jobs for ever (Workable answers 429 to cloud IPs on every scheduled run).
+            return not (expire_feed_jobs([job], today=today, days=feed_days)
+                        or unverified_board_jobs([job], today=today, days=unverified_days))
 
-    merged, closed = merge(previous, ok_boards, stamp)
-    # Feed jobs are not closed by absence (a feed shows a window, not the whole board): they expire by age.
-    expired = expire_feed_jobs(merged, today=now.astimezone(timezone.utc).date())
-    expired_ids = {j.id for j in expired}
-    merged = [j for j in merged if j.id not in expired_ids]
-    closed += len(expired)
-    # A kept board job (board failed, breaker open, or not in rotation) is closed once no successful
-    # read has confirmed it for `unverified_days`. Without this, a board that always fails keeps its
-    # jobs for ever (Workable answers 429 to cloud IPs on every scheduled run).
-    stale = unverified_board_jobs(merged, today=now.astimezone(timezone.utc).date(), days=unverified_days)
-    stale_ids = {j.id for j in stale}
-    merged = [j for j in merged if j.id not in stale_ids]
-    closed += len(stale)
-    health.jobs_seen = sum(len(r.jobs) for r in ok_boards.values())
-    health.jobs_live = len(merged)
-    health.jobs_closed = closed
+        health.jobs_live, health.jobs_closed = merge(jobs_path, spill_path, index, ok_boards, stamp, keep, gone)
+    finally:
+        spill_path.unlink(missing_ok=True)
     health.boards_failed.sort()
     health.skipped.sort()
     health.finished = _now_iso(datetime.now(timezone.utc))
 
-    save_jobs(data_dir / "jobs_live.jsonl", merged)
     write_companies(data_dir / "companies.csv", companies)
     save_health(data_dir / "run_health.json", health)
     return health
+
+
+def _take(r: BoardResult, health: RunHealth, ok_boards: set[tuple[str, str]], index: dict[str, int], spill,
+          stamp: str, now: datetime, demote_after_days: int, judge) -> None:
+    """Count one board's result, judge its jobs and append them to the spill file."""
+    c = r.company
+    if r.skipped:
+        health.skipped.append(r.skipped)
+        return
+    stats = health.per_ats.setdefault(c.ats, {"ok": 0, "failed": 0, "jobs": 0})
+    if r.jobs is None:
+        c.consecutive_failures += 1
+        stats["failed"] += 1
+        health.boards_failed.append(f"{c.slug}: {r.error}")
+        return
+    if judge and r.jobs:
+        judge(r.jobs)
+    key = (c.ats, c.board.lower())
+    if key not in ok_boards:
+        health.jobs_seen += len(r.jobs)
+    ok_boards.add(key)
+    stats["ok"] += 1
+    stats["jobs"] += len(r.jobs)
+    health.boards_ok += 1
+    if c.ats != Ats.FEED.value:
+        _update_company(c, r.jobs, now, demote_after_days)
+    for j in r.jobs:
+        j.last_seen = stamp
+        if c.ats != Ats.FEED.value:
+            j.company = c.name or j.company
+        index[j.id] = spill.tell()
+        spill.write(dumps(j).encode("utf-8"))
 
 
 def unverified_board_jobs(jobs: list[Job], *, today, days: int) -> list[Job]:
@@ -326,27 +375,67 @@ def unverified_board_jobs(jobs: list[Job], *, today, days: int) -> list[Job]:
     return out
 
 
-def merge(previous: list[Job], ok_boards: dict[tuple[str, str], BoardResult], stamp: str) -> tuple[list[Job], int]:
-    """Jobs of successfully read boards are replaced by the fresh fetch; all other jobs are kept.
-    Feed boards are the exception: their absent jobs are kept too and left to `expire_feed_jobs`."""
-    prev_by_id = {j.id: j for j in previous}
-    out: dict[str, Job] = {}
-    for j in previous:
-        if (j.ats, j.board.lower()) not in ok_boards or j.ats == Ats.FEED.value:
-            out[j.id] = j
-    fresh_ids: set[str] = set()
-    for r in ok_boards.values():
-        for j in r.jobs:
-            old = prev_by_id.get(j.id)
-            j.first_seen = (old.first_seen if old and old.first_seen else stamp)
-            j.last_seen = stamp
-            if r.company.ats != Ats.FEED.value:
-                j.company = r.company.name or j.company
-            out[j.id] = j
-            fresh_ids.add(j.id)
-    closed = sum(1 for j in previous if (j.ats, j.board.lower()) in ok_boards and j.ats != Ats.FEED.value
-                 and j.id not in fresh_ids)
-    return list(out.values()), closed
+def merge(prev_path: Path, spill_path: Path, index: dict[str, int], ok_boards: set[tuple[str, str]], stamp: str,
+          keep: Callable[[Job], bool], gone: Callable[[Job], None] | None = None) -> tuple[int, int]:
+    """Rewrite `prev_path` line by line: jobs of successfully read boards are replaced by the fresh fetch
+    (spilled, found through `index`), all other jobs are kept unless `keep` says no. Feed boards are the
+    exception: their absent jobs are kept too and left to the feed expiry in `keep`. Both inputs are sorted
+    by id, so the output is too. Returns (live, closed)."""
+    fresh_ids = sorted(index)
+    live = closed = 0
+    k = 0
+    tmp = prev_path.with_suffix(prev_path.suffix + ".tmp")
+
+    def put_fresh(out, spill, fid: str, old: dict | None) -> None:
+        nonlocal live, closed
+        spill.seek(index[fid])
+        d = json.loads(spill.readline())
+        d["first_seen"] = (old or {}).get("first_seen") or stamp
+        # SmartRecruiters lists carry no text: reuse yesterday's (an S0 drop is minimal and has no description key)
+        if (old and d["ats"] == Ats.SMARTRECRUITERS.value and "description" in d and not d["description"]
+                and old.get("description")):
+            d["description"] = old["description"]
+        if not keep(minimal(d)):
+            closed += 1
+            if old and gone:
+                gone(minimal(old))
+            return
+        out.write(json.dumps(d, ensure_ascii=False, sort_keys=True) + "\n")
+        live += 1
+
+    with open(spill_path, "rb") as spill, open(tmp, "w", encoding="utf-8") as out:
+        last = ""
+        if prev_path.exists():
+            with open(prev_path, encoding="utf-8") as prev:
+                for line in prev:
+                    if not line.strip():
+                        continue
+                    d = json.loads(line)
+                    pid = d["id"]
+                    if pid <= last:
+                        if pid == last:
+                            continue
+                        raise ValueError(f"{prev_path} is not sorted by id at {pid}")
+                    last = pid
+                    while k < len(fresh_ids) and fresh_ids[k] < pid:
+                        put_fresh(out, spill, fresh_ids[k], None)
+                        k += 1
+                    if k < len(fresh_ids) and fresh_ids[k] == pid:
+                        put_fresh(out, spill, pid, d)
+                        k += 1
+                        continue
+                    m = minimal(d)
+                    if ((d["ats"], d["board"].lower()) in ok_boards and d["ats"] != Ats.FEED.value) or not keep(m):
+                        closed += 1   # absent from a successful read, expired or unconfirmed
+                        if gone:
+                            gone(m)
+                        continue
+                    out.write(line if line.endswith("\n") else line + "\n")
+                    live += 1
+        for fid in fresh_ids[k:]:
+            put_fresh(out, spill, fid, None)
+    os.replace(tmp, prev_path)
+    return live, closed
 
 
 def _update_company(c: Company, jobs: list[Job], now: datetime, demote_after_days: int) -> None:

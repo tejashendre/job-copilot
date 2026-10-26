@@ -78,7 +78,7 @@ class Job:
     first_seen: str = ""
     last_seen: str = ""
     status: str = Status.LIVE.value
-    description: str = ""          # plain text, trimmed to DESCRIPTION_LIMIT
+    description: str = ""          # plain text, DESCRIPTION_LIMIT when fetched, STORED_DESCRIPTION_LIMIT in data/
     # M3 enrichment
     language: str = ""             # ISO 639-1 of the posting text
     seniority: str = ""            # intern | junior | mid | senior | executive | ""
@@ -121,7 +121,11 @@ class Job:
         return cls(**{k: v for k, v in data.items() if k in known})
 
 
-DESCRIPTION_LIMIT = 6000  # characters kept in data/; the full text is refetched on demand
+DESCRIPTION_LIMIT = 6000  # characters kept from a fetch; enrichment reads this much, then it is cut for storage
+# Characters kept in data/jobs_live.jsonl (slice 4.5: 570,000 jobs at 6,000 ran the runner out of memory).
+# The site shows 1,500 and S1 and the pre-rank read about 500; enrichment and visa signals of a stored job
+# come from the enrichment cache, keyed by these first characters, so they were computed on the full fetch.
+STORED_DESCRIPTION_LIMIT = 2000
 
 
 @dataclass
