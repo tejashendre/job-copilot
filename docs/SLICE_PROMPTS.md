@@ -43,6 +43,11 @@ Start every session in a wave at the same time. Tell the local reviewer "wave X 
 |---|---|
 | Opus 5.5, High | `Run slice 4.4 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
 
+## Slice 4.5: memory budget (start now)
+| Model + effort | Paste |
+|---|---|
+| Opus 5.5, High | `Run slice 4.5 from task.md, following CLAUDE.md exactly. One slice only, then open the pull request and stop.` |
+
 ## Wave E (after your API keys are in GitHub secrets and your 30 labels are in config/eval_labels.csv)
 | Model + effort | Paste |
 |---|---|

@@ -144,3 +144,8 @@
 - 4.4 (Opus): minimal records for S0 drops, BM25 + ESCO pre-rank, embed only the top 15,000, visa on S0-pass only. 500,000 synthetic jobs: non-collect stages 219 s (bound 600 s), peak 4.9 GB. Review fix: tests/test_scale.py imported the Unix-only `resource` module, breaking collection on Windows; now optional. 595 tests.
 - Scheduled runs since #31: 10:15 UTC 52 min success, 20:41 UTC 52 min success (data published 14 Oct 21:33). Verification run 38694984374 started for 4.4.
 - Label mode (#35) in use: 9 of 30 labelled (2 apply/maybe-level, rest no); reason tags recorded.
+
+## 2026-10-26 - Daily collect failures: out of memory
+- Six of the nine scheduled runs from 22 to 26 October failed. Each ended with exit code 137 or "runner received a shutdown signal", which is the operating system killing the process for running out of memory. The working file had grown to 569,988 live jobs, and the kill came either as S1 started loading the model or during collect.
+- PR #36 added an 8 GB swap file to the workflow and prints current and peak memory after every stage. All 598 tests pass. Verification run 40325653677 was started.
+- Open: slice 4.5 is written to reduce memory itself (descriptions trimmed to 2,000 characters in the working file, matching enrichment cache key, freeing memory before S1).
