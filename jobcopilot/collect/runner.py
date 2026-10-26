@@ -17,7 +17,7 @@ import threading
 import time
 import zlib
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,6 +42,7 @@ ROTATION_DAYS = 7       # tier-2 boards are read once per this many days
 # Minimum seconds between request starts per host. Recruitee tripped the breaker on GitHub Actions
 # (run 38408726584, 206 boards failed); its limit is not published, so 1 request/s is a polite guess.
 HOST_PACE_SECONDS = {Ats.RECRUITEE.value: 1.0}
+AHEAD = 4 * MAX_WORKERS  # boards fetched but not yet judged, at most (memory, slice 4.5)
 
 FetchFn = Callable[[str, str, httpx.Client | None], list[Job]]
 
@@ -300,11 +301,19 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     try:
         with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client, \
                 ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool, open(spill_path, "wb") as spill:
-            # Each board is judged and spilled as it arrives, then freed: as_completed drops a future once it
-            # is handed over, and nothing else here may keep one (a list of them held every fetched job).
-            for fut in as_completed({pool.submit(fetch_board, c, fetch, client, breaker, host_limits, sleep, pacer)
-                                     for c in due}):
+            # Each board is judged and spilled as it arrives, then freed. At most AHEAD boards are fetched
+            # ahead of the judge: when fetching outruns judging, finished boards would otherwise pile up.
+            pending: set = set()
+            for c in due:
+                pending.add(pool.submit(fetch_board, c, fetch, client, breaker, host_limits, sleep, pacer))
+                if len(pending) >= AHEAD:
+                    done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    for fut in done:
+                        _take(fut.result(), health, ok_boards, index, spill, stamp, now, demote_after_days, judge)
+                    del done
+            for fut in as_completed(pending):
                 _take(fut.result(), health, ok_boards, index, spill, stamp, now, demote_after_days, judge)
+            del pending
         health.breakers = dict(sorted(breaker.reasons.items()))
 
         def keep(job: Job) -> bool:
