@@ -115,6 +115,18 @@ def _optional_skills():
     return esco.SkillMatcher.from_csv(esco.DEFAULT_CACHE)
 
 
+def _memory_note() -> str:
+    """Current and peak memory of this process, where Linux reports it (GitHub runners).
+    Runs were killed for running out of memory (exit code 137, Oct 2026) with no trace of the peak."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as fh:
+            fields = dict(line.split(":", 1) for line in fh if line.startswith(("VmRSS", "VmHWM")))
+    except OSError:
+        return ""
+    gb = {k: int(v.split()[0]) / 1024 ** 2 for k, v in fields.items()}
+    return f", memory {gb.get('VmRSS', 0):.1f} GB (peak {gb.get('VmHWM', 0):.1f} GB)"
+
+
 def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchFn | None = None,
             client: httpx.Client | None = None, rates: dict[str, float] | None = None, skills=None,
             use_feeds: bool = True, refetch: Callable[[Job, httpx.Client | None], str] = refetch_description,
@@ -142,7 +154,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         # stderr and flushed: the report prints only at the end, so a run killed by a time
         # limit used to leave no trace of where it was (13 Oct 2026).
         print(f"{time.strftime('%H:%M:%S')} stage {stage} done in {clock() - t0:.0f}s "
-              f"(total {sum(timings.values()):.0f}s)", file=sys.stderr, flush=True)
+              f"(total {sum(timings.values()):.0f}s){_memory_note()}", file=sys.stderr, flush=True)
         t0 = clock()
 
     def judge(fresh: list[Job]) -> None:  # S0 on fresh board jobs, so company pass counts and tiers are real

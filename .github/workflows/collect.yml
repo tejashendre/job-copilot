@@ -33,6 +33,19 @@ jobs:
 
       - run: pip install -e ".[enrich,match]"   # enrich: langdetect, called for every job
 
+      # The runner has about 7 GB of RAM; with ~570,000 live jobs plus the embedding model the
+      # collect step was killed for running out of memory (exit code 137) on 22-26 Oct 2026.
+      # Swap turns a kill into a slower step. Free memory is printed before and after.
+      - name: Add swap and show memory
+        run: |
+          free -h
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /swapfile_jc
+          sudo chmod 600 /swapfile_jc
+          sudo mkswap /swapfile_jc
+          sudo swapon /swapfile_jc
+          free -h
+
       # Model (about 0.22 GB) and ESCO skills are downloaded once, then restored from the cache.
       - name: Restore model and ESCO cache
         uses: actions/cache@v4
