@@ -158,3 +158,8 @@
 - Slice 4.5 streams the working file instead of loading it whole and stores descriptions at 2,000 characters. With 600,000 stored jobs the peak memory was 0.36 GB, against a 3 GB target and 1.1 GB for the old code at only 100,000 jobs. The full suite passed on Windows and on GitHub.
 - The build cache held 5.2 GB, mostly 7 copies of the 660 MB jobs file, because each run saved a new copy and nothing removed old ones. The old copies were deleted by hand, leaving about 990 MB in 5 caches, and #38 adds a step that keeps only the newest of each kind after every run.
 - Verification run 40466096748 was started. Open: the free GitHub Actions allowance (2,000 minutes a month for a private repository) is likely exceeded by two runs a day of 45 to 90 minutes; moving collection to the Oracle server is proposed.
+
+## 2026-10-27 - Daily pipeline working again after slice 4.5
+- Verification run 40466096748 succeeded in 72 minutes and published 3,000 jobs. Peak memory was 3.1 GB during S1 and about 1 GB in every other stage; before slice 4.5 the run was killed above about 7 GB. 3,549 boards were read and 10 failed.
+- The saved jobs cache is now 135 MB instead of 660 MB, and the cleanup step removed older copies as designed.
+- Open: two runs a day at about 72 minutes is roughly 4,300 Actions minutes a month against a free allowance of 2,000, so either one run a day or the move to the Oracle server is needed.
