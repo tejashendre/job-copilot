@@ -153,3 +153,8 @@
 ## 2026-10-26 - Swap did not stop the failures
 - Verification run 40325653677, with the 8 GB swap from #36, died about 15 minutes into Collect, and GitHub kept no log for the job. Swap turns a kill into slowness only when the shortfall is small; this one is not.
 - Slice 4.5 now also requires streaming the working file instead of loading all 570,000 jobs, with a 600,000-job memory test under 3 GB.
+
+## 2026-10-27 - Slice 4.5 merged (#37); cache storage cleaned (#38)
+- Slice 4.5 streams the working file instead of loading it whole and stores descriptions at 2,000 characters. With 600,000 stored jobs the peak memory was 0.36 GB, against a 3 GB target and 1.1 GB for the old code at only 100,000 jobs. The full suite passed on Windows and on GitHub.
+- The build cache held 5.2 GB, mostly 7 copies of the 660 MB jobs file, because each run saved a new copy and nothing removed old ones. The old copies were deleted by hand, leaving about 990 MB in 5 caches, and #38 adds a step that keeps only the newest of each kind after every run.
+- Verification run 40466096748 was started. Open: the free GitHub Actions allowance (2,000 minutes a month for a private repository) is likely exceeded by two runs a day of 45 to 90 minutes; moving collection to the Oracle server is proposed.

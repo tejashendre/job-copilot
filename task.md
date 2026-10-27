@@ -105,7 +105,7 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
   3. Visa runs on S0-pass jobs only; enrichment of unchanged jobs stays cached.
   4. Done when: a test with 500,000 synthetic jobs keeps every stage except collect under 10 minutes on CI hardware; one real workflow run finishes under 90 minutes; the collect report shows pre-rank and embed counts.
 
-- [ ] **4.5 Memory budget** (O; ARCH 3, 12)
+- [x] **4.5 Memory budget** (O; ARCH 3, 12)
   Six of nine scheduled runs from 22 to 26 Oct 2026 were killed for running out of memory (exit code 137) on the ~7 GB runner: the working file reached 569,988 live jobs (last success 23 Oct: load 145 s, save 89 s), and the kill came at S1 start (model load) or during collect. #36 added 8 GB swap and per-stage memory logging as a stopgap.
   1. Store descriptions in the working file trimmed to 2,000 characters (the site shows 1,500, S1 and pre-rank use about 500); compute the enrichment cache key from the same first 2,000 characters so a stored job and its fresh fetch share one key and kept jobs are never re-enriched on trimmed text.
   2. Free what later stages do not need before S1 loads the model (descriptions of jobs outside the embed candidates and the site set).
