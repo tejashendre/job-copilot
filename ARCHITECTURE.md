@@ -51,7 +51,8 @@ by themselves. Tailored applications come later, on top of the same data.
             -> data/jobs_live.jsonl (working file)    backs events.jsonl up daily
             -> data/site_jobs.jsonl (published)     n8n: glue only (reminders, Telegram later)
             -> data/run_health.json
- jobs_live.jsonl.gz -> Actions cache (restored at the start of the next run, never in git)
+ jobs_live.jsonl.gz -> Actions cache (restored at the start of the next run, never in git;
+   streamed, never loaded whole: section 12)
  force-push one orphan commit to the `data` branch: companies.csv, site_jobs.jsonl,
    run_health.json, collect_report.txt (no history growth; `main` history stays code-only)
 ```
@@ -222,9 +223,19 @@ circuit opened to the failure count and last error). `Job` salary fields: `salar
 this section and a test in the same PR. `Job.from_dict` ignores unknown fields so old and
 new files stay readable.
 
-**Storage:** flat files. `jobs_live.jsonl` is the working file: sorted by id, descriptions trimmed
-to 6,000 characters and refetched on demand; about 330 MB for 96,000 jobs, so it never goes to git
-(GitHub rejects files over 100 MB) and lives gzipped in the Actions cache. An S0-dropped job keeps a minimal record only (`runner.MINIMAL_FIELDS`: id, ats, board, external_id,
+**Storage:** flat files. `jobs_live.jsonl` is the working file: sorted by id, descriptions cut to
+2,000 characters (`STORED_DESCRIPTION_LIMIT`; a fetch keeps up to 6,000, `DESCRIPTION_LIMIT`, and is
+enriched on that full text first). The enrichment cache (`.cache/enrich.json`, one line per entry) is
+keyed by title, location and the first 2,000 characters, so a stored job finds the entry its full text
+made and is never enriched again on the cut text; the entry also holds the visa engine's posting phrases
+found in the full text. A cache miss (changed rules, rates or phrases) re-enriches a kept job on its
+stored 2,000 characters. The file never goes to git (GitHub rejects files over 100 MB) and lives gzipped
+in the Actions cache. It is never held in memory (slice 4.5: 570,000 jobs ran the 7 GB runner out of
+memory): the runner judges each board's jobs as they arrive and spills them, then merges yesterday's
+file and the spill line by line in id order; the pipeline streams the file three times (enrich, S0 and
+visa into a work file; the texts of the embedding candidates; the final write with S1 scores, repost
+counts, the site set and each board's best score) and keeps only per-job summaries in between. The run
+report prints the process's peak memory. An S0-dropped job keeps a minimal record only (`runner.MINIMAL_FIELDS`: id, ats, board, external_id,
 company, title, url, location_raw, first_seen, last_seen, status, s0_reason), enough for absent = closed,
 the unverified-job expiry and repost detection; it keeps its verdict until its board is read again, so a
 preferences change reaches it within one rotation. The published file is

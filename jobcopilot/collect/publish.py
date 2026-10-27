@@ -20,12 +20,52 @@ DEFAULT_MAX_JOBS = 3000
 VISA_ORDER = {Visa.OPEN.value: 0, Visa.CHECK.value: 1}
 
 
+class SiteSet:
+    """The best `max_jobs` jobs to publish, gathered while the jobs stream past (slice 4.5); copies with the
+    description cut to SITE_DESCRIPTION_LIMIT, so the input jobs are not changed."""
+
+    def __init__(self, max_jobs: int):
+        self.max_jobs = max_jobs
+        self.picked: list[Job] = []
+
+    @staticmethod
+    def order(job: Job) -> tuple:
+        return VISA_ORDER.get(job.visa, 2), -job.s1_score, job.id
+
+    def add(self, job: Job) -> None:
+        if job.status != Status.LIVE.value or not job.s0_pass or job.visa == Visa.CLOSED.value or self.max_jobs <= 0:
+            return
+        self.picked.append(replace(job, description=job.description[:SITE_DESCRIPTION_LIMIT]))
+        if len(self.picked) >= 2 * self.max_jobs:
+            self._trim()
+
+    def _trim(self) -> None:
+        self.picked.sort(key=self.order)
+        del self.picked[self.max_jobs:]
+
+    def jobs(self) -> list[Job]:
+        """Best first."""
+        self._trim()
+        return list(self.picked)
+
+    def write(self, data_dir: Path) -> int:
+        """Writes data/site_jobs.jsonl (best first) and returns the number of jobs in it."""
+        out = self.jobs()
+        path = data_dir / SITE_FILE
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            for j in out:
+                fh.write(json.dumps(j.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
+        os.replace(tmp, path)
+        return len(out)
+
+
 def site_jobs(jobs: list[Job], max_jobs: int) -> list[Job]:
     """Copies of the jobs to publish, best first; the input jobs are not changed."""
-    picked = [j for j in jobs
-              if j.status == Status.LIVE.value and j.s0_pass and j.visa != Visa.CLOSED.value]
-    picked.sort(key=lambda j: (VISA_ORDER.get(j.visa, 2), -j.s1_score, j.id))
-    return [replace(j, description=j.description[:SITE_DESCRIPTION_LIMIT]) for j in picked[:max_jobs]]
+    site = SiteSet(max_jobs)
+    for j in jobs:
+        site.add(j)
+    return site.jobs()
 
 
 def max_jobs_from_config() -> int:
@@ -35,11 +75,7 @@ def max_jobs_from_config() -> int:
 
 def write_site_jobs(data_dir: Path, jobs: list[Job], max_jobs: int) -> int:
     """Writes data/site_jobs.jsonl (best first) and returns the number of jobs in it."""
-    out = site_jobs(jobs, max_jobs)
-    path = data_dir / SITE_FILE
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as fh:
-        for j in out:
-            fh.write(json.dumps(j.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
-    os.replace(tmp, path)
-    return len(out)
+    site = SiteSet(max_jobs)
+    for j in jobs:
+        site.add(j)
+    return site.write(data_dir)

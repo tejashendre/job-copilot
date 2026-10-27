@@ -20,6 +20,12 @@ def _key(job: Job) -> tuple[str, str, str]:
     return norm(job.company), norm(job.title), norm(job.location_raw)
 
 
+def signature(job: Job) -> int:
+    """The repost key as one number (hash of the normalised tuple, stable within a run): the streamed pipeline
+    counts jobs per key without holding 570,000 key tuples (slice 4.5)."""
+    return hash(_key(job))
+
+
 def repost_counts(jobs: Iterable[Job], history: Iterable[Job] = ()) -> dict[str, int]:
     """job id -> number of other distinct ids with the same key among `jobs` and `history`
     (earlier or closed jobs). Ids with no other match are absent."""
