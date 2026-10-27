@@ -163,3 +163,8 @@
 - Verification run 40466096748 succeeded in 72 minutes and published 3,000 jobs. Peak memory was 3.1 GB during S1 and about 1 GB in every other stage; before slice 4.5 the run was killed above about 7 GB. 3,549 boards were read and 10 failed.
 - The saved jobs cache is now 135 MB instead of 660 MB, and the cleanup step removed older copies as designed.
 - Open: two runs a day at about 72 minutes is roughly 4,300 Actions minutes a month against a free allowance of 2,000, so either one run a day or the move to the Oracle server is needed.
+
+## 2026-10-27 - GitHub Actions minutes used up until 1 November
+- From 08:29 UTC every workflow failed in about 3 seconds with "The job was not started because ... your spending limit needs to be increased": the free 2,000 minutes a month for a private repository are used up. No code is broken; the allowance resets on 1 November.
+- Two heavy users: collection twice a day at about 72 minutes, and the tests workflow on every push to main (about 12 minutes including the 500,000-job scale test, even for log-only pushes). Tests now run on pull requests only, skip document and label changes, and the scale test runs only for slice 4 pull requests or by hand. Collection is cut to once a day.
+- Open: even once a day, about 60 to 72 minutes a run is 1,800 to 2,200 minutes a month, at or over the allowance. Moving collection to the Oracle server removes the limit.

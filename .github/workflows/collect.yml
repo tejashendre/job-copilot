@@ -5,8 +5,7 @@ name: collect
 # Triggers are schedule and manual only, never pull requests, so repository secrets never reach PR code.
 on:
   schedule:
-    - cron: "17 5 * * *"
-    - cron: "17 17 * * *"
+    - cron: "17 5 * * *"   # once a day: two runs of ~72 min exceeded the free 2,000 minutes a month
   workflow_dispatch:
 
 permissions:

@@ -1,9 +1,12 @@
 name: tests
 
+# Minutes are limited (2,000 a month on the free plan; used up on 27 Oct 2026). Tests run on pull
+# requests only, and not when a change touches only documents or labels. The scale test runs only
+# when the pipeline code changes, or by hand.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore: ["**.md", "config/eval_labels.csv", "docs/**"]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -20,6 +23,10 @@ jobs:
 
   # Slice 4.4: 500,000 synthetic jobs; every stage except collect must stay under 10 minutes.
   scale:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.title, 'Slice 4') ||
+      contains(github.event.pull_request.labels.*.name, 'scale')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
