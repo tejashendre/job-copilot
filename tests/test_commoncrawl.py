@@ -238,3 +238,95 @@ def test_breaker_stops_asking_a_throttling_host(tmp_path, monkeypatch):
         route = respx.get(url__regex=r"https://api\.lever\.co/.*").mock(return_value=httpx.Response(429))
         found, tally = cc.verify(todo, client, state, tmp_path / "s.json")
     assert route.call_count == 3 and tally["retry"] == 10 and not found and state["checked"] == {}
+
+
+def _mount_failing(files: dict[str, bytes], bad, hits: list[str] | None = None):
+    """Like `mount`, but a request for which `bad(name, range_start)` is true is always throttled (503)."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        name = str(request.url).rsplit("/", 1)[1]
+        m = re.match(r"bytes=(\d+)-(\d+)", request.headers.get("range", ""))
+        if hits is not None:
+            hits.append(f"{name}:{m.group(1) if m else ''}")
+        if bad(name, int(m.group(1)) if m else None):
+            return httpx.Response(503)
+        body = files[name]
+        if not m:
+            return httpx.Response(200, content=body)
+        a, b = int(m.group(1)), int(m.group(2))
+        return httpx.Response(206, content=body[a:b + 1], headers={"content-range": f"bytes {a}-{b}/{len(body)}"})
+
+    respx.route(url__startswith=BASE).mock(side_effect=handler)
+
+
+def _lever_blocks(files: dict[str, bytes]) -> list[tuple[str, int, int]]:
+    lever = next(p for p in cc.PATTERNS if p.ats == "lever")
+    with httpx.Client() as client, respx.mock:
+        mount(files)
+        return cc.CrawlIndex(CRAWL, client).blocks(lever.surt)
+
+
+def test_unreadable_block_is_skipped_recorded_and_retried_next_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(cc, "RETRIES", 2)
+    files = fake_crawl(CDX_LINES, per_block=1)
+    blocks = _lever_blocks(files)
+    assert len(blocks) >= 3
+    bad_offset = blocks[1][1]
+    state_path = tmp_path / "state.json"
+    lever = [p for p in cc.PATTERNS if p.ats == "lever"]
+    with httpx.Client() as client, respx.mock:
+        _mount_failing(files, lambda name, start: name.startswith("cdx-") and start == bad_offset)
+        state = cc.load_state(state_path)
+        out = cc.harvest(cc.CrawlIndex(CRAWL, client), lever, state, state_path)
+    assert out == {"blocks_skipped": 1, "hosts_skipped": 0, "stopped": False}
+    read = cc.load_state(state_path)["blocks"][f"{CRAWL}|{lever[0].host}"]
+    assert f"cdx-00000.gz:{bad_offset}" not in read  # not marked read: retried next run
+    assert len(read) == len(blocks) - 1  # every other block was read and saved
+
+    hits: list[str] = []
+    with httpx.Client() as client, respx.mock:
+        _mount_failing(files, lambda name, start: False, hits)
+        out2 = cc.harvest(cc.CrawlIndex(CRAWL, client), lever, cc.load_state(state_path), state_path)
+    assert out2["blocks_skipped"] == 0
+    assert [h for h in hits if h.startswith("cdx-")] == [f"cdx-00000.gz:{bad_offset}"]  # only the skipped block
+    expected = {cc.extract_token(lever[0], u) for u in _urls("co,lever,jobs)/")} - {""}
+    assert {t.lower() for t in cc.load_state(state_path)["tokens"]["lever"]} == {t.lower() for t in expected}
+
+
+def test_index_breaker_stops_the_crawl_after_consecutive_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(cc, "RETRIES", 1)
+    monkeypatch.setattr(cc, "INDEX_BREAKER", 3)
+    files = fake_crawl(CDX_LINES, per_block=1)
+    assert len(_lever_blocks(files)) > 3
+    hits: list[str] = []
+    with httpx.Client() as client, respx.mock:
+        _mount_failing(files, lambda name, start: name.startswith("cdx-"), hits)
+        out = cc.harvest(cc.CrawlIndex(CRAWL, client), list(cc.PATTERNS), cc.load_state(tmp_path / "s.json"),
+                         tmp_path / "s.json")
+    assert out["stopped"] and out["blocks_skipped"] == 3
+    assert len([h for h in hits if h.startswith("cdx-")]) == 3  # no further block reads after the breaker
+
+
+def test_unreadable_block_list_skips_the_host_and_run_reports_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(cc, "RETRIES", 1)
+    reg = tmp_path / "companies.csv"
+    write_companies(reg, [])
+    files = fake_crawl(CDX_LINES)
+    with httpx.Client() as client, respx.mock:
+        _mount_failing(files, lambda name, start: name == "cluster.idx")
+        r = cc.run(reg, crawl_ids=[CRAWL], ats={"lever"}, state_path=tmp_path / "s.json", client=client)
+    assert r["skipped"] == {"blocks": 0, "hosts": 1, "crawls_stopped": 0}
+    assert r["registry_after"] == 0
+    assert "index unreadable: 0 blocks and 1 host lists skipped" in cc.format_report(r)
+
+
+def test_corrupt_block_is_skipped_like_an_unreadable_one(tmp_path):
+    files = fake_crawl(CDX_LINES, per_block=1)
+    blocks = _lever_blocks(files)
+    _, off, length = blocks[0]
+    files["cdx-00000.gz"] = files["cdx-00000.gz"][:off] + b"x" * length + files["cdx-00000.gz"][off + length:]
+    lever = [p for p in cc.PATTERNS if p.ats == "lever"]
+    with httpx.Client() as client, respx.mock:
+        mount(files)
+        out = cc.harvest(cc.CrawlIndex(CRAWL, client), lever, cc.load_state(tmp_path / "s.json"), tmp_path / "s.json")
+    assert out == {"blocks_skipped": 1, "hosts_skipped": 0, "stopped": False}
+    assert len(cc.load_state(tmp_path / "s.json")["blocks"][f"{CRAWL}|{lever[0].host}"]) == len(blocks) - 1
