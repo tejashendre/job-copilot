@@ -15,7 +15,7 @@ if [ "$mem_gb" -lt 6 ]; then
   echo "warning: ${mem_gb} GB RAM. Collect peaked at 3.1 GB on 27 Oct 2026; use an Ampere A1 shape with 6 GB or more."
 fi
 
-mkdir -p "$JC_HOME"/{data,cache,state,backups,caddy}
+mkdir -p "$JC_HOME"/{data,cache,state,backups}
 chown -R 1000:1000 "$JC_HOME"/data "$JC_HOME"/cache "$JC_HOME"/state   # uid of the container user
 if [ ! -f "$JC_HOME/.env" ]; then
   install -m 600 "$REPO/.env.example" "$JC_HOME/.env"

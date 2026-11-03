@@ -71,3 +71,23 @@ def test_labels_are_seeded_by_install_before_the_site_can_write_one():
     install = (DEPLOY / "oracle" / "install.sh").read_text(encoding="utf-8")
     assert install.index("state/eval_labels.csv") < install.index("systemctl enable")
     assert "eval_labels" not in (DEPLOY / "collect.sh").read_text(encoding="utf-8")
+
+
+def test_shares_the_vps_politely_with_the_trading_agent():
+    c = compose()
+    assert set(c["services"]) == {"site", "collector"}            # no second proxy fighting Nginx for 80/443
+    assert c["services"]["collector"]["cpu_shares"] < 1024
+    assert all("3000" not in p for p in c["services"]["site"]["ports"])   # the trading dashboard's port
+    nginx = (DEPLOY / "oracle" / "nginx-jobcopilot.conf").read_text(encoding="utf-8")
+    assert "proxy_pass http://127.0.0.1:8000;" in nginx
+
+
+def test_deploy_workflow_is_manual_only_and_never_prints_or_overwrites_the_password():
+    wf_path = ROOT / ".github" / "workflows" / "deploy-oracle.yml"
+    wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+    assert list(wf[True]) == ["workflow_dispatch"]                 # yaml reads the key `on` as True
+    script = wf["jobs"]["deploy"]["steps"][0]["with"]["script"]
+    assert "grep -qx 'JOBCOPILOT_SITE_PASSWORD='" in script           # only fills an empty password
+    assert "echo \"$SITE_PASSWORD" not in script and "echo $SITE_PASSWORD" not in script
+    assert "git remote set-url origin https://github.com/" in script   # token not left in the clone
+    assert chr(0x2014) not in wf_path.read_text(encoding="utf-8")

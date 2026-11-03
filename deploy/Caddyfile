@@ -1,5 +1,0 @@
-# HTTPS in front of the site (Let's Encrypt). The site keeps its own login (basic auth).
-{$DOMAIN} {
-	encode gzip
-	reverse_proxy site:8000
-}

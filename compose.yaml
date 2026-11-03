@@ -20,7 +20,8 @@ services:
   site:
     <<: *common
     restart: unless-stopped
-    # Loopback only: reach it with an SSH tunnel, or through the caddy service once a domain exists.
+    # Loopback only: reach it with an SSH tunnel, or through the host's Nginx (deploy/oracle/nginx-jobcopilot.conf).
+    # 8000: the VPS already serves the trading dashboard on 3000 and Nginx on 80/443.
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -34,17 +35,5 @@ services:
     profiles: ["collect"]   # never started by `up`; the host timer runs `docker compose run --rm collector`
     command: ["/app/deploy/collect.sh"]
     mem_limit: ${JC_COLLECT_MEM:-8g}
-
-  caddy:
-    image: caddy:2.8.4
-    profiles: ["https"]     # `docker compose --profile https up -d` once DOMAIN points at the VPS
-    restart: unless-stopped
-    environment:
-      DOMAIN: ${DOMAIN:-}
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${JC_HOME:-/srv/jobcopilot}/caddy:/data
-    depends_on: [site]
+    # The VPS also runs the trading bot: under CPU contention the collector gets a quarter of the default share.
+    cpu_shares: 256

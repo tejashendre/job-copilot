@@ -202,7 +202,8 @@ families have the most strong, visa-OPEN fits, and how demand moves).
 ```
 ARCHITECTURE.md  CLAUDE.md  AGENTS.md  README.md  task.md  AUDIT_LOG.md  LEARNINGS.md
 pyproject.toml   docs/CLOUD_RUNBOOK.md  docs/ORACLE_DEPLOY.md
-Dockerfile  compose.yaml  deploy/collect.sh  deploy/Caddyfile  deploy/oracle/ (install, update, backup, systemd units) (5.1)
+Dockerfile  compose.yaml  deploy/collect.sh  deploy/oracle/ (install, update, backup, systemd units, nginx site) (5.1)
+.github/workflows/deploy-oracle.yml (manual SSH deploy, 5.1)
 config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labels.csv
              seed_boards.csv (1.3)  answers.yaml (phase 6)
 jobcopilot/  models.py  config.py  cli.py
@@ -222,7 +223,7 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 | **2. Website** | M11 job system with Today page, Apply/Save/Skip, M10 logger and views; runs locally first | Nothing to start |
 | **3. AI** | M6 router, S2 and S3, M7 dossier, M4 layer 4 (form pre-read) | Free API keys; 30 evaluation labels; starter capability profile |
 | **4. Automation** | GitHub Actions schedule, private repo, security pass | A private GitHub repo |
-| **5. Oracle** | One image: website (loopback, login; HTTPS via Caddy once a domain exists) and the daily collector (systemd timer), daily backup of decisions and labels | A VPS with 6 GB+ RAM and SSH; a domain later |
+| **5. Oracle** | One image on the VPS shared with the trading agent: website (loopback :8000, login; public through the host's Nginx and Cloudflare once a hostname exists) and the daily collector (systemd timer, low CPU share), daily backup of decisions and labels; manual deploy workflow over SSH | The 3 SSH secrets the trading agent already uses; a hostname later |
 | **6. Applications** | M8 application kit, M9 follow-ups, Telegram | Decisions on subscription and Telegram |
 
 ## 12. Contracts and stack

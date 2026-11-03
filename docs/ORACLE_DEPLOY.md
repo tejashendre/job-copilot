@@ -5,32 +5,37 @@ After this, the VPS collects jobs every day at 05:17 UTC, drops jobs whose board
 login, and backs up your decisions and labels every night. GitHub Actions is then no longer needed for
 collection.
 
-## What you need
-- An Oracle Cloud VM. Use an **Ampere A1 (ARM) shape with 6 GB RAM or more** (Always Free allows up to
-  4 OCPU / 24 GB). A collect run peaked at 3.1 GB on the full registry (27 Oct 2026); the 1 GB AMD micro
-  shape is too small.
-- Ubuntu 22.04 or 24.04 on it, and SSH access.
-- About 10 GB free disk (image about 2 GB, working file and caches about 2 GB, backups small).
+## The server (from tejashendre/AI-paper-trading-agent, 3 Nov 2026)
+The same Oracle VPS already runs the trading agent: Ubuntu, user `ubuntu`, Docker Compose, Nginx with
+Cloudflare on ports 80/443, the dashboard on port 3000, about 37 GB disk free. Job Copilot uses port 8000
+on 127.0.0.1, its own folders (`/opt/jobcopilot`, `/srv/jobcopilot`) and a lower CPU share than the default,
+so a collect run never slows the trading bot. RAM is not written down anywhere: `install.sh` warns below
+6 GB (a full collect peaked at 3.1 GB on 27 Oct 2026).
 
-## 1. Install Docker (once)
-```bash
-curl -fsSL https://get.docker.com | sudo sh
-```
-This installs Docker Engine and the compose plugin. Check with `docker compose version`.
+## 1. One-click deploy (recommended)
+1. In GitHub, open tejashendre/job-copilot, Settings, Secrets and variables, Actions, and add the three
+   secrets the trading agent already has: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (same values), plus
+   `JOBCOPILOT_SITE_PASSWORD`: a long password of letters and digits only, for the website login.
+2. Actions tab, **deploy-oracle**, Run workflow. Tick "Start a collect run" the first time.
 
-## 2. Install Job Copilot (once)
-The repository is private: create a fine-grained GitHub token with read access to `tejashendre/job-copilot`
-only, and use it when git asks for a password.
+The workflow clones or updates `/opt/jobcopilot`, runs `deploy/oracle/install.sh` (safe to run again: it
+never overwrites `.env`, data, cache or state), restarts the site and checks `/healthz`. It runs only
+when you press the button. The password secret is written to the VPS `.env` only while it is empty there;
+step 3 is needed only for the optional feed keys.
+
+## 2. Manual install (alternative)
+Docker is already on the VPS. Over SSH (the repository is private: use a fine-grained read-only token as
+the git password):
 ```bash
 sudo git clone https://github.com/tejashendre/job-copilot.git /opt/jobcopilot
 ```
 ```bash
 cd /opt/jobcopilot && sudo bash deploy/oracle/install.sh
 ```
-The script creates `/srv/jobcopilot/` (data, cache, state, backups), copies the repo's labels to `state/eval_labels.csv`, copies `.env.example` to
-`/srv/jobcopilot/.env` (mode 600) if it does not exist, seeds the site with the last published data from
-the `data` branch, builds the image, and enables three systemd units: the site, the daily collect timer
-and the daily backup timer. Running it again changes nothing that already exists.
+The script creates `/srv/jobcopilot/` (data, cache, state, backups), copies the repo's labels to
+`state/eval_labels.csv`, copies `.env.example` to `/srv/jobcopilot/.env` (mode 600) if it does not exist,
+builds the image, and enables three systemd units: the site, the daily collect timer and the daily backup
+timer.
 
 ## 3. Set the login and keys
 ```bash
@@ -49,14 +54,19 @@ ssh -L 8000:127.0.0.1:8000 ubuntu@<vps-ip>
 ```
 Then open http://localhost:8000 (Today) or http://localhost:8000/label (label mode).
 
-Once you own a domain: point its A record at the VPS, open ports 80 and 443 in the Oracle security list
-and the VM firewall, add `DOMAIN=jobs.example.com` to `/srv/jobcopilot/.env`, then:
+To open it without a tunnel: add a DNS record for a hostname (for example `jobs.<your domain>`) in
+Cloudflare, proxied like the trading dashboard, then on the VPS:
 ```bash
-cd /opt/jobcopilot && sudo docker compose --env-file /srv/jobcopilot/.env --profile https up -d caddy
+sudo cp /opt/jobcopilot/deploy/oracle/nginx-jobcopilot.conf /etc/nginx/sites-available/jobcopilot
 ```
-Caddy fetches the HTTPS certificate itself. The site keeps its login.
+Edit `server_name` in that file to the hostname, then:
+```bash
+sudo ln -s /etc/nginx/sites-available/jobcopilot /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
+```
+The site keeps its own login. Use a hostname other than "jobcopilot": a commercial product of that name exists.
 
 ## 5. First collect, then switch off the Actions schedule
+Skip the first command if the deploy workflow already started it.
 ```bash
 sudo systemctl start jobcopilot-collect.service
 ```
@@ -90,5 +100,5 @@ The image was built and run in a cloud session: the site served the real publish
 with 401 without login and 200 with it; a label and a Save went to `state/`; `deploy/collect.sh` ran twice
 on three live boards plus the six keyless feeds (first run 482 s including the one-time downloads, peak
 2.5 GB; second run 25 s, 1,190 of 1,222 jobs from the enrichment cache, registry state carried over).
-Not tested there: systemd and `install.sh` (no systemd in the container), ARM, and a full-registry run on
-the VPS. Check those on the first install with step 5.
+Not tested there: systemd, `install.sh`, the deploy workflow (needs the VPS secrets), ARM, and a
+full-registry run on the VPS. The first deploy-oracle run and step 5 check them.
