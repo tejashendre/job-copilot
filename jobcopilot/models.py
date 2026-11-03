@@ -20,6 +20,9 @@ class Ats(str, Enum):
     PERSONIO = "personio"
     TEAMTAILOR = "teamtailor"
     PINPOINT = "pinpoint"
+    BAMBOOHR = "bamboohr"
+    BREEZY = "breezy"
+    RIPPLING = "rippling"
     WORKDAY = "workday"
     FEED = "feed"  # layer B: national and remote feeds, no employer board
 

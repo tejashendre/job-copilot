@@ -1,4 +1,4 @@
-"""Refetch posting text where a list endpoint carries none (SmartRecruiters, Workday)."""
+"""Refetch posting text where a list endpoint carries none (SmartRecruiters, Workday, BambooHR, Rippling)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def description_from_smartrecruiters(payload: dict) -> str:
 
 
 # ATSs whose list endpoint has no posting text: their S0-pass jobs wait for refetch_description.
-REFETCH_ATS = frozenset({Ats.SMARTRECRUITERS.value, Ats.WORKDAY.value})
+REFETCH_ATS = frozenset({Ats.SMARTRECRUITERS.value, Ats.WORKDAY.value, Ats.BAMBOOHR.value, Ats.RIPPLING.value})
 
 
 def description_from_workday(payload: dict) -> str:
@@ -43,6 +43,19 @@ def refetch_description(job: Job, client: httpx.Client | None = None) -> str:
         from jobcopilot.collect.ats.workday import base_url
 
         return description_from_workday(get_json(base_url(job.board) + job.external_id, client=client))
+    if job.ats == Ats.BAMBOOHR.value:
+        from jobcopilot.collect.ats.bamboohr import DETAIL
+
+        payload = get_json(DETAIL.format(board=job.board, id=job.external_id), client=client)
+        try:
+            html = payload["result"]["jobOpening"]["description"]
+        except (KeyError, TypeError) as exc:
+            raise BoardError(f"bamboohr: no jobOpening.description: {exc!r}") from exc
+        return html_to_text(html or "", limit=DESCRIPTION_LIMIT)
+    if job.ats == Ats.RIPPLING.value:
+        from jobcopilot.collect.ats.rippling import DETAIL, description_from_detail
+
+        return description_from_detail(get_json(DETAIL.format(board=job.board, uuid=job.external_id), client=client))
     if job.ats != Ats.SMARTRECRUITERS.value:
         return job.description
     payload = get_json(SR_POSTING.format(board=job.board, id=job.external_id), client=client)

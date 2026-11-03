@@ -73,6 +73,10 @@ PATTERNS = [
     Pattern("personio", "*.jobs.personio.com"),
     Pattern("teamtailor", "*.teamtailor.com"),
     Pattern("workday", "*.myworkdayjobs.com"),   # token "tenant.wd5/Site": subdomain plus first path segment
+    Pattern("bamboohr", "*.bamboohr.com"),
+    Pattern("breezy", "*.breezy.hr"),
+    Pattern("pinpoint", "*.pinpointhq.com"),
+    Pattern("rippling", "ats.rippling.com"),
 ]
 
 # Path segments and subdomains that belong to the ATS itself, not to an employer board.

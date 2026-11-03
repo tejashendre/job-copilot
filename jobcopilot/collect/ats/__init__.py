@@ -5,10 +5,22 @@ from __future__ import annotations
 
 import httpx
 
-from jobcopilot.collect.common import BoardError
 from jobcopilot.collect.ats import (
-    ashby, greenhouse, lever, personio, recruitee, smartrecruiters, teamtailor, workable, workday,
+    ashby,
+    bamboohr,
+    breezy,
+    greenhouse,
+    lever,
+    personio,
+    pinpoint,
+    recruitee,
+    rippling,
+    smartrecruiters,
+    teamtailor,
+    workable,
+    workday,
 )
+from jobcopilot.collect.common import BoardError
 from jobcopilot.models import Job
 
 ADAPTERS = {
@@ -21,6 +33,10 @@ ADAPTERS = {
     "personio": personio.fetch,
     "teamtailor": teamtailor.fetch,
     "workday": workday.fetch,
+    "pinpoint": pinpoint.fetch,
+    "bamboohr": bamboohr.fetch,
+    "breezy": breezy.fetch,
+    "rippling": rippling.fetch,
 }
 
 

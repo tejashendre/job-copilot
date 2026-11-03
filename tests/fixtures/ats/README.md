@@ -14,3 +14,7 @@ responses from NVIDIA's public Workday site (board `nvidia.wd5/NVIDIAExternalCar
 3 Nov 2026 after observing the site's own network calls in a browser. Page 1 is trimmed to 3 postings
 plus one title-less stub (the real list contains such stubs), with `total` set to 5 so the adapter reads
 exactly two pages; the description is cut to 1,500 characters.
+
+`bamboohr_1010games*.json`, `breezy_alltrade-industrial-contractors.json`, `pinpoint_armstrongwatson.json` and
+`rippling_aalo-atomics*.json` are real responses captured on 3 Nov 2026 (boards found in the Common Crawl
+index), trimmed to 2 jobs, long text fields cut to 1,200-1,500 characters, Breezy street addresses removed.

@@ -64,7 +64,7 @@ They never edit the same file.
 
 | Layer | Sources | Role |
 |---|---|---|
-| A. Employer ATS | Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, Pinpoint, Workday | Truth. Closed jobs vanish from the payload |
+| A. Employer ATS | Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, Workday, Pinpoint, BambooHR, Breezy, Rippling | Truth. Closed jobs vanish from the payload |
 | B. Official feeds | Sweden JobTech, Norway NAV, France Travail, UK Reed, Adzuna (19 countries), Germany Arbeitsagentur (unofficial endpoint), Canada Job Bank (monthly), Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK | Employers without a public ATS |
 | C. Discovery | Common Crawl index of ATS hosts, yc-oss (~5,700 YC companies), UK sponsor register (~126,000), Dutch IND register, Built In / Station F / WTTJ / LinkedIn (via Apify free credit) as hints | Adds companies to M1, never jobs |
 
@@ -89,6 +89,12 @@ SmartRecruiters. Discovery: Common Crawl `*.myworkdayjobs.com`; verification rea
 crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 2,000 jobs are read up to
 2,000, so a job beyond that ceiling can be closed early. Workday is used mostly by large employers
 (above 40% of the Fortune 500 per Jobscan), the group most likely to hold a sponsor licence.
+
+More ATSs (slice A.2, 3 Nov 2026), public JSON that each careers page calls, robots.txt checked:
+Pinpoint `{board}.pinpointhq.com/postings.json` (full text), Breezy `{board}.breezy.hr/json` (no text
+anywhere public), BambooHR `{board}.bamboohr.com/careers/list` and Rippling
+`api.rippling.com/platform/api/ats/v1/board/{board}/jobs` (text from their detail endpoints in the
+refetch stage). Softgarden was skipped: HTML widgets only. All four are in the Common Crawl patterns.
 
 Robots: `api.smartrecruiters.com/robots.txt` disallows every agent except LinkedInBot (checked 3 Nov 2026);
 the SmartRecruiters adapter reads it since slice 1.1. Open decision for Tejas.
@@ -230,7 +236,8 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 
 **Contracts** live in `jobcopilot/models.py` and are the only shapes modules exchange:
 `Company` (one row of `data/companies.csv`), `Job` (one line of `data/jobs_live.jsonl`,
-id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (one line of
+id = first 16 hex of sha1 of `ats:board:external_id`, stable forever; `Job.ats` is an `Ats` value: the 13 ATSs
+of section 4 or `feed`), `Event` (one line of
 `events.jsonl`), `RunHealth` (`data/run_health.json`; `skipped` lists keyed feeds not read because
 their key is missing, as "feed: missing NAME", which is not a failure; `breakers` maps each host whose
 circuit opened to the failure count and last error). `Job` salary fields: `salary_min/max/currency/period/eur_year` hold the guaranteed base figure;
