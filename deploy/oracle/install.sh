@@ -29,14 +29,29 @@ if [ ! -f "$JC_HOME/state/eval_labels.csv" ]; then
   install -o 1000 -g 1000 -m 644 "$REPO/config/eval_labels.csv" "$JC_HOME/state/eval_labels.csv"
 fi
 
-# Seed the site with the last published data on first install, so it is useful before the first collect.
-if [ ! -f "$JC_HOME/data/site_jobs.jsonl" ] && git -C "$REPO" ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
-  git -C "$REPO" fetch --depth=1 origin data
+# Seed the site with the last published data, so it shows jobs before the VPS's first collect finishes.
+# The repository is private: the deploy workflow fetches the data branch with its token into refs/jc/data
+# (the clone keeps no token). A manual install falls back to fetching origin with your own credentials.
+# Only missing files are written; a finished collect replaces them.
+DATA_REF=""
+if git -C "$REPO" rev-parse --verify -q refs/jc/data >/dev/null; then
+  DATA_REF=refs/jc/data
+elif git -C "$REPO" fetch --quiet --depth=1 origin data 2>/dev/null; then
+  DATA_REF=FETCH_HEAD
+fi
+if [ -n "$DATA_REF" ]; then
   for f in companies.csv site_jobs.jsonl run_health.json; do
-    git -C "$REPO" show "FETCH_HEAD:data/$f" > "$JC_HOME/data/$f" 2>/dev/null || rm -f "$JC_HOME/data/$f"
+    [ -f "$JC_HOME/data/$f" ] && continue
+    if git -C "$REPO" show "$DATA_REF:data/$f" > "$JC_HOME/data/$f.new" 2>/dev/null; then
+      mv "$JC_HOME/data/$f.new" "$JC_HOME/data/$f"
+      echo "seeded $JC_HOME/data/$f from the data branch"
+    else
+      rm -f "$JC_HOME/data/$f.new"
+    fi
   done
   chown -R 1000:1000 "$JC_HOME/data"
-  echo "seeded $JC_HOME/data from the data branch"
+else
+  echo "warning: could not read the data branch; the site stays empty until the first collect finishes"
 fi
 
 cd "$REPO"

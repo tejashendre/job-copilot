@@ -55,6 +55,8 @@ jobs:
             # The token is used for this fetch only and never stored in the clone's config.
             git fetch --quiet "$URL" main
             git reset --quiet --hard FETCH_HEAD
+            # Last published jobs, so install.sh can fill an empty site before the first VPS collect ends.
+            git fetch --quiet --depth=1 "$URL" +data:refs/jc/data || echo "warning: data branch not fetched"
             git remote set-url origin https://github.com/tejashendre/job-copilot.git
             sudo bash deploy/oracle/install.sh
             ENVF=/srv/jobcopilot/.env
