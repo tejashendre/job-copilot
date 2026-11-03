@@ -13,7 +13,6 @@ On Tejas's machine, `../AGENTS.md` and `~/.claude/CLAUDE.md` also apply. In clou
 - Never misstate work-authorisation status in any generated answer.
 - Nothing is submitted or sent by the system. Drafts only.
 - Never send anything from `TJ Career Center/Second Brain/99_PRIVATE/` or `TJ_PRIVATE_VAULT/` to any model or file here.
-- No login bypass, no CAPTCHA solving, polite request rates.
 
 ## Tool router (load only when the trigger matches)
 
