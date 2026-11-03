@@ -1,0 +1,137 @@
+"""Workday career sites (myworkdayjobs.com), read through the public JSON endpoints the site's own job
+search calls. No login. Observed from the page's network calls on 3 Nov 2026 (NVIDIA's public site):
+
+    POST https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs
+         {"appliedFacets": {}, "limit": 20, "offset": N, "searchText": ""}
+         -> {"total": n (first page only; later pages say 0), "jobPostings": [{title, externalPath,
+             locationsText, postedOn ("Posted Today", "Posted 3 Days Ago", "Posted 30+ Days Ago"), ...}]}
+    GET  https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}{externalPath}
+         -> {"jobPostingInfo": {jobDescription (HTML), location, country {descriptor}, startDate, ...}}
+
+The list carries no description, so Workday jobs are treated like SmartRecruiters ones: the text is
+fetched later, only for jobs that pass S0 (enrich/descriptions.py). Board token: "{tenant}.{wd}/{site}",
+for example "nvidia.wd5/NVIDIAExternalCareerSite". External id: the posting's externalPath.
+
+Limit: Workday reports at most 2,000 jobs per search, so a board above that is read up to 2,000.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from datetime import UTC, date, datetime, timedelta
+
+import httpx
+
+from jobcopilot.collect.common import (
+    TIMEOUT,
+    USER_AGENT,
+    BoardError,
+    country_iso,
+    remote_kind,
+)
+from jobcopilot.models import Ats, Job, job_id
+
+PAGE = 20            # the site's own page size; larger values are refused by some tenants
+MAX_PAGES = 100      # 2,000 jobs: Workday's own ceiling for one search
+PAUSE = 0.3          # seconds between pages of one board
+_BOARD_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\.(wd\d{1,3})/([A-Za-z0-9_-]+)$", re.IGNORECASE)
+_POSTED_RE = re.compile(r"(\d+)\+?\s+days?\s+ago", re.IGNORECASE)
+
+
+def parse_board(board: str) -> tuple[str, str, str]:
+    m = _BOARD_RE.match(board.strip())
+    if not m:
+        raise BoardError(f"workday: board must look like tenant.wd5/Site, got {board!r}")
+    return m.group(1).lower(), m.group(2).lower(), m.group(3)
+
+
+def base_url(board: str) -> str:
+    tenant, wd, site = parse_board(board)
+    return f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}"
+
+
+def public_url(board: str, external_path: str) -> str:
+    tenant, wd, site = parse_board(board)
+    return f"https://{tenant}.{wd}.myworkdayjobs.com/{site}{external_path}"
+
+
+def posted_date(text: str, today: date) -> str:
+    """"Posted Today" -> today; "Posted Yesterday" -> today - 1; "Posted 30+ Days Ago" -> today - 30."""
+    t = (text or "").lower()
+    if "today" in t:
+        return today.isoformat()
+    if "yesterday" in t:
+        return (today - timedelta(days=1)).isoformat()
+    m = _POSTED_RE.search(t)
+    return (today - timedelta(days=int(m.group(1)))).isoformat() if m else ""
+
+
+def location_country(location: str, external_path: str = "") -> str:
+    """Workday writes locations country first ("Netherlands, Remote", "US, CA, Santa Clara"). "2 Locations"
+    names none: then the first segment of the posting path ("/job/Netherlands-Remote/...") is tried."""
+    parts = [p.strip() for p in (location or "").split(",") if p.strip()]
+    for candidate in (parts[:1] + parts[-1:]):
+        code = country_iso(candidate)
+        if code:
+            return code
+    segs = [s for s in external_path.split("/") if s]
+    if len(segs) >= 2 and segs[0] == "job":
+        words = segs[1].split("-")
+        for n in range(len(words), 0, -1):   # longest prefix first: "United-Kingdom-London" -> "United Kingdom"
+            code = country_iso(" ".join(words[:n]))
+            if code:
+                return code
+    return ""
+
+
+def _post(client: httpx.Client, url: str, offset: int) -> dict:
+    body = {"appliedFacets": {}, "limit": PAGE, "offset": offset, "searchText": ""}
+    try:
+        resp = client.post(url, json=body, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    except httpx.HTTPError as exc:
+        raise BoardError(f"workday: request failed: {type(exc).__name__}: {exc}", retryable=True) from exc
+    if resp.status_code != 200:
+        raise BoardError(f"HTTP {resp.status_code} from {url}",
+                         retryable=resp.status_code == 429 or resp.status_code >= 500)
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise BoardError(f"invalid JSON from {url}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("jobPostings"), list):
+        raise BoardError("workday: unexpected payload shape")
+    return data
+
+
+def fetch(board: str, client: httpx.Client | None = None, *, today: date | None = None,
+          max_pages: int = MAX_PAGES) -> list[Job]:
+    """Every posting of the board (up to Workday's 2,000). `max_pages=1` is a liveness probe for discovery."""
+    url = base_url(board) + "/jobs"
+    today = today or datetime.now(UTC).date()
+    own = client is None
+    client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True)
+    jobs: dict[str, Job] = {}
+    try:
+        first = _post(client, url, 0)
+        total = int(first.get("total") or 0)
+        pages = [first]
+        for n in range(1, min(max_pages, -(-total // PAGE))):
+            time.sleep(PAUSE)
+            pages.append(_post(client, url, n * PAGE))
+    finally:
+        if own:
+            client.close()
+    for page in pages:
+        for p in page["jobPostings"]:
+            title, path = (p.get("title") or "").strip(), p.get("externalPath") or ""
+            if not title or not path:   # the list sometimes holds stubs with only bulletFields
+                continue
+            loc = p.get("locationsText") or ""
+            jobs[path] = Job(
+                id=job_id(Ats.WORKDAY.value, board, path), ats=Ats.WORKDAY.value, board=board,
+                external_id=path, company=board.split(".", 1)[0], title=title,
+                url=public_url(board, path), location_raw=loc, country=location_country(loc, path),
+                remote="remote" if remote_kind(loc.split(",")[-1]) == "remote" else "",
+                posted_at=posted_date(p.get("postedOn", ""), today), description="",
+            )
+    return list(jobs.values())

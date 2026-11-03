@@ -24,11 +24,19 @@ CASES = {
     "recruitee": ("bunq", "recruitee_bunq.json", r"https://bunq\.recruitee\.com/api/offers/.*"),
     "personio": ("personio-gmbh", "personio_personio-gmbh.xml", r"https://personio-gmbh\.jobs\.personio\.de/xml.*"),
     "teamtailor": ("tibber", "teamtailor_tibber.rss", r"https://tibber\.teamtailor\.com/jobs\.rss.*"),
+    "bamboohr": ("1010games", "bamboohr_1010games.json", r"https://1010games\.bamboohr\.com/careers/list"),
+    "breezy": ("alltrade-industrial-contractors", "breezy_alltrade-industrial-contractors.json",
+               r"https://alltrade-industrial-contractors\.breezy\.hr/json"),
+    "pinpoint": ("armstrongwatson", "pinpoint_armstrongwatson.json", r"https://armstrongwatson\.pinpointhq\.com/postings\.json"),
+    "rippling": ("aalo-atomics", "rippling_aalo-atomics.json",
+                 r"https://api\.rippling\.com/platform/api/ats/v1/board/aalo-atomics/jobs"),
 }
+NO_TEXT_IN_LIST = {"smartrecruiters", "bamboohr", "breezy", "rippling"}   # text comes later (refetch) or never
 
 
 def test_all_eight_adapters_registered():
-    assert set(ADAPTERS) == set(CASES)
+    # Workday (POST with paging, no description in the list) has its own file: tests/test_workday.py.
+    assert set(ADAPTERS) == set(CASES) | {"workday"}
 
 
 @pytest.mark.parametrize("ats", sorted(CASES))
@@ -51,7 +59,7 @@ def test_fetch_fixture(ats):
         assert len(j.country) in (0, 2)
         assert j.remote in ("", "remote", "hybrid", "onsite")
     assert len({j.id for j in jobs}) == 2
-    if ats != "smartrecruiters":  # its list endpoint has no posting text
+    if ats not in NO_TEXT_IN_LIST:
         assert all(j.description for j in jobs)
 
 

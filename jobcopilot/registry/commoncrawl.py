@@ -18,6 +18,7 @@ import logging
 import re
 import threading
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor, TimeoutError, as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,6 +42,7 @@ WORKERS = 24
 BATCH = 200
 BATCH_DEADLINE = 300
 BREAKER = 20         # consecutive transient failures on one ATS host stop its verification for this run
+INDEX_BREAKER = 3    # consecutive unreadable index reads stop harvesting the rest of that crawl for this run
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,11 @@ PATTERNS = [
     Pattern("personio", "*.jobs.personio.de"),
     Pattern("personio", "*.jobs.personio.com"),
     Pattern("teamtailor", "*.teamtailor.com"),
+    Pattern("workday", "*.myworkdayjobs.com"),   # token "tenant.wd5/Site": subdomain plus first path segment
+    Pattern("bamboohr", "*.bamboohr.com"),
+    Pattern("breezy", "*.breezy.hr"),
+    Pattern("pinpoint", "*.pinpointhq.com"),
+    Pattern("rippling", "ats.rippling.com"),
 ]
 
 # Path segments and subdomains that belong to the ATS itself, not to an employer board.
@@ -79,6 +86,22 @@ _NOT_A_TOKEN = {
     "static", "status", "support", "widget", "www",
 }
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,79}$")
+_WORKDAY_HOST_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.wd\d{1,3}$")
+# Workday site names are often generic ("Careers", "External"), so only its own paths are excluded.
+_WORKDAY_NOT_A_SITE = {"wday", "job", "login", "signin", "robots.txt", "favicon.ico", "sitemap.xml"}
+_LOCALE_RE = re.compile(r"^[a-z]{2}-[A-Za-z]{2}$")   # "en-US" before the site name in some links
+
+
+def _workday_token(sub: str, path: str) -> str:
+    if not _WORKDAY_HOST_RE.match(sub):
+        return ""
+    segments = [unquote(s) for s in path.split("/") if s]
+    if segments and _LOCALE_RE.match(segments[0]):
+        segments = segments[1:]
+    site = segments[0] if segments else ""
+    if not site or site.lower() in _WORKDAY_NOT_A_SITE or not _TOKEN_RE.match(site):
+        return ""
+    return f"{sub}/{site}"
 
 
 def extract_token(pattern: Pattern, url: str) -> str:
@@ -88,6 +111,8 @@ def extract_token(pattern: Pattern, url: str) -> str:
     if pattern.subdomain:
         suffix = pattern.host[1:]  # ".recruitee.com"
         token = host[: -len(suffix)] if host.endswith(suffix) else ""
+        if pattern.ats == "workday":
+            return _workday_token(token, parsed.path)
     else:
         if host != pattern.host:
             return ""
@@ -102,7 +127,8 @@ def extract_token(pattern: Pattern, url: str) -> str:
 
 
 class CrawlIndexError(Exception):
-    """The crawl index could not be read after retries: the run stops and resumes next time."""
+    """A crawl index read failed after retries (or returned a corrupt block): harvest skips that block or
+    host, and the next run tries it again."""
 
 
 def request(client: httpx.Client, method: str, url: str, headers: dict | None = None,
@@ -213,7 +239,10 @@ class CrawlIndex:
 
     def urls(self, block: tuple[str, int, int], prefix: str) -> list[str]:
         shard, offset, length = block
-        raw = gzip.decompress(self._get(shard, offset, offset + length - 1))
+        try:
+            raw = gzip.decompress(self._get(shard, offset, offset + length - 1))
+        except (OSError, EOFError, zlib.error) as exc:  # gzip.BadGzipFile is an OSError
+            raise CrawlIndexError(f"corrupt block {shard}:{offset} ({type(exc).__name__})") from exc
         out = []
         for line in raw.decode("utf-8", "replace").splitlines():
             if not line.startswith(prefix):
@@ -254,19 +283,51 @@ def save_state(path: Path, state: dict) -> None:
 
 
 def harvest(index: CrawlIndex, patterns: list[Pattern], state: dict, path: Path,
-            max_blocks: int | None = None) -> None:
-    """Read every unread block under each pattern and add its tokens to `state["tokens"]`."""
+            max_blocks: int | None = None) -> dict:
+    """Read every unread block under each pattern and add its tokens to `state["tokens"]`.
+
+    An index read that fails after retries does not stop the run: the block (or the host's whole block
+    listing) is skipped, logged and counted, and is not marked read, so the next run tries it again.
+    After INDEX_BREAKER failures in a row the rest of this crawl is left for the next run, so a throttling
+    Common Crawl is not asked again and again. Returns {"blocks_skipped", "hosts_skipped", "stopped"}."""
+    out = {"blocks_skipped": 0, "hosts_skipped": 0, "stopped": False}
+    streak = 0
     for p in patterns:
+        if streak >= INDEX_BREAKER:
+            out["stopped"] = True
+            log.warning("commoncrawl %s: %d index reads failed in a row; rest of this crawl left for the next run",
+                        index.crawl, streak)
+            break
         key = f"{index.crawl}|{p.host}"
         done = set(state["blocks"].setdefault(key, []))
         tokens = {t.lower(): t for t in state["tokens"].setdefault(p.ats, [])}
-        blocks = index.blocks(p.surt)
+        try:
+            blocks = index.blocks(p.surt)
+        except CrawlIndexError as exc:
+            out["hosts_skipped"] += 1
+            streak += 1
+            log.warning("commoncrawl %s %s: block list unreadable, host skipped (%s)", index.crawl, p.host, exc)
+            continue
         todo = [b for b in blocks if f"{b[0]}:{b[1]}" not in done]
         if max_blocks is not None:
             todo = todo[:max_blocks]
         log.info("commoncrawl %s %s: %d blocks, %d to read", index.crawl, p.host, len(blocks), len(todo))
         for b in todo:
-            for url in index.urls(b, p.surt):
+            if streak >= INDEX_BREAKER:
+                out["stopped"] = True
+                log.warning("commoncrawl %s: %d index reads failed in a row; rest of this crawl left for the "
+                            "next run", index.crawl, streak)
+                break
+            try:
+                urls = index.urls(b, p.surt)
+            except CrawlIndexError as exc:
+                out["blocks_skipped"] += 1
+                streak += 1
+                log.warning("commoncrawl %s %s: block %s:%d unreadable, skipped (%s)",
+                            index.crawl, p.host, b[0], b[1], exc)
+                continue
+            streak = 0
+            for url in urls:
                 t = extract_token(p, url)
                 if t:
                     tokens.setdefault(t.lower(), t)
@@ -274,6 +335,7 @@ def harvest(index: CrawlIndex, patterns: list[Pattern], state: dict, path: Path,
             state["tokens"][p.ats] = sorted(tokens.values(), key=str.lower)
             save_state(path, state)
         log.info("commoncrawl %s: %d tokens so far", p.ats, len(tokens))
+    return out
 
 
 def check(ats: str, token: str, client: httpx.Client) -> tuple[str, Company | None]:
@@ -375,8 +437,12 @@ def run(registry_path: Path, *, crawls: int = 6, crawl_ids: list[str] | None = N
         state = load_state(state_path)
         patterns = [p for p in PATTERNS if not ats or p.ats in ats]
         ids = crawl_ids or latest_crawls(client, crawls)
+        skipped = {"blocks": 0, "hosts": 0, "crawls_stopped": 0}
         for crawl in ids:
-            harvest(CrawlIndex(crawl, client), patterns, state, state_path, max_blocks)
+            h = harvest(CrawlIndex(crawl, client), patterns, state, state_path, max_blocks)
+            skipped["blocks"] += h["blocks_skipped"]
+            skipped["hosts"] += h["hosts_skipped"]
+            skipped["crawls_stopped"] += h["stopped"]
         base = read_companies(registry_path)
         before = len(base)
         todo = candidates(state, {c.slug for c in base}, ats)
@@ -395,7 +461,7 @@ def run(registry_path: Path, *, crawls: int = 6, crawl_ids: list[str] | None = N
     for c in found:
         added[c.ats] = added.get(c.ats, 0) + 1
     return {"crawls": ids, "tokens": tokens, "candidates": len(todo), "verdicts": tally,
-            "added": dict(sorted(added.items())), "registry_before": before, "registry_after": len(merged),
+            "added": dict(sorted(added.items())), "skipped": skipped, "registry_before": before, "registry_after": len(merged),
             "companies": merged}
 
 
@@ -404,6 +470,10 @@ def format_report(r: dict) -> str:
 
     lines = [f"commoncrawl: crawls {', '.join(r['crawls'])}"]
     lines += [f"  tokens {k}: {v}" for k, v in r["tokens"].items()]
+    sk = r.get("skipped") or {}
+    if any(sk.values()):
+        lines.append(f"  index unreadable: {sk['blocks']} blocks and {sk['hosts']} host lists skipped, "
+                     f"{sk['crawls_stopped']} crawls stopped early (all retried next run)")
     v = r["verdicts"]
     lines.append(f"  verified {r['candidates']} new tokens: {v['ok']} live with jobs, {v['empty']} empty, "
                  f"{v['gone']} gone, {v['retry']} failed transiently (retried next run)")

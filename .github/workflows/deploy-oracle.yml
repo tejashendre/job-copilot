@@ -1,0 +1,70 @@
+name: deploy-oracle
+
+# Manual only (Actions tab, "Run workflow"): installs or updates Job Copilot on the Oracle VPS over SSH,
+# the same way the trading agent deploys. Needs repository secrets VPS_HOST, VPS_USER, VPS_SSH_KEY (the
+# same values as in tejashendre/AI-paper-trading-agent). Optional JOBCOPILOT_SITE_PASSWORD (letters and
+# digits): written into /srv/jobcopilot/.env on the VPS only while the password there is still empty, never
+# overwritten and never printed. Never triggered by pushes or pull requests.
+on:
+  workflow_dispatch:
+    inputs:
+      first_collect:
+        description: "Start a collect run right after deploying"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-oracle
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install or update on the VPS
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          REPO_TOKEN: ${{ github.token }}
+          FIRST_COLLECT: ${{ inputs.first_collect }}
+          SITE_PASSWORD: ${{ secrets.JOBCOPILOT_SITE_PASSWORD }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          command_timeout: 25m
+          envs: REPO_TOKEN,FIRST_COLLECT,SITE_PASSWORD
+          script: |
+            set -eu
+            APP=/opt/jobcopilot
+            URL="https://x-access-token:${REPO_TOKEN}@github.com/tejashendre/job-copilot.git"
+            if [ ! -d "$APP/.git" ]; then
+              sudo git clone --quiet "$URL" "$APP"
+              sudo chown -R "$(id -u):$(id -g)" "$APP"
+            fi
+            cd "$APP"
+            # The token is used for this fetch only and never stored in the clone's config.
+            git fetch --quiet "$URL" main
+            git reset --quiet --hard FETCH_HEAD
+            git remote set-url origin https://github.com/tejashendre/job-copilot.git
+            sudo bash deploy/oracle/install.sh
+            ENVF=/srv/jobcopilot/.env
+            if [ -n "${SITE_PASSWORD:-}" ] && sudo grep -qx 'JOBCOPILOT_SITE_PASSWORD=' "$ENVF"; then
+              case "$SITE_PASSWORD" in *[!A-Za-z0-9]*) echo "JOBCOPILOT_SITE_PASSWORD must be letters and digits only"; exit 1;; esac
+              sudo sed -i "s|^JOBCOPILOT_SITE_PASSWORD=\$|JOBCOPILOT_SITE_PASSWORD=${SITE_PASSWORD}|" "$ENVF"
+              echo "site password set from the repository secret"
+            fi
+            if sudo grep -qx 'JOBCOPILOT_SITE_PASSWORD=' "$ENVF"; then
+              echo "no site password yet: add the JOBCOPILOT_SITE_PASSWORD secret and run again (the site refuses to start without one)"
+              exit 1
+            fi
+            sudo systemctl restart jobcopilot-site.service
+            curl -fsS http://127.0.0.1:8000/healthz && echo " site healthy at $(git rev-parse --short HEAD)"
+            if [ "$FIRST_COLLECT" = "true" ]; then
+              sudo systemctl start --no-block jobcopilot-collect.service
+              echo "collect started: journalctl -fu jobcopilot-collect on the VPS"
+            fi

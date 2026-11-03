@@ -225,3 +225,12 @@ def test_label_queue_shows_one_job_per_company_title_and_rotates_buckets():
     assert [x.id for x in pool].count("2") == 0          # duplicate title collapsed
     picks = [labelling.next_job(jobs, {str(k): {"label": "no"} for k in range(n)}, set())[1] for n in range(4)]
     assert set(picks) >= {"top", "open", "priority"}
+
+
+def test_healthz_needs_no_login_and_returns_no_data(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBCOPILOT_SITE_USER", "u")
+    monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "p")
+    c = TestClient(create_app(tmp_path))
+    assert c.get("/").status_code == 401
+    r = c.get("/healthz")
+    assert r.status_code == 200 and r.json() == {"ok": True}

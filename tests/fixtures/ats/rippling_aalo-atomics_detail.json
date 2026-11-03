@@ -1,0 +1,25 @@
+{
+ "uuid": "8d4783fb-b22c-4cfd-ae34-81d4b2ad628f",
+ "name": "AI Platform Architect",
+ "description": {
+  "company": "<div><body><h1 style='font-family:\"Basel Grotesk\",Arial,sans-serif;line-height:1.6;font-size:12pt;font-weight:600;letter-spacing:1px;margin-top:24px;margin-bottom:4px;padding-left:0px;'><b><strong style=\"font-size:12pt;white-space:pre-wrap;\">About Aalo Atomics</strong></b></h1><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:12pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;text-align:start;'><span style=\"font-size:12pt;white-space:pre-wrap;\">Aalo Atomics is pioneering a new era in clean energy with factory-fabricated microreactors designed to deliver affordable, scalable, and reliable nuclear power. Our mission is to make nuclear energy globally accessible, starting with the Aalo-1, a 10 MWe reactor leveraging cutting-edge safety, modularity, and efficiency. Based in Austin, TX, we’re rapidly growing as we work to deploy the world’s first fleet of advanced microreactors. Join us and help revolutionize energy for a sustainable future.</span></p></body></div>",
+  "role": "<div><body><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:12pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;'><b><strong style=\"font-size:12pt;white-space:pre-wrap;\">About the role</strong></b></p><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:11pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;text-align:left;'><span style=\"font-size:12pt;white-space:pre-wrap;\">We’re hiring an AI Platform Engineer to maintain, evolve, and continuously improve the horizontal systems that make AI usable, secure, and scalable across the company.</span></p><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:11pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;text-align:left;'><span style=\"font-size:12pt;white-space:pre-wrap;\">At Aalo, AI is becoming part of the operating system of the company. This role focuses on the horizontal foundation: shared gateways, orchestration, observability, security boundaries, deployment patterns, and platform architecture that let many AI solutions be built safely on top.</span></p><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:11pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;text-align:left;'><span style=\"font-size:12pt;white-space:pre-wrap;\">This role sits at the center of every AI system we deploy.</span></p><p style='font-family:\"Basel Grotesk\",Arial,sans-"
+ },
+ "workLocations": [
+  "Austin, TX"
+ ],
+ "department": {
+  "name": "Engineering",
+  "base_department": "Engineering",
+  "department_tree": [
+   "Engineering"
+  ]
+ },
+ "employmentType": {
+  "label": "SALARIED_FT",
+  "id": "Salaried, full-time"
+ },
+ "createdOn": "2026-05-06T13:32:50.826000-07:00",
+ "url": "https://ats.rippling.com/aalo-atomics/jobs/8d4783fb-b22c-4cfd-ae34-81d4b2ad628f",
+ "companyName": "Aalo Atomics"
+}

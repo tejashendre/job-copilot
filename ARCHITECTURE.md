@@ -64,7 +64,7 @@ They never edit the same file.
 
 | Layer | Sources | Role |
 |---|---|---|
-| A. Employer ATS | Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, Pinpoint, Workday | Truth. Closed jobs vanish from the payload |
+| A. Employer ATS | Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, Workday, Pinpoint, BambooHR, Breezy, Rippling | Truth. Closed jobs vanish from the payload |
 | B. Official feeds | Sweden JobTech, Norway NAV, France Travail, UK Reed, Adzuna (19 countries), Germany Arbeitsagentur (unofficial endpoint), Canada Job Bank (monthly), Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK | Employers without a public ATS |
 | C. Discovery | Common Crawl index of ATS hosts, yc-oss (~5,700 YC companies), UK sponsor register (~126,000), Dutch IND register, Built In / Station F / WTTJ / LinkedIn (via Apify free credit) as hints | Adds companies to M1, never jobs |
 
@@ -80,6 +80,27 @@ request/s, `HOST_PACE_SECONDS`), backoff and circuit breakers (run health names 
 run-health file naming every failure; **absent = gone only after a successful fetch**;
 board jobs not confirmed by a successful read for 8 days are closed (`board_job_unverified_days`; covers the weekly tier-2 rotation and boards that always fail, such as Workable from cloud IPs); feed jobs expire after 7 days unless seen again and are liveness-checked with
 Playwright CLI; dedupe on company + normalised title + city.
+
+Workday (slice W.1, 3 Nov 2026): the public job search the career site itself calls,
+`POST /wday/cxs/{tenant}/{site}/jobs` (20 a page, `total` on page 1 only, at most 2,000 per search),
+found by watching the site's network calls in a browser. Board token `tenant.wdN/Site`; the list has no
+text, so S0-pass jobs get their description from the posting endpoint in the refetch stage, like
+SmartRecruiters. Discovery: Common Crawl `*.myworkdayjobs.com`; verification reads one page only. One
+crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 2,000 jobs are read up to
+2,000, so a job beyond that ceiling can be closed early. Workday is used mostly by large employers
+(above 40% of the Fortune 500 per Jobscan), the group most likely to hold a sponsor licence.
+
+More ATSs (slice A.2, 3 Nov 2026), public JSON that each careers page calls, robots.txt checked:
+Pinpoint `{board}.pinpointhq.com/postings.json` (full text), Breezy `{board}.breezy.hr/json` (no text
+anywhere public), BambooHR `{board}.bamboohr.com/careers/list` and Rippling
+`api.rippling.com/platform/api/ats/v1/board/{board}/jobs` (text from their detail endpoints in the
+refetch stage). Softgarden was skipped: HTML widgets only. All four are in the Common Crawl patterns.
+
+SmartRecruiters (decided 3 Nov 2026): keep the public Posting API adapter (no login, all 1,127 boards).
+`api.smartrecruiters.com/robots.txt` allows only LinkedInBot, so the adapter stays at the shared per-host
+limit; if the host starts refusing, the breaker records failures and jobs are kept, never closed early. The
+fallbacks, in order: the keyed feeds that republish many of these jobs (Adzuna, Reed, France Travail), then
+the public pages at jobs.smartrecruiters.com (no robots.txt; listing pages show the first batch only).
 
 Honest limit: only employers that publish on a public ATS board or an official feed
 can be read without a login. The first registry run measures how many that is.
@@ -144,7 +165,7 @@ Router: per-provider daily quota ledger; failover before a limit; batching; send
 extracted requirements, not full postings; schema-validated JSON, one retry, then
 the next rung; results cached by job hash forever; if all quotas are spent, jobs wait
 for the next run. Only the public-safe capability profile is sent to any provider.
-No model runs on the Oracle VPS. Mistral is excluded (13 Oct 2026): its terms limit API access to
+No LLM runs on the Oracle VPS; the local S1 embedding model does, inside the collector (slice 5.1). Mistral is excluded (13 Oct 2026): its terms limit API access to
 business customers and forbid individuals using it for personal projects, and the Free plan
 shows keys as inactive.
 
@@ -189,12 +210,15 @@ families have the most strong, visa-OPEN fits, and how demand moves).
 
 ```
 ARCHITECTURE.md  CLAUDE.md  AGENTS.md  README.md  task.md  AUDIT_LOG.md  LEARNINGS.md
-pyproject.toml   docs/CLOUD_RUNBOOK.md
+pyproject.toml   docs/CLOUD_RUNBOOK.md  docs/ORACLE_DEPLOY.md
+Dockerfile  compose.yaml  deploy/collect.sh  deploy/oracle/ (install, update, backup, systemd units, nginx site) (5.1)
+.github/workflows/deploy-oracle.yml (manual SSH deploy, 5.1)
 config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labels.csv
              seed_boards.csv (1.3)  answers.yaml (phase 6)
 jobcopilot/  models.py  config.py  cli.py
              registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  site_jobs.jsonl  run_health.json   (on the `data` branch; jobs_live.jsonl in the Actions cache)
+             On the VPS (5.1): /srv/jobcopilot/{data,cache,state,backups}; state/ holds events.jsonl and eval_labels.csv
 tests/       test_contracts.py, one test file per module, fixtures/
 resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 .github/workflows/ci.yml   collect.yml (4.1)
@@ -208,14 +232,15 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 | **2. Website** | M11 job system with Today page, Apply/Save/Skip, M10 logger and views; runs locally first | Nothing to start |
 | **3. AI** | M6 router, S2 and S3, M7 dossier, M4 layer 4 (form pre-read) | Free API keys; 30 evaluation labels; starter capability profile |
 | **4. Automation** | GitHub Actions schedule, private repo, security pass | A private GitHub repo |
-| **5. Oracle** | Website container on the VPS behind his domain and login; n8n glue | VPS access details |
+| **5. Oracle** | One image on the VPS shared with the trading agent: website (loopback :8000, login; public through the host's Nginx and Cloudflare once a hostname exists) and the daily collector (systemd timer, low CPU share), daily backup of decisions and labels; manual deploy workflow over SSH | The 3 SSH secrets the trading agent already uses; a hostname later |
 | **6. Applications** | M8 application kit, M9 follow-ups, Telegram | Decisions on subscription and Telegram |
 
 ## 12. Contracts and stack
 
 **Contracts** live in `jobcopilot/models.py` and are the only shapes modules exchange:
 `Company` (one row of `data/companies.csv`), `Job` (one line of `data/jobs_live.jsonl`,
-id = first 16 hex of sha1 of `ats:board:external_id`, stable forever), `Event` (one line of
+id = first 16 hex of sha1 of `ats:board:external_id`, stable forever; `Job.ats` is an `Ats` value: the 13 ATSs
+of section 4 or `feed`), `Event` (one line of
 `events.jsonl`), `RunHealth` (`data/run_health.json`; `skipped` lists keyed feeds not read because
 their key is missing, as "feed: missing NAME", which is not a failure; `breakers` maps each host whose
 circuit opened to the failure count and last error). `Job` salary fields: `salary_min/max/currency/period/eur_year` hold the guaranteed base figure;

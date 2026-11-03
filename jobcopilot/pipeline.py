@@ -38,7 +38,7 @@ from jobcopilot.collect import runner
 from jobcopilot.collect import publish
 from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.enrich.cache import EnrichCache, make_context
-from jobcopilot.enrich.descriptions import refetch_description
+from jobcopilot.enrich.descriptions import REFETCH_ATS, refetch_description
 from jobcopilot.enrich.reposts import signature
 from jobcopilot.match import S0Rules, S1Scorer, load_embedder
 from jobcopilot.match.prerank import PreRank, max_embed_candidates_from_config
@@ -198,7 +198,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     ranker = PreRank(text, now.date(), skills)
     spent: Counter = Counter()   # seconds on the per-job stages inside a pass, reported under their own names
     parts = ("enrich", "s0", "visa", "prerank")
-    held: list[Job] = []   # SmartRecruiters jobs that pass S0 without text: they wait for the refetch
+    held: list[Job] = []   # SmartRecruiters and Workday jobs that pass S0 without text: they wait for the refetch
 
     def finish(j: Job) -> None:  # the stages after S0, for one job
         t = clock()
@@ -222,7 +222,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                     # An S0 drop is a minimal record (dropped by the judge pass this run, or kept from an
                     # earlier run for a board not read now): it keeps its verdict and skips every stage below.
                     reposts[signature(j)] += 1
-                    if j.ats == Ats.SMARTRECRUITERS.value:
+                    if j.ats in REFETCH_ATS:
                         report.descriptions_not_needed += 1
                     out.write(line)
                     continue
@@ -232,7 +232,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                 s0.apply(j)
                 spent["enrich"] += t1 - t
                 spent["s0"] += clock() - t1
-                if j.ats == Ats.SMARTRECRUITERS.value and not j.description:
+                if j.ats in REFETCH_ATS and not j.description:
                     if j.s0_pass:
                         held.append(j)
                         continue
@@ -334,7 +334,7 @@ def _stream(work_path: Path, held: list[Job]):
 
 
 def _fill_descriptions(todo: list[Job], report: PipelineReport, client: httpx.Client, refetch) -> list[Job]:
-    """SmartRecruiters jobs that pass S0 and still have no text (`todo`): fetch concurrently (per-host limit),
+    """SmartRecruiters and Workday jobs that pass S0 and still have no text (`todo`): fetch concurrently (per-host limit),
     capped per run; the stage stops after REFETCH_STOP_AFTER failures in a row. Returns the jobs that got text."""
     lock = threading.Lock()
     state = {"budget": MAX_REFETCH, "streak": 0, "in_flight": 0}

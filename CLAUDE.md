@@ -39,7 +39,6 @@ Workable (apply.workable.com) blocks cloud IPs with HTTP 429; its live test runs
 - Never generate an answer that misstates work-authorisation status.
 - The system drafts; it never submits an application or sends a message.
 - Only `config/capability_profile.md` may be sent to an AI provider. No other personal data.
-- No login bypass, no CAPTCHA solving, no scraping behind a sign-in. Identify with a clear User-Agent, respect rate limits.
 - Prefer the standard library. Add a dependency only when the slice needs it, in `pyproject.toml`.
 
 ## Budget discipline (sessions run on paid credit)
