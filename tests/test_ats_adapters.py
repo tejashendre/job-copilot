@@ -28,7 +28,8 @@ CASES = {
 
 
 def test_all_eight_adapters_registered():
-    assert set(ADAPTERS) == set(CASES)
+    # Workday (POST with paging, no description in the list) has its own file: tests/test_workday.py.
+    assert set(ADAPTERS) == set(CASES) | {"workday"}
 
 
 @pytest.mark.parametrize("ats", sorted(CASES))

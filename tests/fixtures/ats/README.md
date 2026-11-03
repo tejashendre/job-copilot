@@ -8,3 +8,9 @@ personio_personio-gmbh, teamtailor_tibber.
 from a home network on 12 Oct 2026: apply.workable.com answers 429 (Cloudflare 1015) from cloud
 build environments, so the Workable `live` test must be run from a local machine. Em dashes in the
 third-party text were replaced with hyphens.
+
+`workday_nvidia_list_p1.json`, `workday_nvidia_list_p2.json` and `workday_nvidia_detail.json` are real
+responses from NVIDIA's public Workday site (board `nvidia.wd5/NVIDIAExternalCareerSite`), captured on
+3 Nov 2026 after observing the site's own network calls in a browser. Page 1 is trimmed to 3 postings
+plus one title-less stub (the real list contains such stubs), with `total` set to 5 so the adapter reads
+exactly two pages; the description is cut to 1,500 characters.

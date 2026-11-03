@@ -70,7 +70,7 @@ def test_surt_prefixes():
     assert cc.Pattern("recruitee", "*.recruitee.com").surt == "com,recruitee,"
     assert cc.Pattern("personio", "*.jobs.personio.de").surt == "de,personio,jobs,"
     assert {p.ats for p in cc.PATTERNS} == {"greenhouse", "lever", "ashby", "workable", "smartrecruiters",
-                                            "recruitee", "personio", "teamtailor"}
+                                            "recruitee", "personio", "teamtailor", "workday"}
 
 
 @pytest.mark.parametrize("host,url,token", [

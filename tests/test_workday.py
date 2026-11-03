@@ -1,0 +1,124 @@
+"""Workday adapter against real responses (tests/fixtures/ats/workday_*), refetch of its descriptions,
+and Common Crawl token extraction for myworkdayjobs.com."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+
+from jobcopilot.collect.ats import ADAPTERS, workday
+from jobcopilot.collect.common import BoardError
+from jobcopilot.enrich.descriptions import REFETCH_ATS, refetch_description
+from jobcopilot.registry import commoncrawl as cc
+
+FIX = Path(__file__).parent / "fixtures" / "ats"
+BOARD = "nvidia.wd5/NVIDIAExternalCareerSite"
+API = "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite"
+TODAY = date(2026, 11, 3)
+
+
+@pytest.fixture(autouse=True)
+def _fast(monkeypatch):
+    monkeypatch.setattr(workday, "PAUSE", 0)
+
+
+def _pages(request: httpx.Request) -> httpx.Response:
+    body = json.loads(request.content)
+    assert body["limit"] == workday.PAGE and body["appliedFacets"] == {} and body["searchText"] == ""
+    name = "workday_nvidia_list_p1.json" if body["offset"] == 0 else "workday_nvidia_list_p2.json"
+    return httpx.Response(200, content=(FIX / name).read_bytes())
+
+
+def test_fetch_reads_every_page_and_skips_stubs():
+    with respx.mock:
+        route = respx.post(f"{API}/jobs").mock(side_effect=_pages)
+        jobs = workday.fetch(BOARD, today=TODAY)
+    assert route.call_count == 2                      # total 5 at PAGE 4 (fixture _small_pages): two pages
+    assert len(jobs) == 4                             # 3 + 1 real postings, the title-less stub dropped
+    assert "workday" in ADAPTERS
+    nl = next(j for j in jobs if j.location_raw == "Netherlands, Remote")
+    assert nl.country == "NL" and nl.remote == "remote" and nl.posted_at == "2026-11-03"
+    assert nl.url.startswith("https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/Netherlands-Remote/")
+    assert nl.external_id.startswith("/job/") and nl.description == "" and nl.ats == "workday"
+    two = next(j for j in jobs if j.external_id.startswith("/job/US-CA-Santa-Clara/"))
+    assert two.location_raw == "2 Locations" and two.country == "US"   # from the posting path
+    assert len({j.id for j in jobs}) == 4
+
+
+@pytest.fixture(autouse=True)
+def _small_pages(monkeypatch):
+    # The fixture's page 1 holds 4 entries and says total 5, so a page size of 4 reads exactly 2 pages.
+    monkeypatch.setattr(workday, "PAGE", 4)
+
+
+def test_failed_page_is_a_board_error_never_an_empty_board():
+    with respx.mock:
+        respx.post(f"{API}/jobs").mock(side_effect=[
+            httpx.Response(200, content=(FIX / "workday_nvidia_list_p1.json").read_bytes()),
+            httpx.Response(503)])
+        with pytest.raises(BoardError) as exc:
+            workday.fetch(BOARD, today=TODAY)
+    assert exc.value.retryable
+    with respx.mock:
+        respx.post(f"{API}/jobs").mock(return_value=httpx.Response(200, json={"unexpected": True}))
+        with pytest.raises(BoardError):
+            workday.fetch(BOARD, today=TODAY)
+
+
+def test_bad_board_token_is_refused():
+    with pytest.raises(BoardError):
+        workday.fetch("nvidia")
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Posted Today", "2026-11-03"), ("Posted Yesterday", "2026-11-02"), ("Posted 3 Days Ago", "2026-10-31"),
+    ("Posted 30+ Days Ago", "2026-10-04"), ("", ""), ("Posted recently", ""),
+])
+def test_posted_date(text, expected):
+    assert workday.posted_date(text, TODAY) == expected
+
+
+@pytest.mark.parametrize("loc,path,expected", [
+    ("Netherlands, Remote", "", "NL"), ("Germany, Munich", "", "DE"), ("US, CA, Santa Clara", "", "US"),
+    ("2 Locations", "/job/Germany-Munich/X_JR1", "DE"), ("2 Locations", "/job/United-Kingdom-London/X", "GB"),
+    ("2 Locations", "/job/Somewhere/X", ""),
+])
+def test_location_country(loc, path, expected):
+    assert workday.location_country(loc, path) == expected
+
+
+def test_refetch_fills_workday_description_from_the_detail_endpoint():
+    with respx.mock:
+        respx.post(f"{API}/jobs").mock(side_effect=_pages)
+        job = workday.fetch(BOARD, today=TODAY)[0]
+        detail = respx.get(f"{API}{job.external_id}").mock(
+            return_value=httpx.Response(200, content=(FIX / "workday_nvidia_detail.json").read_bytes()))
+        text = refetch_description(job)
+    assert "workday" in REFETCH_ATS and detail.called
+    assert text.startswith("NVIDIA") and "<p>" not in text
+
+
+@pytest.mark.parametrize("url,token", [
+    ("https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/X", "nvidia.wd5/NVIDIAExternalCareerSite"),
+    ("https://siemens.wd3.myworkdayjobs.com/en-US/Careers", "siemens.wd3/Careers"),
+    ("https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/Site/jobs", ""),
+    ("https://www.myworkdayjobs.com/Site", ""),
+    ("https://nvidia.wd5.myworkdayjobs.com/", ""),
+])
+def test_commoncrawl_workday_token(url, token):
+    p = next(p for p in cc.PATTERNS if p.ats == "workday")
+    assert p.surt == "com,myworkdayjobs,"
+    assert cc.extract_token(p, url) == token
+
+
+def test_discovery_probe_reads_one_page_only():
+    from jobcopilot.registry.verify import board_jobs
+    with httpx.Client() as client, respx.mock:
+        route = respx.post(f"{API}/jobs").mock(side_effect=_pages)
+        jobs = board_jobs("workday", BOARD, client)
+    assert route.call_count == 1 and len(jobs) == 3

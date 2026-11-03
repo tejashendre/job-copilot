@@ -72,6 +72,7 @@ PATTERNS = [
     Pattern("personio", "*.jobs.personio.de"),
     Pattern("personio", "*.jobs.personio.com"),
     Pattern("teamtailor", "*.teamtailor.com"),
+    Pattern("workday", "*.myworkdayjobs.com"),   # token "tenant.wd5/Site": subdomain plus first path segment
 ]
 
 # Path segments and subdomains that belong to the ATS itself, not to an employer board.
@@ -81,6 +82,22 @@ _NOT_A_TOKEN = {
     "static", "status", "support", "widget", "www",
 }
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,79}$")
+_WORKDAY_HOST_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.wd\d{1,3}$")
+# Workday site names are often generic ("Careers", "External"), so only its own paths are excluded.
+_WORKDAY_NOT_A_SITE = {"wday", "job", "login", "signin", "robots.txt", "favicon.ico", "sitemap.xml"}
+_LOCALE_RE = re.compile(r"^[a-z]{2}-[A-Za-z]{2}$")   # "en-US" before the site name in some links
+
+
+def _workday_token(sub: str, path: str) -> str:
+    if not _WORKDAY_HOST_RE.match(sub):
+        return ""
+    segments = [unquote(s) for s in path.split("/") if s]
+    if segments and _LOCALE_RE.match(segments[0]):
+        segments = segments[1:]
+    site = segments[0] if segments else ""
+    if not site or site.lower() in _WORKDAY_NOT_A_SITE or not _TOKEN_RE.match(site):
+        return ""
+    return f"{sub}/{site}"
 
 
 def extract_token(pattern: Pattern, url: str) -> str:
@@ -90,6 +107,8 @@ def extract_token(pattern: Pattern, url: str) -> str:
     if pattern.subdomain:
         suffix = pattern.host[1:]  # ".recruitee.com"
         token = host[: -len(suffix)] if host.endswith(suffix) else ""
+        if pattern.ats == "workday":
+            return _workday_token(token, parsed.path)
     else:
         if host != pattern.host:
             return ""

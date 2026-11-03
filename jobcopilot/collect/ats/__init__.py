@@ -7,7 +7,7 @@ import httpx
 
 from jobcopilot.collect.common import BoardError
 from jobcopilot.collect.ats import (
-    ashby, greenhouse, lever, personio, recruitee, smartrecruiters, teamtailor, workable,
+    ashby, greenhouse, lever, personio, recruitee, smartrecruiters, teamtailor, workable, workday,
 )
 from jobcopilot.models import Job
 
@@ -20,6 +20,7 @@ ADAPTERS = {
     "recruitee": recruitee.fetch,
     "personio": personio.fetch,
     "teamtailor": teamtailor.fetch,
+    "workday": workday.fetch,
 }
 
 

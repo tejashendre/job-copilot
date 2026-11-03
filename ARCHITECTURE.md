@@ -81,6 +81,18 @@ run-health file naming every failure; **absent = gone only after a successful fe
 board jobs not confirmed by a successful read for 8 days are closed (`board_job_unverified_days`; covers the weekly tier-2 rotation and boards that always fail, such as Workable from cloud IPs); feed jobs expire after 7 days unless seen again and are liveness-checked with
 Playwright CLI; dedupe on company + normalised title + city.
 
+Workday (slice W.1, 3 Nov 2026): the public job search the career site itself calls,
+`POST /wday/cxs/{tenant}/{site}/jobs` (20 a page, `total` on page 1 only, at most 2,000 per search),
+found by watching the site's network calls in a browser. Board token `tenant.wdN/Site`; the list has no
+text, so S0-pass jobs get their description from the posting endpoint in the refetch stage, like
+SmartRecruiters. Discovery: Common Crawl `*.myworkdayjobs.com`; verification reads one page only. One
+crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 2,000 jobs are read up to
+2,000, so a job beyond that ceiling can be closed early. Workday is used mostly by large employers
+(above 40% of the Fortune 500 per Jobscan), the group most likely to hold a sponsor licence.
+
+Robots: `api.smartrecruiters.com/robots.txt` disallows every agent except LinkedInBot (checked 3 Nov 2026);
+the SmartRecruiters adapter reads it since slice 1.1. Open decision for Tejas.
+
 Honest limit: only employers that publish on a public ATS board or an official feed
 can be read without a login. The first registry run measures how many that is.
 

@@ -1,4 +1,4 @@
-"""Refetch posting text where a list endpoint carries none (SmartRecruiters)."""
+"""Refetch posting text where a list endpoint carries none (SmartRecruiters, Workday)."""
 
 from __future__ import annotations
 
@@ -25,8 +25,24 @@ def description_from_smartrecruiters(payload: dict) -> str:
     return "\n\n".join(parts)[:DESCRIPTION_LIMIT]
 
 
+# ATSs whose list endpoint has no posting text: their S0-pass jobs wait for refetch_description.
+REFETCH_ATS = frozenset({Ats.SMARTRECRUITERS.value, Ats.WORKDAY.value})
+
+
+def description_from_workday(payload: dict) -> str:
+    try:
+        html = payload["jobPostingInfo"]["jobDescription"]
+    except (KeyError, TypeError) as exc:
+        raise BoardError(f"workday: no jobPostingInfo.jobDescription: {exc!r}") from exc
+    return html_to_text(html or "", limit=DESCRIPTION_LIMIT)
+
+
 def refetch_description(job: Job, client: httpx.Client | None = None) -> str:
     """Posting text for a job whose description is empty. Raises BoardError on failure."""
+    if job.ats == Ats.WORKDAY.value:
+        from jobcopilot.collect.ats.workday import base_url
+
+        return description_from_workday(get_json(base_url(job.board) + job.external_id, client=client))
     if job.ats != Ats.SMARTRECRUITERS.value:
         return job.description
     payload = get_json(SR_POSTING.format(board=job.board, id=job.external_id), client=client)
