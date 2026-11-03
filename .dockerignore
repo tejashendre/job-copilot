@@ -1,0 +1,14 @@
+.git
+.venv
+.cache
+.github
+.claude
+**/__pycache__
+*.egg-info
+.env
+.env.*
+data/*
+!data/companies.csv
+tests
+resume
+docs

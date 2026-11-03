@@ -144,7 +144,7 @@ Router: per-provider daily quota ledger; failover before a limit; batching; send
 extracted requirements, not full postings; schema-validated JSON, one retry, then
 the next rung; results cached by job hash forever; if all quotas are spent, jobs wait
 for the next run. Only the public-safe capability profile is sent to any provider.
-No model runs on the Oracle VPS. Mistral is excluded (13 Oct 2026): its terms limit API access to
+No LLM runs on the Oracle VPS; the local S1 embedding model does, inside the collector (slice 5.1). Mistral is excluded (13 Oct 2026): its terms limit API access to
 business customers and forbid individuals using it for personal projects, and the Free plan
 shows keys as inactive.
 
@@ -189,12 +189,14 @@ families have the most strong, visa-OPEN fits, and how demand moves).
 
 ```
 ARCHITECTURE.md  CLAUDE.md  AGENTS.md  README.md  task.md  AUDIT_LOG.md  LEARNINGS.md
-pyproject.toml   docs/CLOUD_RUNBOOK.md
+pyproject.toml   docs/CLOUD_RUNBOOK.md  docs/ORACLE_DEPLOY.md
+Dockerfile  compose.yaml  deploy/collect.sh  deploy/Caddyfile  deploy/oracle/ (install, update, backup, systemd units) (5.1)
 config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labels.csv
              seed_boards.csv (1.3)  answers.yaml (phase 6)
 jobcopilot/  models.py  config.py  cli.py
              registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  site_jobs.jsonl  run_health.json   (on the `data` branch; jobs_live.jsonl in the Actions cache)
+             On the VPS (5.1): /srv/jobcopilot/{data,cache,state,backups}; state/ holds events.jsonl and eval_labels.csv
 tests/       test_contracts.py, one test file per module, fixtures/
 resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 .github/workflows/ci.yml   collect.yml (4.1)
@@ -208,7 +210,7 @@ resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 | **2. Website** | M11 job system with Today page, Apply/Save/Skip, M10 logger and views; runs locally first | Nothing to start |
 | **3. AI** | M6 router, S2 and S3, M7 dossier, M4 layer 4 (form pre-read) | Free API keys; 30 evaluation labels; starter capability profile |
 | **4. Automation** | GitHub Actions schedule, private repo, security pass | A private GitHub repo |
-| **5. Oracle** | Website container on the VPS behind his domain and login; n8n glue | VPS access details |
+| **5. Oracle** | One image: website (loopback, login; HTTPS via Caddy once a domain exists) and the daily collector (systemd timer), daily backup of decisions and labels | A VPS with 6 GB+ RAM and SSH; a domain later |
 | **6. Applications** | M8 application kit, M9 follow-ups, Telegram | Decisions on subscription and Telegram |
 
 ## 12. Contracts and stack

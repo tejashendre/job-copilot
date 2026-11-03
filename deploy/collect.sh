@@ -1,0 +1,23 @@
+#!/bin/bash
+# Daily collect inside the container (run by the host's jobcopilot-collect.timer).
+# Same steps as .github/workflows/collect.yml, but the working file and caches live on the VPS volume.
+set -euo pipefail
+cd /app
+mkdir -p data .cache
+
+# Registry rows come from the image (main), run state (tiers, stats) from the volume's last copy.
+# Merged in a scratch folder and moved in whole, so an interrupted run never loses the state.
+scratch=$(mktemp -d)
+cp seed/companies.csv "$scratch/companies.csv"
+if [ -f data/companies.csv ]; then
+  python -m jobcopilot merge-state --state data/companies.csv --data-dir "$scratch"
+fi
+cp "$scratch/companies.csv" data/companies.csv.new
+mv data/companies.csv.new data/companies.csv
+rm -rf "$scratch"
+
+if ! ls .cache/esco/skills_*.csv >/dev/null 2>&1; then
+  python -c "from jobcopilot.enrich import esco; print(esco.download(), 'ESCO skills')"
+fi
+
+python -m jobcopilot collect | tee data/collect_report.txt

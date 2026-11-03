@@ -38,6 +38,11 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
 
     auth = login if require_login else no_login
 
+    @app.get("/healthz")
+    def healthz() -> dict:
+        """Liveness for the container healthcheck; no login and no job or personal data."""
+        return {"ok": True}
+
     @app.get("/")
     def index(request: Request, all: int = 0, page: int = 1, country: str = "", visa: str = "",
               remote: str = "", _: None = Depends(auth)):

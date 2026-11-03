@@ -1,0 +1,50 @@
+# Job Copilot on the Oracle VPS. Everything that must survive lives under JC_HOME (default /srv/jobcopilot):
+#   data/   registry state, working jobs file, site file, run health      (written by collector only)
+#   cache/  embedding model, ESCO, embedding and enrichment caches         (collector only)
+#   state/  events.jsonl and eval_labels.csv                               (site only)
+#   .env    secrets, chmod 600, never in git
+# Usage: docs/ORACLE_DEPLOY.md. Single-writer rule: the collector writes data/, the site writes state/.
+x-common: &common
+  build: .
+  image: jobcopilot:latest
+  env_file: ${JC_HOME:-/srv/jobcopilot}/.env
+  environment:
+    JOBCOPILOT_EVENTS_PATH: /state/events.jsonl
+    JOBCOPILOT_LABELS_PATH: /state/eval_labels.csv
+  volumes:
+    - ${JC_HOME:-/srv/jobcopilot}/data:/app/data
+    - ${JC_HOME:-/srv/jobcopilot}/cache:/app/.cache
+    - ${JC_HOME:-/srv/jobcopilot}/state:/state
+
+services:
+  site:
+    <<: *common
+    restart: unless-stopped
+    # Loopback only: reach it with an SSH tunnel, or through the caddy service once a domain exists.
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  collector:
+    <<: *common
+    profiles: ["collect"]   # never started by `up`; the host timer runs `docker compose run --rm collector`
+    command: ["/app/deploy/collect.sh"]
+    mem_limit: ${JC_COLLECT_MEM:-8g}
+
+  caddy:
+    image: caddy:2.8.4
+    profiles: ["https"]     # `docker compose --profile https up -d` once DOMAIN points at the VPS
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${JC_HOME:-/srv/jobcopilot}/caddy:/data
+    depends_on: [site]

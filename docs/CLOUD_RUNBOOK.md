@@ -48,6 +48,6 @@ grant permissions on your accounts.
 | Thing | Runs on | Costs |
 |---|---|---|
 | Building the system (slices) | Claude Code cloud sessions | Plan usage, then extra-usage credit |
-| Daily job collection (phase 4) | GitHub Actions | Free minutes |
+| Daily job collection (phase 4) | GitHub Actions now; the Oracle VPS once `docs/ORACLE_DEPLOY.md` is done | Free minutes, then nothing |
 | The website (phase 5) | Your Oracle Cloud VPS | Already yours |
-| AI matching (phase 3) | Free providers: Groq, Gemini, Mistral, Cloudflare, OpenRouter | Free tiers |
+| AI matching (phase 3) | Free providers: Groq, Gemini, Cloudflare, OpenRouter (Mistral excluded, ARCH 6) | Free tiers |
