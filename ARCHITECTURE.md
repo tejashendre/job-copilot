@@ -96,8 +96,11 @@ anywhere public), BambooHR `{board}.bamboohr.com/careers/list` and Rippling
 `api.rippling.com/platform/api/ats/v1/board/{board}/jobs` (text from their detail endpoints in the
 refetch stage). Softgarden was skipped: HTML widgets only. All four are in the Common Crawl patterns.
 
-Robots: `api.smartrecruiters.com/robots.txt` disallows every agent except LinkedInBot (checked 3 Nov 2026);
-the SmartRecruiters adapter reads it since slice 1.1. Open decision for Tejas.
+SmartRecruiters (decided 3 Nov 2026): keep the public Posting API adapter (no login, all 1,127 boards).
+`api.smartrecruiters.com/robots.txt` allows only LinkedInBot, so the adapter stays at the shared per-host
+limit; if the host starts refusing, the breaker records failures and jobs are kept, never closed early. The
+fallbacks, in order: the keyed feeds that republish many of these jobs (Adzuna, Reed, France Travail), then
+the public pages at jobs.smartrecruiters.com (no robots.txt; listing pages show the first batch only).
 
 Honest limit: only employers that publish on a public ATS board or an official feed
 can be read without a login. The first registry run measures how many that is.
