@@ -57,6 +57,9 @@ def test_systemd_units_point_at_files_that_exist():
 
 
 def test_shell_scripts_parse():
+    import sys, shutil, pytest
+    if sys.platform == "win32" or not shutil.which("bash"):
+        pytest.skip("bash syntax check requires a Unix environment")
     for script in [DEPLOY / "collect.sh", *(DEPLOY / "oracle").glob("*.sh")]:
         subprocess.run(["bash", "-n", str(script)], check=True)
 

@@ -84,6 +84,8 @@ def html_to_text(raw: str, *, unescape_first: bool = False, limit: int = DESCRIP
         return ""
     if unescape_first:
         raw = html.unescape(raw)
+    raw = re.sub(r'<!--.*?(?:-->|$)', '', raw, flags=re.DOTALL)
+    raw = re.sub(r'<[a-zA-Z/!][^>]*$', '', raw)
     parser = _Text()
     parser.feed(raw)
     parser.close()
