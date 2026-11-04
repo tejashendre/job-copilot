@@ -55,6 +55,9 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl or jobs_live.jsonl (default: data/)")
     ev = sub.add_parser("eval-triage", help="run S2 triage on the labelled jobs found in data/ and score agreement with config/eval_labels.csv")
     ev.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
+    tr = sub.add_parser("triage", help="S2 triage and Greenhouse form pre-read for the best jobs; writes data/s2.jsonl and data/forms.jsonl")
+    tr.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
+    tr.add_argument("--limit", type=int, default=200, help="best N jobs by s1_score (default 200)")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -160,6 +163,25 @@ def main(argv: list[str] | None = None) -> int:
         profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
         results = triage.triage(router, profile, jobs)
         print(triage.evaluate(labels, results, conflicted), f"| labelled jobs found in data: {len(jobs)} of {len(labels)}")
+    elif args.command == "triage":
+        import os
+
+        import httpx
+
+        from jobcopilot import config
+        from jobcopilot.ai import Router, providers
+        from jobcopilot.ai.router import Ledger
+        from jobcopilot.match import s2run
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        provs = providers.from_env(os.environ)
+        if not provs:
+            print("no provider keys in the environment (GROQ_API_KEY, GEMINI_API_KEY, ...)")
+            return 1
+        with httpx.Client(timeout=60) as client:
+            router = Router(provs, client=client, ledger=Ledger(data_dir / "ai_ledger.json"), cache_path=data_dir / "ai_cache.jsonl")
+            profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
+            print(s2run.run(data_dir, router, profile, limit=args.limit, client=client))
     return 0
 
 
