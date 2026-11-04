@@ -116,7 +116,7 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 
 - [x] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked. (#40)
-- [ ] **3.2 S2 triage + evaluation harness** (O) Requirement map per job (PROVEN / TRANSFERABLE / BRIDGEABLE / HARD-MISSING). Harness scores agreement with `eval_labels.csv`; no soft-requirement block allowed.
+- [x] **3.2 S2 triage + evaluation harness** (O) Requirement map per job (PROVEN / TRANSFERABLE / BRIDGEABLE / HARD-MISSING). Harness scores agreement with `eval_labels.csv`; no soft-requirement block allowed. (#42; live agreement number pending: 12 of 30 labels)
 - [ ] **3.3 S3 dossier + form pre-read** (O) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
 
 ## Phase 4 - Automation
