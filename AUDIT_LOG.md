@@ -178,3 +178,8 @@
 - Merged PR #40: multi-provider AI router with Groq, Gemini, Cloudflare, OpenRouter adapters, daily quota tracking, automated failover, batching, schema validation, and cache by job hash. 13 offline tests pass.
 - Discovered and securely injected existing API keys from local project environments (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, FRANCE_TRAVAIL_CLIENT_ID/SECRET, TELEGRAM_BOT_TOKEN/CHAT_ID) into /srv/jobcopilot/.env on the Oracle VPS.
 - Merged deployment resilience and Nginx setup improvements from claude/cloudflare-domain-access-ncx69r.
+
+## 2026-11-04 - Slice 3.2 S2 triage merged (#42), part of 3.3
+- Built: S2 requirement map (PROVEN / TRANSFERABLE / BRIDGEABLE / HARD-MISSING) and verdict via the AI router, label harness (`jobcopilot eval-triage`), `jobcopilot triage` writing `data/s2.jsonl` and `data/forms.jsonl` sidecars; Greenhouse form pre-read and knockout detection (`apply_knockout` caps OPEN to CHECK). Finishes the stalled work of #41, which is closed unmerged.
+- Evidence: 702 tests passed, 23 deselected (live/scale); CI test job green. Soft requirements never block and optional form questions are not knockouts (tested).
+- Open: `config/eval_labels.csv` has 12 distinct labelled jobs, not 30, so there is no live agreement number yet; run `jobcopilot eval-triage` on the VPS once 18 more are labelled. 3.3 stays open: S3 dossier, other ATS form reads, wiring `apply_knockout` into the pipeline.

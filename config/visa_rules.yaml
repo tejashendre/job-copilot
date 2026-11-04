@@ -87,3 +87,13 @@ signals:
     - 'kein(?:e|en)? (?:visa|visum)[- ]?(?:sponsoring|unterst[uü]tzung)'
     - 'arbeitserlaubnis (?:ist )?(?:erforderlich|vorausgesetzt|zwingend|notwendig)'
     - 'permiso de trabajo (?:vigente |v[aá]lido )?(?:es )?(?:necesario|imprescindible|requerido|obligatorio)'
+
+# Application-form question patterns (slice 3.3). Regular expressions, matched case-insensitively
+# against the label of a required form question. A match is a knockout question: the visa verdict
+# is capped at CHECK and the question is shown to Tejas; the system never answers it.
+knockout:
+  - 'authori[sz]ed to work'
+  - '(?:legally |legal )?(?:right|eligible|eligibility|permitted) to work'
+  - '(?:require|need)s? (?:visa )?sponsorship'
+  - 'work (?:permit|authori[sz]ation|visa)'
+  - 'arbeitserlaubnis|autorisation de travail|permiso de trabajo'
