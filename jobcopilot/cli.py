@@ -53,6 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--local-no-login", action="store_true",
                        help="no login, only on 127.0.0.1 (this machine); refused for any other host")
     serve.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl or jobs_live.jsonl (default: data/)")
+    ev = sub.add_parser("eval-triage", help="run S2 triage on the labelled jobs found in data/ and score agreement with config/eval_labels.csv")
+    ev.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -137,6 +139,27 @@ def main(argv: list[str] | None = None) -> int:
 
         data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
         uvicorn.run(create_app(data_dir, require_login=not args.local_no_login), host=args.host, port=args.port)
+    elif args.command == "eval-triage":
+        import os
+
+        from jobcopilot import config
+        from jobcopilot.ai import Router, providers
+        from jobcopilot.ai.router import Ledger
+        from jobcopilot.collect.runner import iter_jobs
+        from jobcopilot.match import triage
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        labels = triage.load_labels(config.CONFIG_DIR / "eval_labels.csv")
+        jobs = [j for j in iter_jobs(data_dir / "jobs_live.jsonl") if j.id in labels]
+        provs = providers.from_env(os.environ)
+        if not provs:
+            print("no provider keys in the environment (GROQ_API_KEY, GEMINI_API_KEY, ...)")
+            return 1
+        router = Router(provs, client=providers.httpx.Client(timeout=60), ledger=Ledger(data_dir / "ai_ledger.json"),
+                        cache_path=data_dir / "ai_cache.jsonl")
+        profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
+        results = triage.triage(router, profile, jobs)
+        print(triage.evaluate(labels, results), f"| labelled jobs found in data: {len(jobs)} of {len(labels)}")
     return 0
 
 
