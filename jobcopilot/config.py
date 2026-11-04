@@ -35,3 +35,8 @@ def visa_signals() -> dict[str, list[str]]:
     """Positive and negative posting phrases (regular expressions) for the visa engine, layer 3."""
     signals = load_yaml("visa_rules.yaml").get("signals") or {}
     return {kind: list(signals.get(kind) or []) for kind in ("positive", "negative")}
+
+
+def knockout_patterns() -> list[str]:
+    """Regular expressions for required form questions that act as work-authorisation knockouts."""
+    return list(load_yaml("visa_rules.yaml").get("knockout") or [])
