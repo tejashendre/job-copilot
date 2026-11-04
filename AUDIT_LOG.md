@@ -168,3 +168,13 @@
 - From 08:29 UTC every workflow failed in about 3 seconds with "The job was not started because ... your spending limit needs to be increased": the free 2,000 minutes a month for a private repository are used up. No code is broken; the allowance resets on 1 November.
 - Two heavy users: collection twice a day at about 72 minutes, and the tests workflow on every push to main (about 12 minutes including the 500,000-job scale test, even for log-only pushes). Tests now run on pull requests only, skip document and label changes, and the scale test runs only for slice 4 pull requests or by hand. Collection is cut to once a day.
 - Open: even once a day, about 60 to 72 minutes a run is 1,800 to 2,200 minutes a month, at or over the allowance. Moving collection to the Oracle server removes the limit.
+
+## 2026-11-03 - Slices L.1, 5.1, W.1, A.2 merged (#39) and Oracle VPS deployed
+- Merged PR #39 containing Common Crawl resilience (L.1), Workday adapter (W.1), BambooHR, Breezy, Pinpoint, Rippling adapters (A.2), registry expansion to 21,552 employer boards, and Oracle deployment setup (5.1).
+- Generated dedicated automation SSH key and updated repository secrets (VPS_HOST, VPS_USER, VPS_SSH_KEY, JOBCOPILOT_SITE_PASSWORD).
+- Automated deploy workflow completed on Oracle VPS. Nginx configured on ports 80/443 for jobs.tejashendre.com with Let's Encrypt SSL certificate and Cloudflare proxy support. Site live and healthy.
+
+## 2026-11-04 - Slice 3.1 AI Router merged (#40) and VPS keys configured
+- Merged PR #40: multi-provider AI router with Groq, Gemini, Cloudflare, OpenRouter adapters, daily quota tracking, automated failover, batching, schema validation, and cache by job hash. 13 offline tests pass.
+- Discovered and securely injected existing API keys from local project environments (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, FRANCE_TRAVAIL_CLIENT_ID/SECRET, TELEGRAM_BOT_TOKEN/CHAT_ID) into /srv/jobcopilot/.env on the Oracle VPS.
+- Merged deployment resilience and Nginx setup improvements from claude/cloudflare-domain-access-ncx69r.

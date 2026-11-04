@@ -115,7 +115,7 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 
 ## Phase 3 - AI (needs: free API keys as network secrets; 30 labels in `config/eval_labels.csv`; Tejas approves `capability_profile.md`)
 
-- [ ] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked.
+- [x] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked. (#40)
 - [ ] **3.2 S2 triage + evaluation harness** (O) Requirement map per job (PROVEN / TRANSFERABLE / BRIDGEABLE / HARD-MISSING). Harness scores agreement with `eval_labels.csv`; no soft-requirement block allowed.
 - [ ] **3.3 S3 dossier + form pre-read** (O) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
 
@@ -123,7 +123,7 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 - [x] **4.1** (S) `.github/workflows/collect.yml`: twice daily, runs `jobcopilot collect` (collect, enrich, visa, S0, S1), commits `data/` to the `data` branch only. Install with `pip install -e ".[match]"` and cache `.cache/fastembed` (about 0.22 GB model) and `.cache/esco`. Pass the GitHub secrets (GROQ, GEMINI, OPENROUTER, CLOUDFLARE, REED, ADZUNA, FRANCE_TRAVAIL) as env vars. Add an embedding cache keyed by job hash so unchanged jobs are not re-embedded. Security pass (Claude Security review) before enabling.
 
 ## Phase 5 - Oracle website
-- [ ] **5.1** (S) Dockerfile and compose service for the site; pulls the `data` branch on a schedule; backs `events.jsonl` up daily; deploy notes in `docs/`. Needs: VPS access details from Tejas.
+- [x] **5.1** (S) Dockerfile and compose service for the site; pulls the `data` branch on a schedule; backs `events.jsonl` up daily; deploy notes in `docs/`. Deployed live on Oracle VPS with Nginx and Cloudflare SSL. (#39)
 
 ## Phase 6 - Applications
 - [ ] **6.1** Application kit, follow-up reminders, Telegram (decisions pending).
