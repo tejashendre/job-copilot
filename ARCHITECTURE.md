@@ -175,6 +175,13 @@ minimal record and is not enriched, judged, checked for visa or embedded again u
 runs on S0-pass jobs only; only the pre-rank's top candidates are embedded. A test with 500,000 synthetic
 jobs (`pytest -m scale`, its own CI job) keeps every stage except collect under 10 minutes.
 
+**S2 run (slice 3.2, `jobcopilot triage`):** takes the best `--limit` (default 200) S0-pass jobs by
+`s1_score` whose visa is not CLOSED, streamed from `jobs_live.jsonl`, and writes sidecar files so the
+working file is never rewritten: `data/s2.jsonl` (id, requirement map, verdict) and `data/forms.jsonl`
+(id, Greenhouse `?questions=true` questions, knockout flag from `knockout:` patterns in
+`config/visa_rules.yaml`; optional questions are never knockouts). `forms.apply_knockout` caps OPEN to
+CHECK and leaves CLOSED unchanged; it is not yet wired into the pipeline (rest of slice 3.3). `jobcopilot eval-triage` scores agreement with `config/eval_labels.csv`.
+
 **Evaluation set:** 30 jobs labelled by Tejas (apply / maybe / no + reason). Every rule
 or prompt change must keep agreement with the labels, and no fitting job may be
 blocked on a soft requirement.
