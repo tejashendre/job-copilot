@@ -54,15 +54,24 @@ ssh -L 8000:127.0.0.1:8000 ubuntu@<vps-ip>
 ```
 Then open http://localhost:8000 (Today) or http://localhost:8000/label (label mode).
 
-To open it without a tunnel: add a DNS record for a hostname (for example `jobs.<your domain>`) in
-Cloudflare, proxied like the trading dashboard, then on the VPS:
+To open it at your own hostname:
+1. In Cloudflare, add a DNS record for the hostname (for example `jobs.<your domain>`): type A, the VPS IP,
+   proxied (orange cloud), the same as the trading dashboard's record.
+2. In GitHub, Settings, Secrets and variables, Actions, Variables: add `JOBCOPILOT_HOSTNAME` with that
+   hostname (or type it in the workflow's "hostname" box), then run **deploy-oracle** again.
+
+The workflow runs `deploy/oracle/nginx.sh <hostname>`, which writes the Nginx site for ports 80 and 443,
+reusing the certificate the dashboard's Nginx site already uses, then checks the site through Nginx. Port
+443 matters: with Cloudflare SSL mode Full or Full (strict), Cloudflare connects on 443, and a site on
+port 80 only is never reached (Nginx answers with the dashboard's 443 server instead). By hand on the VPS:
 ```bash
-sudo cp /opt/jobcopilot/deploy/oracle/nginx-jobcopilot.conf /etc/nginx/sites-available/jobcopilot
+cd /opt/jobcopilot && sudo bash deploy/oracle/nginx.sh jobs.<your domain>
 ```
-Edit `server_name` in that file to the hostname, then:
-```bash
-sudo ln -s /etc/nginx/sites-available/jobcopilot /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
-```
+If the script says it found no certificate, either set Cloudflare SSL mode to Flexible for the zone, or
+create a Cloudflare origin certificate (SSL/TLS, Origin Server), save it on the VPS, reference it from an
+Nginx site and run the script again. Cloudflare error 521 means Nginx is not reachable on that port, 522 a
+firewall timeout (Oracle security list or iptables), 526 an invalid certificate in Full (strict) mode.
+
 The site keeps its own login. Use a hostname other than "jobcopilot": a commercial product of that name exists.
 
 ## 5. First collect, then switch off the Actions schedule

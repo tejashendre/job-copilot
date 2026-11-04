@@ -12,6 +12,10 @@ on:
         description: "Start a collect run right after deploying"
         type: boolean
         default: false
+      hostname:
+        description: "Public hostname with a proxied Cloudflare DNS record (empty: use the JOBCOPILOT_HOSTNAME repository variable, or skip Nginx)"
+        type: string
+        default: ""
 
 concurrency:
   group: deploy-oracle
@@ -31,13 +35,14 @@ jobs:
           REPO_TOKEN: ${{ github.token }}
           FIRST_COLLECT: ${{ inputs.first_collect }}
           SITE_PASSWORD: ${{ secrets.JOBCOPILOT_SITE_PASSWORD }}
+          SITE_HOST: ${{ inputs.hostname || vars.JOBCOPILOT_HOSTNAME }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
           command_timeout: 25m
-          envs: REPO_TOKEN,FIRST_COLLECT,SITE_PASSWORD
+          envs: REPO_TOKEN,FIRST_COLLECT,SITE_PASSWORD,SITE_HOST
           script: |
             set -eu
             APP=/opt/jobcopilot
@@ -63,7 +68,26 @@ jobs:
               exit 1
             fi
             sudo systemctl restart jobcopilot-site.service
-            curl -fsS http://127.0.0.1:8000/healthz && echo " site healthy at $(git rev-parse --short HEAD)"
+            # The container needs a few seconds after a restart; a failed check fails the deploy.
+            ok=""
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1; then ok=1; break; fi
+              sleep 2
+            done
+            if [ -z "$ok" ]; then
+              echo "site did not answer /healthz within 60 s:"
+              sudo docker compose logs --tail 50 site || true
+              exit 1
+            fi
+            echo "site healthy at $(git rev-parse --short HEAD)"
+            if [ -n "${SITE_HOST:-}" ]; then
+              sudo bash deploy/oracle/nginx.sh "$SITE_HOST"
+              code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $SITE_HOST" http://127.0.0.1/healthz || true)
+              echo "nginx -> site for $SITE_HOST: HTTP $code"
+              [ "$code" = "200" ] || exit 1
+            else
+              echo "no hostname set: the site is reachable only through an SSH tunnel (see docs/ORACLE_DEPLOY.md step 4)"
+            fi
             if [ "$FIRST_COLLECT" = "true" ]; then
               sudo systemctl start --no-block jobcopilot-collect.service
               echo "collect started: journalctl -fu jobcopilot-collect on the VPS"
