@@ -80,20 +80,33 @@ def triage(router: Router, profile: str, jobs: list[Job], *, rung: int = 1, batc
     return out
 
 
-def load_labels(path: Path) -> dict[str, str]:
-    """{job_id: label}. A job labelled more than once keeps its latest label."""
-    latest: dict[str, tuple[str, str]] = {}
+MIN_LABELS = 30  # ARCH 6: the evaluation set is 30 jobs labelled by Tejas
+
+
+def read_labels(path: Path) -> tuple[dict[str, str], list[str]]:
+    """({job_id: label}, ids whose labels disagreed over time). A later label is a correction,
+    so the latest wins; the disagreeing ids are returned so they can be reviewed, never guessed."""
+    history: dict[str, list[tuple[str, str]]] = {}
     with open(path, encoding="utf-8", newline="") as fh:
         for row in csv.DictReader(fh):
             jid, label = row.get("job_id", ""), (row.get("label") or "").strip().lower()
             if jid and label in ("apply", "maybe", "no"):
-                stamp = row.get("labelled_at", "")
-                if jid not in latest or stamp >= latest[jid][0]:
-                    latest[jid] = (stamp, label)
-    return {j: v[1] for j, v in latest.items()}
+                history.setdefault(jid, []).append((row.get("labelled_at", ""), label))
+    labels, conflicted = {}, []
+    for jid, rows in history.items():
+        rows.sort()
+        labels[jid] = rows[-1][1]
+        if len({lab for _, lab in rows}) > 1:
+            conflicted.append(jid)
+    return labels, sorted(conflicted)
 
 
-def evaluate(labels: dict[str, str], results: dict[str, dict]) -> dict:
+def load_labels(path: Path) -> dict[str, str]:
+    """{job_id: label}; a job labelled more than once keeps its latest label."""
+    return read_labels(path)[0]
+
+
+def evaluate(labels: dict[str, str], results: dict[str, dict], conflicted: list[str] | None = None) -> dict:
     """Agreement with the labels, plus the count of fitting jobs (apply/maybe) predicted "no"."""
     scored = [(labels[j], r["verdict"]) for j, r in results.items() if j in labels]
     agree = sum(1 for a, b in scored if a == b)
@@ -105,4 +118,7 @@ def evaluate(labels: dict[str, str], results: dict[str, dict]) -> dict:
         "agreement": round(agree / len(scored), 3) if scored else None,
         "fitting_blocked": wrongly_blocked,
         "confusion": dict(Counter(scored)),
+        "conflicted_labels": len(conflicted or []),
+        "scored_without_conflicts": sum(1 for j in results if j in labels and j not in (conflicted or [])),
+        "warning": f"only {len(labels)} labels, the set needs {MIN_LABELS}" if len(labels) < MIN_LABELS else "",
     }

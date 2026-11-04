@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         from jobcopilot.match import triage
 
         data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
-        labels = triage.load_labels(config.CONFIG_DIR / "eval_labels.csv")
+        labels, conflicted = triage.read_labels(config.CONFIG_DIR / "eval_labels.csv")
         jobs = [j for j in iter_jobs(data_dir / "jobs_live.jsonl") if j.id in labels]
         provs = providers.from_env(os.environ)
         if not provs:
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                         cache_path=data_dir / "ai_cache.jsonl")
         profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
         results = triage.triage(router, profile, jobs)
-        print(triage.evaluate(labels, results), f"| labelled jobs found in data: {len(jobs)} of {len(labels)}")
+        print(triage.evaluate(labels, results, conflicted), f"| labelled jobs found in data: {len(jobs)} of {len(labels)}")
     return 0
 
 

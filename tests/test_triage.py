@@ -77,3 +77,16 @@ def test_real_labels_file_loads():
     from jobcopilot import config
     labels = triage.load_labels(config.CONFIG_DIR / "eval_labels.csv")
     assert labels and set(labels.values()) <= {"apply", "maybe", "no"}
+
+
+def test_read_labels_reports_conflicts_and_evaluate_warns(tmp_path):
+    p = tmp_path / "l.csv"
+    p.write_text("job_url,label,reason,title,company,job_id,labelled_at,tags\n"
+                 "u,no,r,t,c,j1,2026-10-14T11:48:09Z,\n"
+                 "u,apply,r,t,c,j1,2026-10-14T11:48:16Z,\n"
+                 "u,no,r,t,c,j2,2026-10-14T11:48:16Z,\n"
+                 "u,no,r,t,c,j2,2026-10-14T12:00:00Z,\n", encoding="utf-8")
+    labels, conflicted = triage.read_labels(p)
+    assert labels == {"j1": "apply", "j2": "no"} and conflicted == ["j1"]
+    r = triage.evaluate(labels, {"j1": {"verdict": "apply"}, "j2": {"verdict": "no"}}, conflicted)
+    assert r["conflicted_labels"] == 1 and r["scored_without_conflicts"] == 1 and "need" in r["warning"]
