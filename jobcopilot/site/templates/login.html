@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in - Job Copilot</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 22rem; margin: 18vh auto 0; padding: 0 1rem; color: #1b1b1b; background: #fafafa; }
+form { background: #fff; border: 1px solid #d9d9d9; border-radius: 8px; padding: 1.25rem; }
+h1 { font-size: 1.3rem; margin: 0 0 1rem; }
+label { display: block; font-size: .9rem; color: #5a5a5a; margin-top: .75rem; }
+input { width: 100%; box-sizing: border-box; padding: .55rem .6rem; border: 1px solid #d9d9d9; border-radius: 6px; font: inherit; }
+button { margin-top: 1rem; width: 100%; font: inherit; font-weight: 600; padding: .6rem; border: 0; border-radius: 6px; background: #1b1b1b; color: #fff; cursor: pointer; }
+.err { color: #a12a2a; margin: 0 0 .5rem; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+<h1>Job Copilot</h1>
+{% if error %}<p class="err" role="alert">Wrong username or password.</p>{% endif %}
+<input type="hidden" name="next" value="{{ next }}">
+<label for="u">Username</label>
+<input id="u" name="username" autocomplete="username" autocapitalize="none" required autofocus>
+<label for="p">Password</label>
+<input id="p" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Sign in</button>
+</form>
+</body>
+</html>

@@ -234,3 +234,26 @@ def test_healthz_needs_no_login_and_returns_no_data(tmp_path, monkeypatch):
     assert c.get("/").status_code == 401
     r = c.get("/healthz")
     assert r.status_code == 200 and r.json() == {"ok": True}
+
+
+def test_login_page_sets_session_cookie_and_no_browser_popup(client):
+    r = client.get("/", headers={"accept": "text/html"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/login?next=")
+    assert "www-authenticate" not in client.get("/").headers          # no native popup, ever
+    assert client.get("/login").status_code == 200
+    bad = client.post("/login", data={"username": "tej", "password": "no", "next": "/"}, follow_redirects=False)
+    assert bad.status_code == 303 and "error=1" in bad.headers["location"] and "set-cookie" not in bad.headers
+    ok = client.post("/login", data={"username": "tej", "password": "pw", "next": "/?all=1"}, follow_redirects=False)
+    assert ok.status_code == 303 and ok.headers["location"] == "/?all=1"
+    assert "httponly" in ok.headers["set-cookie"].lower()
+    assert client.get("/?all=1").status_code == 200                    # cookie jar carries the session
+    assert client.post("/jobs/a/save", follow_redirects=False).status_code == 303
+
+
+def test_forged_or_stale_cookie_and_open_redirect_rejected(client, monkeypatch):
+    client.cookies.set("jc_session", "Zm9vfDk5OTk5OTk5OTk=.deadbeef")
+    assert client.get("/").status_code == 401
+    ok = client.post("/login", data={"username": "tej", "password": "pw", "next": "//evil.com"}, follow_redirects=False)
+    assert ok.headers["location"] == "/"
+    monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "changed")          # new password invalidates old sessions
+    assert client.get("/").status_code == 401

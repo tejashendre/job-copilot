@@ -1,14 +1,19 @@
-"""FastAPI app: Today page, Apply / Save / Skip(reason). Basic auth from env; no JS framework."""
+"""FastAPI app: Today page, Apply / Save / Skip(reason). Login page with a signed session cookie
+(credentials from env); HTTP Basic is still accepted for scripts. No JS framework."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import os
 import secrets
+import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
@@ -16,7 +21,9 @@ from jobcopilot.models import Event
 from jobcopilot.site import labelling, store
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-security = HTTPBasic()
+security = HTTPBasic(auto_error=False)
+COOKIE = "jc_session"
+SESSION_SECONDS = 30 * 24 * 3600
 ACTIONS = {"apply": "applied", "save": "saved", "skip": "skipped"}
 
 
@@ -28,15 +35,69 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
     def no_login() -> None:   # loopback-only local use; the serve command enforces 127.0.0.1
         return None
 
-    def login(creds: HTTPBasicCredentials = Depends(security)) -> None:
+    def _key() -> bytes:   # derived from the password: changing the password signs everyone out
+        return hashlib.sha256(b"jobcopilot-session:" + os.environ.get("JOBCOPILOT_SITE_PASSWORD", "").encode()).digest()
+
+    def _sign(user: str, expires: int) -> str:
+        body = base64.urlsafe_b64encode(f"{user}|{expires}".encode()).decode()
+        return f"{body}.{hmac.new(_key(), body.encode(), hashlib.sha256).hexdigest()}"
+
+    def _cookie_ok(value: str) -> bool:
+        try:
+            body, mac = value.rsplit(".", 1)
+            if not hmac.compare_digest(mac, hmac.new(_key(), body.encode(), hashlib.sha256).hexdigest()):
+                return False
+            user, expires = base64.urlsafe_b64decode(body.encode()).decode().rsplit("|", 1)
+            return user == os.environ.get("JOBCOPILOT_SITE_USER", "") and int(expires) > time.time()
+        except (ValueError, UnicodeDecodeError):
+            return False
+
+    def _creds_ok(user_in: str, pass_in: str) -> bool:
         user = os.environ.get("JOBCOPILOT_SITE_USER", "")
         password = os.environ.get("JOBCOPILOT_SITE_PASSWORD", "")
-        ok = bool(user and password) and secrets.compare_digest(creds.username.encode(), user.encode()) \
-            and secrets.compare_digest(creds.password.encode(), password.encode())
-        if not ok:  # a missing password in env locks the site rather than opening it
-            raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": "Basic"})
+        # a missing password in env locks the site rather than opening it
+        return bool(user and password) and secrets.compare_digest(user_in.encode(), user.encode()) \
+            and secrets.compare_digest(pass_in.encode(), password.encode())
+
+    def login(request: Request, creds: HTTPBasicCredentials | None = Depends(security)) -> None:
+        if os.environ.get("JOBCOPILOT_SITE_PASSWORD") and _cookie_ok(request.cookies.get(COOKIE, "")):
+            return
+        if creds is not None and _creds_ok(creds.username, creds.password):
+            return
+        if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+            nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            raise HTTPException(303, headers={"Location": "/login?" + urlencode({"next": nxt})})
+        # No WWW-Authenticate header: that header is what makes a browser show its own popup.
+        raise HTTPException(401, "Unauthorized")
 
     auth = login if require_login else no_login
+
+    def _safe_next(value: str) -> str:   # only redirect within this site
+        return value if value.startswith("/") and not value.startswith("//") and not value.startswith("/login") else "/"
+
+    @app.get("/login")
+    def login_page(request: Request, next: str = "", error: int = 0):
+        return TEMPLATES.TemplateResponse(request, "login.html", {"next": _safe_next(next), "error": bool(error)},
+                                          status_code=401 if error else 200)
+
+    @app.post("/login")
+    async def login_submit(request: Request):
+        form = parse_qs((await request.body()).decode("utf-8"))
+        nxt = _safe_next((form.get("next", [""])[0]))
+        if not _creds_ok((form.get("username", [""])[0]).strip(), form.get("password", [""])[0]):
+            time.sleep(0.5)   # slows guessing; this is a single-user site
+            return RedirectResponse("/login?" + urlencode({"next": nxt, "error": 1}), status_code=303)
+        response = RedirectResponse(nxt, status_code=303)
+        secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+        response.set_cookie(COOKIE, _sign(os.environ["JOBCOPILOT_SITE_USER"], int(time.time()) + SESSION_SECONDS),
+                            max_age=SESSION_SECONDS, httponly=True, samesite="lax", secure=secure)
+        return response
+
+    @app.post("/logout")
+    def logout():
+        response = RedirectResponse("/login", status_code=303)
+        response.delete_cookie(COOKIE)
+        return response
 
     @app.get("/healthz")
     def healthz() -> dict:
