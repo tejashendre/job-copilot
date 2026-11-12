@@ -47,7 +47,7 @@ by themselves. Tailored applications come later, on top of the same data.
  ---------------------------------                  ---------------------------
  M1 registry  -> data/companies.csv                 M11 website  (custom domain, login)
  M2 collect   -> M3 enrich -> M4 visa                 pulls the `data` branch on a schedule
- M5 S0,S1 (no AI) -> M6 S2 triage                     writes decisions to events.jsonl
+ M5 S0,S1 (no AI) -> M6 S2 triage -> S3 dossiers      writes decisions to events.jsonl
             -> data/jobs_live.jsonl (working file)    backs events.jsonl up daily
             -> data/site_jobs.jsonl (published)     n8n: glue only (reminders, Telegram later)
             -> data/run_health.json
@@ -59,6 +59,9 @@ by themselves. Tailored applications come later, on top of the same data.
 
 Single-writer rule: the collector alone writes jobs; the website alone writes decisions.
 They never edit the same file.
+
+The collector reads the website's labels and decisions (read-only) to learn the ranking (section 6); the
+website reads the collector's `s2.jsonl` and `dossiers.jsonl` (read-only) to show them.
 
 **Since 12 Nov 2026 the collector that runs every day is the one on the VPS** (slice 5.1: systemd timer,
 05:17 UTC, the same pipeline, working file and caches on the VPS volume). The left column above is now the
@@ -152,6 +155,8 @@ are regular expressions under `signals` in `config/visa_rules.yaml`; matches are
                           s1.max_embed_candidates (15,000) by pre-rank only; the rest keep
                           their pre-rank, scaled below the lowest embedded score, so the
                           model decides the top. Ranks; never blocks on soft requirements
+ Learned ranking, 0 tok.  labels and Apply / Save / Skip decisions move the score of similar jobs
+                          (match/learn.py); ranks only
  S2 triage, cheap LLM     5-10 jobs per call -> requirement map
  S3 dossier, strong LLM   ~30 best jobs/day -> Fit-and-Reach dossier
 ```
@@ -173,7 +178,7 @@ Router: per-provider daily quota ledger; failover before a limit; batching; send
 extracted requirements, not full postings; schema-validated JSON, one retry, then
 the next rung; results cached by job hash forever; if all quotas are spent, jobs wait
 for the next run. Only the public-safe capability profile is sent to any provider.
-No LLM runs on the Oracle VPS; the local S1 embedding model does, inside the collector (slice 5.1). Mistral is excluded (13 Oct 2026): its terms limit API access to
+No LLM runs on the Oracle VPS itself; the local S1 embedding model does, inside the collector (slice 5.1), and the S2 and S3 steps call the free providers from there (slice 3.3). Mistral is excluded (13 Oct 2026): its terms limit API access to
 business customers and forbid individuals using it for personal projects, and the Free plan
 shows keys as inactive.
 
@@ -183,12 +188,55 @@ minimal record and is not enriched, judged, checked for visa or embedded again u
 runs on S0-pass jobs only; only the pre-rank's top candidates are embedded. A test with 500,000 synthetic
 jobs (`pytest -m scale`, its own CI job) keeps every stage except collect under 10 minutes.
 
+**Learned ranking (slice 4.6, `match/learn.py`):** the collector reads the site's two files (labels and
+`events.jsonl`, read-only, so the single-writer rule holds) and adds a signed amount to each S0-pass job's
+pre-rank and S1 score. Three signals, all taken from the feedback, none from a list in code: *role* (title
+words shared with a liked or a refused example, Jaccard at least `min_title_similarity`; a "no" counts
+against the role only when its reason tag is about the role: not my field, cold sales, engineering; a "no"
+for language, visa, pay, level or missing skills never lowers similar roles), *company* (the two company
+tags) and *seniority* (a title level is lowered by the share of its labelled jobs tagged "too senior", once
+`min_level_labels` exist and at least half carry the tag). It never drops a job: a lowered job leaves the
+published 3,000 and a board whose best score falls leaves tier 1, so it is read weekly instead of daily.
+Weights are design values under `learning:` in preferences.yaml. Measured on the VPS files of 12 Nov 2026
+(65 labelled jobs, 1 decision, 3,000 published jobs): 31 refused roles, 11 liked roles, 2 companies avoided,
+level penalties senior -0.15 and executive -0.16; 1,053 jobs ranked lower, 44 higher, 32 of the top 50 kept.
+The effect on agreement with the labels is not measured (the labels are the training data; a held-out check
+needs more "apply" labels than the 3 that exist). A change in labels reaches the ranking at the next collect.
+
+**Purge of old jobs (slice 4.6):** S0 drops a job posted more than `freshness.max_job_age_days` (90) ago,
+counted from the posting date or, when the source gives none, from first seen; an unknown age never drops a
+job. Like every S0 drop it is kept as a minimal record, so it does not come back as new. A job without a
+posting date is judged old only in the pipeline pass (first seen is set in the merge), not when its board is
+read, so its board's pass count still includes it.
+
 **S2 run (slice 3.2, `jobcopilot triage`):** takes the best `--limit` (default 200) S0-pass jobs by
 `s1_score` whose visa is not CLOSED, streamed from `jobs_live.jsonl`, and writes sidecar files so the
 working file is never rewritten: `data/s2.jsonl` (id, requirement map, verdict) and `data/forms.jsonl`
 (id, Greenhouse `?questions=true` questions, knockout flag from `knockout:` patterns in
 `config/visa_rules.yaml`; optional questions are never knockouts). `forms.apply_knockout` caps OPEN to
-CHECK and leaves CLOSED unchanged; it is not yet wired into the pipeline (rest of slice 3.3). `jobcopilot eval-triage` scores agreement with `config/eval_labels.csv`.
+CHECK and leaves CLOSED unchanged. `jobcopilot eval-triage` scores agreement with `config/eval_labels.csv`.
+
+**Form pre-read and knockouts (slice 3.3):** two ATSs are read. Greenhouse: `?questions=true` per job.
+Recruitee: each offer's `open_questions` in the public offers list (one request per board per run; seen in
+the saved real response `tests/fixtures/ats/recruitee_bunq.json`); its "infobox" entries are statements,
+and one that matches a knockout pattern is shown like a knockout (bunq's says it cannot sponsor visas).
+No other ATS is read: their public form endpoints are not verified (job boards cannot be reached from the
+cloud build sessions). The S2 run caps the published `site_jobs.jsonl` at once; `pipeline.collect` reads
+`data/forms.jsonl` and caps the fresh verdict of each run, and the run report counts the capped jobs.
+
+**S3 run (slice 3.3, `jobcopilot dossier`, `jobcopilot/dossier/build.py`):** for the best `--limit` (30)
+live jobs whose S2 verdict is apply or maybe and whose visa is not CLOSED, a rung-2 model drafts the
+dossier of section 7 into the sidecar `data/dossiers.jsonl` (fit map, exactly three pitches, the question
+version, a reach plan of roles and public places, one proof-of-work idea; follow-up days 5 and 12 are
+added by code). Sent to the provider: the capability profile, the posting's title, company and first
+2,000 characters, and the S2 requirement map. A draft that mentions work authorisation, a visa, sponsorship,
+residence or citizenship anywhere is discarded, so no generated text can misstate that status. Cached by
+job text, requirement map and profile; with rung 2 spent the jobs wait. The Today page shows the S2
+verdict, the requirement map and the dossier draft under each job. Not measured: no dossier has been
+generated by a real provider yet, so their quality is unknown until the first VPS run.
+
+**Daily order on the VPS (`deploy/collect.sh`):** collect, then `triage --limit 200`, then
+`dossier --limit 30`. The two AI steps cannot fail the run (no keys or spent quotas: they are skipped).
 
 **Evaluation set:** 30 jobs labelled by Tejas (apply / maybe / no + reason). Every rule
 or prompt change must keep agreement with the labels, and no fitting job may be
@@ -215,7 +263,10 @@ optional Playwright fill that stops before Submit. Records which CV and answers 
 ## 9. Logger (M10)
 
 `events.jsonl`, append-only (a `shown` event with no job_id marks a Today visit; Today shows jobs first seen after the last one): seen, judged, shown, skipped(reason), saved, applied,
-form_question, contacted, replied, interview, rejected(stage, reason), offer, gap_found.
+form_question, contacted, replied, interview, rejected(stage, reason), offer, gap_found. A decision's
+payload carries the job's `title` and `company` (and for a skip `reason` and reason `tags`, the same chips
+as label mode), so the learned ranking can use it after the job closes. A job labelled "no" leaves the
+new-jobs view of Today and stays under "all".
 Views: **Pipeline**, **Gaps** (recurring missing requirements across best matches = the
 learning list), **What works** (rates by country, channel, angle; repeated skip reasons
 proposed as rules, adopted only on approval), **Market Fit Map** (weekly: which role
@@ -233,6 +284,7 @@ config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labe
 jobcopilot/  models.py  config.py  cli.py
              registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  site_jobs.jsonl  run_health.json   (on the `data` branch; jobs_live.jsonl in the Actions cache)
+             sidecars written by the AI steps, on the VPS only: s2.jsonl  forms.jsonl  dossiers.jsonl  ai_cache.jsonl
              On the VPS (5.1): /srv/jobcopilot/{data,cache,state,backups}; state/ holds events.jsonl and eval_labels.csv
              GitHub pulls from the VPS (.github/workflows/sync-oracle.yml): state/ to the `state` branch,
              data/ to the `data` branch when newer; the GitHub collect is the fallback after 30 h without a run
@@ -279,7 +331,7 @@ visa into a work file; the texts of the embedding candidates; the final write wi
 counts, the site set and each board's best score) and keeps only per-job summaries in between. The run
 report prints the process's peak memory. An S0-dropped job keeps a minimal record only (`runner.MINIMAL_FIELDS`: id, ats, board, external_id,
 company, title, url, location_raw, first_seen, last_seen, status, s0_reason), enough for absent = closed,
-the unverified-job expiry and repost detection; it keeps its verdict until its board is read again, so a
+the unverified-job expiry and repost detection (an old job purged by `max_job_age_days` is such a drop); it keeps its verdict until its board is read again, so a
 preferences change reaches it within one rotation. The published file is
 `site_jobs.jsonl`: live, S0 pass, visa not CLOSED, the best `site.max_jobs` (3,000) by visa then
 S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).

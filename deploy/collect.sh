@@ -21,3 +21,9 @@ if ! ls .cache/esco/skills_*.csv >/dev/null 2>&1; then
 fi
 
 python -m jobcopilot collect | tee data/collect_report.txt
+
+# AI steps (ARCHITECTURE section 6): S2 triage with the form pre-read, then S3 dossiers, on the free
+# providers whose keys are in .env. Neither may fail the run: without keys or with every quota spent
+# the jobs wait for tomorrow. Only config/capability_profile.md and posting text go to a provider.
+python -m jobcopilot triage --limit 200 | tee -a data/collect_report.txt || echo "triage skipped" | tee -a data/collect_report.txt
+python -m jobcopilot dossier --limit 30 | tee -a data/collect_report.txt || echo "dossier skipped" | tee -a data/collect_report.txt

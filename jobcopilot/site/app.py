@@ -110,16 +110,20 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         jobs = store.load_jobs(data_dir)
         path = store.events_path()
         events = store.read_events(path)
+        labels = store.read_labels(store.labels_path())
+        # A job labelled "no" has been decided: it leaves the new-jobs view, and stays under "all" so the label can be changed.
+        refused = {jid for jid, row in labels.items() if row["label"] == "no"}
         view = store.today_page(jobs, events, include_seen=bool(all), country=country, visa=visa,
-                                remote=remote, page=page)
+                                remote=remote, page=page, hidden=refused)
         since = store.last_visit(events)
         query = {k: v for k, v in (("all", "1" if all else ""), ("country", country), ("visa", visa),
                                    ("remote", remote)) if v}
-        labels = store.read_labels(store.labels_path())
         back = "/?" + urlencode({**query, **({"page": str(view["page"])} if view["page"] > 1 else {})})
         response = TEMPLATES.TemplateResponse(request, "today.html", {
             **view, "since": since, "show_all": bool(all), "country": country, "visa": visa,
-            "remote": remote, "query": urlencode(query), "labels": labels, "back": back})
+            "remote": remote, "query": urlencode(query), "labels": labels, "back": back,
+            "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
+            "dossiers": store.load_sidecar("dossiers.jsonl", data_dir)})
         # Opening the page counts as a visit: the next one shows only what arrives after this.
         # Viewing the full list, or paging past the first page, does not move the marker.
         if not all and view["page"] == 1:
@@ -180,15 +184,20 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
     async def decide(job_id: str, action: str, request: Request, _: None = Depends(auth)):
         if action not in ACTIONS:
             raise HTTPException(404)
-        if job_id not in {j.id for j in store.load_jobs(data_dir)}:
+        job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
+        if job is None:
             raise HTTPException(404)
         form = parse_qs((await request.body()).decode("utf-8"))
-        payload: dict = {}
+        # Title and company travel with the decision, so the ranking can learn from it after the job closes.
+        payload: dict = {"title": job.title, "company": job.company}
         if action == "skip":
-            reason = (form.get("reason", [""])[0]).strip()
+            tags = [t for t in form.get("tag", []) if t in labelling.REASONS]
+            reason = labelling.reason_text(tags, form.get("reason", [""])[0])
             if not reason:
                 raise HTTPException(422, "Skip needs a reason")
             payload["reason"] = reason
+            if tags:
+                payload["tags"] = tags
         store.append_event(store.events_path(), Event(ts=store.now_iso(), type=ACTIONS[action],
                                                       job_id=job_id, payload=payload))
         return RedirectResponse("/?all=1", status_code=303)

@@ -1,4 +1,5 @@
-"""S0 rules, 0 tokens: drop a job only for `hard_exclusions` and `markets` in config/preferences.yaml.
+"""S0 rules, 0 tokens: drop a job only for `hard_exclusions` and `markets` in config/preferences.yaml,
+or because its posting is older than `freshness.max_job_age_days` (the purge of old jobs).
 
 Everything else (years asked, degrees, preferred qualifications, tools, seniority below executive,
 salary, visa) only ranks or informs and never drops a job here. A dropped job keeps its reason in
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from datetime import date, datetime
 
 from jobcopilot import config
 from jobcopilot.match.roles import engineering_build_role, regulated_profession
@@ -28,8 +30,11 @@ def _code_suffix(location: str, country: str) -> bool:
 
 
 class S0Rules:
-    def __init__(self, prefs: dict | None = None):
+    def __init__(self, prefs: dict | None = None, today: date | None = None):
+        """`today` switches the age rule on: without it (or without the config key) no job is too old."""
         prefs = config.preferences() if prefs is None else prefs
+        self.today = today
+        self.max_age_days = int((prefs.get("freshness") or {}).get("max_job_age_days") or 0)
         markets = prefs.get("markets") or {}
         off = {str(c).upper() for c in markets.get("switched_off") or []}
         self.markets = {str(c).upper() for name, codes in markets.items() if name != "switched_off"
@@ -70,7 +75,21 @@ class S0Rules:
                 need = _REQUIRED_RANK.get(level)
                 if need and code not in self.languages_ok and self.own_levels.get(code, 0) < need:
                     return f"language: {code} required at {level} level"
+        age = self._age_days(job)
+        if age is not None and age > self.max_age_days:
+            return f"stale: posted {age} days ago, over freshness.max_job_age_days ({self.max_age_days})"
         return ""
+
+    def _age_days(self, job: Job) -> int | None:
+        """Days since the posting date, or since the job was first seen when the source gives no date.
+        None when the rule is off or there is no readable date: an unknown age never drops a job."""
+        if self.today is None or self.max_age_days <= 0:
+            return None
+        stamp = job.posted_at or job.first_seen
+        try:
+            return (self.today - datetime.fromisoformat(stamp[:10]).date()).days if stamp else None
+        except ValueError:
+            return None
 
     def _remote_in_region(self, job: Job) -> bool:
         """A remote job outside the markets is kept when its location names an accepted region."""

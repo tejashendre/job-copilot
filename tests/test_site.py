@@ -63,7 +63,8 @@ def test_actions_append_events_and_hide_job(client):
                        headers={"content-type": "application/x-www-form-urlencoded"}).status_code == 200
     events = store.read_events(client.events)
     assert [(e["type"], e["job_id"]) for e in events] == [("saved", "a"), ("applied", "b"), ("skipped", "c")]
-    assert events[2]["payload"] == {"reason": "wrong country"}
+    assert events[2]["payload"] == {"reason": "wrong country", "title": "Role c", "company": "Acme"}
+    assert events[0]["payload"] == {"title": "Role a", "company": "Acme"}   # the ranking learns from these
     assert "Nothing new" in client.get("/?all=1", auth=AUTH).text
 
 
@@ -257,3 +258,36 @@ def test_forged_or_stale_cookie_and_open_redirect_rejected(client, monkeypatch):
     assert ok.headers["location"] == "/"
     monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "changed")          # new password invalidates old sessions
     assert client.get("/").status_code == 401
+
+
+def test_skip_with_a_reason_chip_records_the_tag(client):
+    body = client.get("/", auth=AUTH).text
+    assert '<option value="not_my_field">Not my field</option>' in body
+    assert client.post("/jobs/a/skip", auth=AUTH, content="tag=not_my_field&tag=bogus&reason=",
+                       headers={"content-type": "application/x-www-form-urlencoded"}).status_code == 200
+    (event,) = [e for e in store.read_events(client.events) if e["type"] == "skipped"]
+    assert event["payload"] == {"title": "Role a", "company": "Acme", "reason": "Not my field", "tags": ["not_my_field"]}
+
+
+def test_a_job_labelled_no_leaves_the_new_view_but_stays_under_all(client, tmp_path, monkeypatch):
+    labels = tmp_path / "labels.csv"
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(labels))
+    jobs = {j.id: j for j in store.load_jobs(tmp_path)}
+    store.append_label(labels, jobs["a"], "no", "Not my field", ["not_my_field"])
+    store.append_label(labels, jobs["b"], "maybe", "Good stretch", ["good_stretch"])
+    new = client.get("/", auth=AUTH).text
+    assert "Role a" not in new and "Role b" in new and "Role c" in new
+    assert "Role a" in client.get("/?all=1", auth=AUTH).text
+
+
+def test_today_shows_the_ai_triage_and_the_dossier_draft(client, tmp_path):
+    (tmp_path / "s2.jsonl").write_text(json.dumps({"id": "c", "verdict": "maybe", "requirements": [
+        {"text": "SQL <b>", "kind": "soft", "status": "BRIDGEABLE"}]}) + "\n", encoding="utf-8")
+    (tmp_path / "dossiers.jsonl").write_text(json.dumps({
+        "id": "c", "note": "Draft.", "pitches": ["Pitch one", "Pitch two", "Pitch three"], "question": "How?",
+        "fit": [{"requirement": "SQL", "status": "BRIDGEABLE", "evidence": "30/60/90 plan", "talking_point": "I learn fast"}],
+        "reach": [{"who": "Hiring manager", "where": "Team page", "angle": "The backlog"}],
+        "proof_of_work": "A checklist", "follow_up_days": [5, 12]}) + "\n", encoding="utf-8")
+    body = client.get("/", auth=AUTH).text
+    assert "AI: maybe" in body and "BRIDGEABLE (soft): SQL &lt;b&gt;" in body          # escaped, never raw HTML
+    assert "Pitch three" in body and "follow up on day 5 and day 12, then stop" in body and "Hiring manager" in body

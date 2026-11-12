@@ -40,6 +40,11 @@ def load_jobs(data_dir: Path | None = None) -> list[Job]:
     return jobs
 
 
+def load_sidecar(name: str, data_dir: Path | None = None) -> dict[str, dict]:
+    """Rows by job id from a collector sidecar file (s2.jsonl, dossiers.jsonl); {} when it is not there."""
+    return {row["id"]: row for row in read_events((data_dir or config.DATA_DIR) / name) if isinstance(row, dict) and row.get("id")}
+
+
 def read_events(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -118,11 +123,12 @@ def group_jobs(jobs: list[Job]) -> list[Group]:
 
 
 def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = False, country: str = "",
-               visa: str = "", remote: str = "", page: int = 1) -> dict:
+               visa: str = "", remote: str = "", page: int = 1, hidden: frozenset[str] | set[str] = frozenset()) -> dict:
     """One page of grouped rows, plus the option lists for the filters.
 
     A group is hidden once any of its members has a decision, so applying to one city does not
-    bring the same role back from another city. Filters apply before grouping.
+    bring the same role back from another city. Filters apply before grouping. `hidden` job ids
+    (labelled "no") are left out of the new-jobs view; `include_seen` still shows them.
     """
     since = last_visit(events)
     decided = latest_decisions(events)
@@ -130,7 +136,7 @@ def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = Fals
     eligible.sort(key=lambda j: (VISA_ORDER.get(j.visa, 3), -j.s1_score, j.id))
     done = {(" ".join(j.company.lower().split()), " ".join(j.title.lower().split()))
             for j in eligible if j.id in decided}
-    new = [j for j in eligible if include_seen or not since or j.first_seen > since]
+    new = [j for j in eligible if include_seen or ((not since or j.first_seen > since) and j.id not in hidden)]
     options = {"countries": sorted({j.country for j in new if j.country}),
                "remotes": sorted({j.remote for j in new if j.remote})}
     picked = [j for j in new

@@ -40,7 +40,7 @@ from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.enrich.cache import EnrichCache, make_context
 from jobcopilot.enrich.descriptions import REFETCH_ATS, refetch_description
 from jobcopilot.enrich.reposts import signature
-from jobcopilot.match import S0Rules, S1Scorer, load_embedder
+from jobcopilot.match import S0Rules, S1Scorer, forms, learn, load_embedder
 from jobcopilot.match.prerank import PreRank, max_embed_candidates_from_config
 from jobcopilot.match.s1 import EmbeddingCache, EmbedFn, duties_text, freshness, scaled_prerank
 from jobcopilot.models import Ats, Job, RunHealth
@@ -76,6 +76,10 @@ class PipelineReport:
     s1_waiting: int = 0        # candidates not embedded within the time budget
     tier1: int | None = None   # None = tiers not re-ranked (S1 skipped)
     site_jobs: int = 0
+    learn: str = ""            # what the labels and decisions taught the ranking (match/learn.py)
+    learn_boosted: int = 0
+    learn_demoted: int = 0
+    knockouts: int = 0         # jobs whose form asks a work-authorisation question (visa capped at CHECK)
     peak_memory_gb: float | None = None   # where Linux reports it (GitHub runners)
     stage_notes: list[str] = field(default_factory=list)
 
@@ -93,12 +97,13 @@ class PipelineReport:
             f"descriptions: {self.descriptions_refetched} refetched, {self.descriptions_failed} failed, "
             f"{self.descriptions_pending} pending, {self.descriptions_not_needed} not needed (S0 drop)",
             "visa:     " + ", ".join(f"{v} {self.visa.get(v, 0)}" for v in ("OPEN", "CHECK", "CLOSED"))
-            + " (S0 pass only)",
+            + f" (S0 pass only; {self.knockouts} with a knockout question on the form)",
             f"reposts:  {self.reposts} jobs flagged",
             f"prerank:  {self.prerank} S0-pass jobs ranked, top {self.embed_candidates} sent to S1 "
             f"(s1.max_embed_candidates {self.embed_cap})",
             f"s1:       {self.s1_scored} scored by embeddings, {self.prerank - self.s1_scored} keep the pre-rank score "
             f"({self.s1_waiting} of them wait for embedding)",
+            f"learn:    {self.learn or 'off'}; {self.learn_boosted} jobs ranked higher, {self.learn_demoted} lower",
             "tiers:    " + (f"{self.tier1} boards tier 1" if self.tier1 is not None else "unchanged (no S1 scores)"),
             f"site:     {self.site_jobs} jobs in {publish.SITE_FILE}",
         ]
@@ -148,13 +153,16 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True, embed_cache: Path | None = None,
             enrich_cache: Path | None = None,
             profile: str | None = None, max_tier1: int | None = None, max_site_jobs: int | None = None,
-            max_embed_candidates: int | None = None) -> PipelineReport:
+            max_embed_candidates: int | None = None, learned: learn.Learned | None = None) -> PipelineReport:
     now = now or datetime.now(timezone.utc)
     jobs_path = data_dir / "jobs_live.jsonl"
     work_path = data_dir / "jobs_work.tmp"
     rates = rates if rates is not None else _optional_rates()
     skills = skills if skills is not None else _optional_skills()
-    s0 = s0 or S0Rules()
+    s0 = s0 or S0Rules(today=now.date())
+    if learned is None:   # labels and decisions are the site's files; the collector only reads them
+        from jobcopilot.site import store
+        learned = learn.load(store.labels_path(), store.events_path(), data_dir / publish.SITE_FILE)
     visa = visa or VisaEngine(today=now.date())
     from jobcopilot.enrich import esco
     # The visa engine's posting phrases are found with the enrichment, on the full fetched text (slice 4.5).
@@ -198,6 +206,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
     ranker = PreRank(text, now.date(), skills)
     spent: Counter = Counter()   # seconds on the per-job stages inside a pass, reported under their own names
     parts = ("enrich", "s0", "visa", "prerank")
+    moved: dict[str, float] = {}   # job id -> learned change to its score, only where there is one
     held: list[Job] = []   # SmartRecruiters and Workday jobs that pass S0 without text: they wait for the refetch
 
     def finish(j: Job) -> None:  # the stages after S0, for one job
@@ -206,6 +215,9 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             visa.apply(j, companies.get(f"{j.ats}:{j.board}".lower()), cache.found(j))
             t1 = clock()
             ranker.add(j)
+            d = learned.delta(j)
+            if d:
+                moved[j.id] = d
             spent["visa"] += t1 - t
             spent["prerank"] += clock() - t1
         else:   # a dropped job never reaches the site, so no verdict is spent on it
@@ -261,6 +273,9 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
 
         pre = ranker.scores()
         del ranker
+        for i, d in moved.items():   # a liked role reaches the embedding candidates, a disliked one leaves them
+            pre[i] = max(0.0, min(1.0, pre[i] + d))
+        report.learn, report.learn_boosted, report.learn_demoted = learned.summary(), learned.boosted, learned.demoted
         report.prerank = len(pre)
         report.embed_cap = max_embed_candidates if max_embed_candidates is not None else max_embed_candidates_from_config()
         lap("prerank")
@@ -292,6 +307,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         if max_site_jobs is None:
             max_site_jobs = publish.max_jobs_from_config()
         site = publish.SiteSet(max_site_jobs)
+        asked = forms.load_rows(data_dir / "forms.jsonl")   # forms read by the S2 run (jobcopilot triage)
         best: dict[tuple[str, str], float] = {}
         tmp = jobs_path.with_suffix(jobs_path.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as out:
@@ -303,7 +319,13 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                     if embed is None:
                         j.s1_score = round(pre.get(j.id, 0.0), 4)
                     else:
-                        j.s1_score = s1[j.id] if j.id in s1 else scaled_prerank(pre.get(j.id, 0.0), floor)
+                        # the floor is the lowest embedded score before learning, so a demoted embedded job
+                        # can fall below the jobs ranked by pre-rank only
+                        j.s1_score = (max(0.0, round(s1[j.id] + moved.get(j.id, 0.0), 4)) if j.id in s1
+                                      else scaled_prerank(pre.get(j.id, 0.0), floor))
+                    if j.id in asked:   # the visa engine wrote a fresh verdict above; the form caps it again
+                        forms.apply_knockout(j, asked[j.id])
+                        report.knockouts += bool(j.knockout_question)
                     report.s0_pass += 1
                     report.visa[j.visa] += 1
                 else:
