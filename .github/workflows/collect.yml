@@ -1,11 +1,13 @@
 name: collect
 
-# Twice a day: collect, enrich, visa, S0, S1. Publishes a slim data/ to the `data` branch only; `main` keeps code history.
+# Fallback collect: collect, enrich, visa, S0, S1. Publishes a slim data/ to the `data` branch only; `main` keeps code history.
+# The daily collect runs on the Oracle VPS (docs/ORACLE_DEPLOY.md) and sync-oracle.yml copies its result to the
+# `data` branch. sync-oracle starts this workflow only when no collect has finished for 30 hours (VPS down or
+# failing), so it no longer has a schedule: a run takes about 105 minutes (11 Nov 2026) and a daily schedule
+# would use more than the free 2,000 Actions minutes a month.
 # The full working file (data/jobs_live.jsonl, about 330 MB) never goes to git: it lives gzipped in the Actions cache.
-# Triggers are schedule and manual only, never pull requests, so repository secrets never reach PR code.
+# Triggers are manual (or sync-oracle) only, never pull requests, so repository secrets never reach PR code.
 on:
-  schedule:
-    - cron: "17 5 * * *"   # once a day: two runs of ~72 min exceeded the free 2,000 minutes a month
   workflow_dispatch:
 
 permissions:

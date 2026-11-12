@@ -1,0 +1,137 @@
+name: sync-oracle
+
+# The Oracle VPS is where the site runs, where labels and decisions are written and where the daily
+# collect runs. Nothing on the VPS can push to GitHub, so this workflow pulls instead, over SSH with
+# the same secrets as deploy-oracle (VPS_HOST, VPS_USER, VPS_SSH_KEY):
+#   state branch: eval_labels.csv (labels made on the site), events.jsonl (decisions) and
+#                 vps_status.txt (read-only health report from deploy/oracle/status.sh)
+#   data branch:  the VPS's published data/ when its run is newer than the one on the branch
+# Both branches are one orphan commit, force-pushed, like the data branch always was.
+# If no collect has finished for STALE_HOURS (VPS down or its collect failing), it starts the
+# GitHub collect workflow as a fallback. About 1 Actions minute per run.
+# Triggers are schedule and manual only, never pull requests, so repository secrets never reach PR code.
+on:
+  schedule:
+    - cron: "47 9,15,21 * * *"   # the VPS collect starts at 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write   # push the state and data branches
+  actions: write    # start the fallback collect
+
+concurrency:
+  group: sync-oracle
+  cancel-in-progress: false
+
+env:
+  STALE_HOURS: "30"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read status, state and data from the VPS
+        id: pull
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SITE_HOST: ${{ vars.JOBCOPILOT_HOSTNAME }}
+        run: |
+          set -euo pipefail
+          case "${SITE_HOST:-}" in *[!A-Za-z0-9.-]*) echo "JOBCOPILOT_HOSTNAME has unexpected characters"; exit 1;; esac
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
+          chmod 600 ~/.ssh/id_vps
+          ssh_vps() { ssh -i ~/.ssh/id_vps -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                          -o ConnectTimeout=20 -o ServerAliveInterval=15 "$VPS_USER@$VPS_HOST" "$@"; }
+          mkdir -p /tmp/vps
+          ssh_vps "sudo bash -s -- '${SITE_HOST:-}'" < deploy/oracle/status.sh > /tmp/vps/vps_status.txt
+          # Only these six files leave the VPS; a missing one is skipped, not an error.
+          ssh_vps "cd /srv/jobcopilot && for f in state/eval_labels.csv state/events.jsonl data/site_jobs.jsonl \
+                   data/run_health.json data/collect_report.txt data/companies.csv; do [ -f \$f ] && echo \$f; done \
+                   | sudo tar -czf - -T -" > /tmp/vps/bundle.tgz
+          tar -xzf /tmp/vps/bundle.tgz -C /tmp/vps --no-same-owner
+          rm -f ~/.ssh/id_vps /tmp/vps/bundle.tgz
+          ls -l /tmp/vps /tmp/vps/state /tmp/vps/data 2>/dev/null || true
+
+      - name: Publish labels, decisions and status to the state branch
+        if: steps.pull.outcome == 'success'
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/state-branch
+          git worktree add --detach /tmp/state-branch
+          cd /tmp/state-branch
+          git checkout --quiet --orphan state-publish
+          git rm -rf --quiet . || true
+          cp /tmp/vps/vps_status.txt .
+          for f in eval_labels.csv events.jsonl; do
+            if [ -f "/tmp/vps/state/$f" ]; then cp "/tmp/vps/state/$f" .; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit --quiet -m "state: oracle sync $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force origin HEAD:refs/heads/state
+          {
+            echo "### Oracle sync"
+            if [ -f eval_labels.csv ]; then
+              echo "- labels: $(python3 "$GITHUB_WORKSPACE/deploy/oracle/sync_tools.py" count-labels eval_labels.csv)"
+            else
+              echo "- labels: no eval_labels.csv on the VPS"
+            fi
+            if [ -f events.jsonl ]; then echo "- decisions file: $(wc -l < events.jsonl) events"; fi
+            echo '```'
+            sed -n 1,60p vps_status.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the VPS data to the data branch when it is newer
+        if: steps.pull.outcome == 'success'
+        run: |
+          set -euo pipefail
+          git fetch --quiet --depth=1 origin data 2>/dev/null && git show FETCH_HEAD:data/run_health.json > /tmp/branch_health.json || echo '{}' > /tmp/branch_health.json
+          if [ ! -s /tmp/vps/data/site_jobs.jsonl ] || [ ! -f /tmp/vps/data/run_health.json ]; then
+            echo "the VPS has no published data yet: data branch left as it is" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! python3 deploy/oracle/sync_tools.py newer /tmp/vps/data/run_health.json /tmp/branch_health.json; then
+            echo "- data branch already has this run or a newer one: left as it is" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          rm -rf /tmp/data-branch
+          git worktree add --detach /tmp/data-branch
+          cd /tmp/data-branch
+          git checkout --quiet --orphan data-publish
+          git rm -rf --quiet . || true
+          mkdir data
+          for f in companies.csv site_jobs.jsonl run_health.json collect_report.txt; do
+            if [ -f "/tmp/vps/data/$f" ]; then cp "/tmp/vps/data/$f" data/; fi
+          done
+          du -h data/*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit --quiet -m "data: collect on oracle, synced $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force origin HEAD:refs/heads/data
+          echo "- data branch: updated from the VPS ($(wc -l < data/site_jobs.jsonl) jobs)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Runs even when the VPS could not be reached: that is exactly when the fallback is needed.
+      - name: Start the GitHub collect when no collect finished for STALE_HOURS
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --depth=1 origin data 2>/dev/null && git show FETCH_HEAD:data/run_health.json > /tmp/branch_health.json || echo '{}' > /tmp/branch_health.json
+          hours=$(python3 deploy/oracle/sync_tools.py age-hours /tmp/branch_health.json)
+          echo "last finished collect on the data branch: ${hours} h ago (fallback after ${STALE_HOURS} h)"
+          if [ "$hours" -ge "$STALE_HOURS" ]; then
+            gh workflow run collect.yml -R "$GITHUB_REPOSITORY" --ref main
+            echo "- fallback: data is ${hours} h old, GitHub collect started" >> "$GITHUB_STEP_SUMMARY"
+          fi
