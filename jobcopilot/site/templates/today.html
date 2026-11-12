@@ -59,7 +59,9 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
   <form method="post" action="/jobs/{{ j.id }}/apply"><button>Apply</button></form>
   <form method="post" action="/jobs/{{ j.id }}/save"><button>Save</button></form>
   <form method="post" action="/jobs/{{ j.id }}/skip">
-    <input name="reason" placeholder="skip reason" required><button>Skip</button>
+    <select name="tag" aria-label="skip reason"><option value="">why skip?</option>
+      {% for tag, text in reasons.items() %}<option value="{{ tag }}">{{ text }}</option>{% endfor %}</select>
+    <input name="reason" placeholder="or a note"><button>Skip</button>
   </form>
   <form method="post" action="/jobs/{{ j.id }}/label" class="labelbox">
     <input type="hidden" name="back" value="{{ back }}">

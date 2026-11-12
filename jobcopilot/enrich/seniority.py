@@ -26,3 +26,11 @@ def seniority_from_title(title: str) -> str:
         if re.search(pattern, t):
             return level
     return ""
+
+
+_LEVEL_WORDS = re.compile("|".join(pattern for level, pattern in _RULES if level != "intern"), re.I)
+
+
+def without_level_words(title: str) -> str:
+    """The title without its level words ("Senior", "Head of", "II"), case kept: what names the role."""
+    return _LEVEL_WORDS.sub(" ", title or "")

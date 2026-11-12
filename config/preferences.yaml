@@ -43,6 +43,21 @@ freshness:
                                  # (7-day tier-2 rotation + 1; stops boards that always fail, such as
                                  # Workable from cloud IPs, keeping stale jobs for ever)
 
+  max_job_age_days: 90           # purge: a job posted longer ago than this (first seen, when the source gives
+                                 # no date) is dropped in S0 and kept only as a minimal record. 0 = keep all
+
+learning:
+  # Ranking learned from the labels and the Apply / Save / Skip decisions (match/learn.py). It only
+  # moves scores; it never drops a job. Design weights, not measured facts: change them here.
+  enabled: true
+  role_boost: 0.15               # added to a job whose title matches a role labelled "apply" (half for "maybe")
+  role_penalty: 0.30             # taken from a job whose title matches a role refused for the role itself
+  company_boost: 0.10            # "Company I want"
+  company_penalty: 0.30          # "Company or industry not for me"
+  seniority_penalty: 0.20        # at most, for a title level whose labelled jobs were all "Too senior"
+  min_title_similarity: 0.6      # share of title words in common before a job moves at all
+  min_level_labels: 3            # labelled jobs of one level needed before that level is judged
+
 site:
   max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
 
