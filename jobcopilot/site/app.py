@@ -122,7 +122,8 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         response = TEMPLATES.TemplateResponse(request, "today.html", {
             **view, "since": since, "show_all": bool(all), "country": country, "visa": visa,
             "remote": remote, "query": urlencode(query), "labels": labels, "back": back,
-            "reasons": labelling.REASONS})
+            "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
+            "dossiers": store.load_sidecar("dossiers.jsonl", data_dir)})
         # Opening the page counts as a visit: the next one shows only what arrives after this.
         # Viewing the full list, or paging past the first page, does not move the marker.
         if not all and view["page"] == 1:

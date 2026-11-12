@@ -40,7 +40,7 @@ from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.enrich.cache import EnrichCache, make_context
 from jobcopilot.enrich.descriptions import REFETCH_ATS, refetch_description
 from jobcopilot.enrich.reposts import signature
-from jobcopilot.match import S0Rules, S1Scorer, learn, load_embedder
+from jobcopilot.match import S0Rules, S1Scorer, forms, learn, load_embedder
 from jobcopilot.match.prerank import PreRank, max_embed_candidates_from_config
 from jobcopilot.match.s1 import EmbeddingCache, EmbedFn, duties_text, freshness, scaled_prerank
 from jobcopilot.models import Ats, Job, RunHealth
@@ -79,6 +79,7 @@ class PipelineReport:
     learn: str = ""            # what the labels and decisions taught the ranking (match/learn.py)
     learn_boosted: int = 0
     learn_demoted: int = 0
+    knockouts: int = 0         # jobs whose form asks a work-authorisation question (visa capped at CHECK)
     peak_memory_gb: float | None = None   # where Linux reports it (GitHub runners)
     stage_notes: list[str] = field(default_factory=list)
 
@@ -96,7 +97,7 @@ class PipelineReport:
             f"descriptions: {self.descriptions_refetched} refetched, {self.descriptions_failed} failed, "
             f"{self.descriptions_pending} pending, {self.descriptions_not_needed} not needed (S0 drop)",
             "visa:     " + ", ".join(f"{v} {self.visa.get(v, 0)}" for v in ("OPEN", "CHECK", "CLOSED"))
-            + " (S0 pass only)",
+            + f" (S0 pass only; {self.knockouts} with a knockout question on the form)",
             f"reposts:  {self.reposts} jobs flagged",
             f"prerank:  {self.prerank} S0-pass jobs ranked, top {self.embed_candidates} sent to S1 "
             f"(s1.max_embed_candidates {self.embed_cap})",
@@ -306,6 +307,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         if max_site_jobs is None:
             max_site_jobs = publish.max_jobs_from_config()
         site = publish.SiteSet(max_site_jobs)
+        asked = forms.load_rows(data_dir / "forms.jsonl")   # forms read by the S2 run (jobcopilot triage)
         best: dict[tuple[str, str], float] = {}
         tmp = jobs_path.with_suffix(jobs_path.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as out:
@@ -321,6 +323,9 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                         # can fall below the jobs ranked by pre-rank only
                         j.s1_score = (max(0.0, round(s1[j.id] + moved.get(j.id, 0.0), 4)) if j.id in s1
                                       else scaled_prerank(pre.get(j.id, 0.0), floor))
+                    if j.id in asked:   # the visa engine wrote a fresh verdict above; the form caps it again
+                        forms.apply_knockout(j, asked[j.id])
+                        report.knockouts += bool(j.knockout_question)
                     report.s0_pass += 1
                     report.visa[j.visa] += 1
                 else:

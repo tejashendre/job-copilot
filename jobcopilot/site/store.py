@@ -40,6 +40,11 @@ def load_jobs(data_dir: Path | None = None) -> list[Job]:
     return jobs
 
 
+def load_sidecar(name: str, data_dir: Path | None = None) -> dict[str, dict]:
+    """Rows by job id from a collector sidecar file (s2.jsonl, dossiers.jsonl); {} when it is not there."""
+    return {row["id"]: row for row in read_events((data_dir or config.DATA_DIR) / name) if isinstance(row, dict) and row.get("id")}
+
+
 def read_events(path: Path) -> list[dict]:
     if not path.exists():
         return []

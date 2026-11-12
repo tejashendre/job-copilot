@@ -43,6 +43,8 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 {% for g in rows %}{% set j = g.job %}
 <div class="job" id="job-{{ j.id }}">
   <span class="badge {{ j.visa or 'none' }}">visa {{ j.visa or 'unknown' }}</span>
+  {% if j.id in s2 %}<span class="lab lab-{{ s2[j.id].verdict }}">AI: {{ s2[j.id].verdict }}</span>{% endif %}
+  {% if j.id in dossiers %}<span class="lab">dossier</span>{% endif %}
   {% if j.id in labels %}<span class="lab lab-{{ labels[j.id].label }}">labelled: {{ labels[j.id].label }}</span>{% endif %}
   <strong>{% if j.url.startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
   <div class="meta">
@@ -54,6 +56,24 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
     <summary>Description and visa reasoning</summary>
     {% if g.count > 1 %}<p class="meta">Locations: {{ g.locations|join("; ") }}</p>{% endif %}
     <p><strong>Visa:</strong> {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason }}{% endif %}</p>
+    {% if j.knockout_question %}<p><strong>The form asks:</strong> {{ j.knockout_question }}</p>{% endif %}
+    {% if j.id in s2 %}
+    <p><strong>AI triage:</strong> {{ s2[j.id].verdict }} (soft requirements never count against a job)</p>
+    <ul>{% for r in s2[j.id].requirements %}<li>{{ r.status }}{% if r.kind == 'soft' %} (soft){% endif %}: {{ r.text }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if j.id in dossiers %}{% set d = dossiers[j.id] %}
+    <div class="dossier">
+      <p><strong>Dossier (draft, edit before use):</strong> {{ d.note }}</p>
+      <p>Value pitch options:</p>
+      <ol>{% for p in d.pitches %}<li>{{ p }}</li>{% endfor %}</ol>
+      <p>As a question: {{ d.question }}</p>
+      <p>Fit map:</p>
+      <ul>{% for f in d.fit %}<li>{{ f.status }}: {{ f.requirement }}{% if f.evidence %} - {{ f.evidence }}{% endif %}{% if f.talking_point %} - say: {{ f.talking_point }}{% endif %}</li>{% endfor %}</ul>
+      <p>Reach plan (follow up on day {{ d.follow_up_days|join(" and day ") }}, then stop):</p>
+      <ul>{% for r in d.reach %}<li>{{ r.who }} - {{ r.where }} - {{ r.angle }}</li>{% endfor %}</ul>
+      <p>Proof of work: {{ d.proof_of_work }}</p>
+    </div>
+    {% endif %}
     <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
   </details>
   <form method="post" action="/jobs/{{ j.id }}/apply"><button>Apply</button></form>

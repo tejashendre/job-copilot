@@ -278,3 +278,16 @@ def test_a_job_labelled_no_leaves_the_new_view_but_stays_under_all(client, tmp_p
     new = client.get("/", auth=AUTH).text
     assert "Role a" not in new and "Role b" in new and "Role c" in new
     assert "Role a" in client.get("/?all=1", auth=AUTH).text
+
+
+def test_today_shows_the_ai_triage_and_the_dossier_draft(client, tmp_path):
+    (tmp_path / "s2.jsonl").write_text(json.dumps({"id": "c", "verdict": "maybe", "requirements": [
+        {"text": "SQL <b>", "kind": "soft", "status": "BRIDGEABLE"}]}) + "\n", encoding="utf-8")
+    (tmp_path / "dossiers.jsonl").write_text(json.dumps({
+        "id": "c", "note": "Draft.", "pitches": ["Pitch one", "Pitch two", "Pitch three"], "question": "How?",
+        "fit": [{"requirement": "SQL", "status": "BRIDGEABLE", "evidence": "30/60/90 plan", "talking_point": "I learn fast"}],
+        "reach": [{"who": "Hiring manager", "where": "Team page", "angle": "The backlog"}],
+        "proof_of_work": "A checklist", "follow_up_days": [5, 12]}) + "\n", encoding="utf-8")
+    body = client.get("/", auth=AUTH).text
+    assert "AI: maybe" in body and "BRIDGEABLE (soft): SQL &lt;b&gt;" in body          # escaped, never raw HTML
+    assert "Pitch three" in body and "follow up on day 5 and day 12, then stop" in body and "Hiring manager" in body
