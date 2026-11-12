@@ -57,8 +57,16 @@ by themselves. Tailored applications come later, on top of the same data.
    run_health.json, collect_report.txt (no history growth; `main` history stays code-only)
 ```
 
-Single-writer rule: Actions alone writes jobs; the website alone writes decisions.
+Single-writer rule: the collector alone writes jobs; the website alone writes decisions.
 They never edit the same file.
+
+**Since 12 Nov 2026 the collector that runs every day is the one on the VPS** (slice 5.1: systemd timer,
+05:17 UTC, the same pipeline, working file and caches on the VPS volume). The left column above is now the
+fallback. The VPS holds no GitHub credential, so GitHub pulls: `sync-oracle.yml` (09:47, 15:47, 21:47 UTC)
+copies the VPS's `state/` (labels, decisions, a read-only health report) to the `state` branch and its
+`data/` to the `data` branch when that run is newer, and starts the GitHub `collect` workflow only when no
+collect has finished for 30 hours. Whether the VPS collect succeeds daily is not measured yet: the first
+`vps_status.txt` on the `state` branch will show it.
 
 ## 4. Coverage (M1, M2)
 
@@ -226,6 +234,8 @@ jobcopilot/  models.py  config.py  cli.py
              registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  site_jobs.jsonl  run_health.json   (on the `data` branch; jobs_live.jsonl in the Actions cache)
              On the VPS (5.1): /srv/jobcopilot/{data,cache,state,backups}; state/ holds events.jsonl and eval_labels.csv
+             GitHub pulls from the VPS (.github/workflows/sync-oracle.yml): state/ to the `state` branch,
+             data/ to the `data` branch when newer; the GitHub collect is the fallback after 30 h without a run
 tests/       test_contracts.py, one test file per module, fixtures/
 resume/      master_resume.tex  master_cover_letter.tex  fonts  logo
 .github/workflows/ci.yml   collect.yml (4.1)

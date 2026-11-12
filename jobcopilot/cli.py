@@ -152,7 +152,10 @@ def main(argv: list[str] | None = None) -> int:
         from jobcopilot.match import triage
 
         data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
-        labels, conflicted = triage.read_labels(config.CONFIG_DIR / "eval_labels.csv")
+        # The same file the site writes: on the VPS that is state/eval_labels.csv (JOBCOPILOT_LABELS_PATH),
+        # not the copy inside the image, which only has the labels committed to main.
+        labels_file = Path(os.environ.get("JOBCOPILOT_LABELS_PATH", str(config.CONFIG_DIR / "eval_labels.csv")))
+        labels, conflicted = triage.read_labels(labels_file)
         jobs = [j for j in iter_jobs(data_dir / "jobs_live.jsonl") if j.id in labels]
         provs = providers.from_env(os.environ)
         if not provs:

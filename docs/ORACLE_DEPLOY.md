@@ -82,9 +82,24 @@ sudo systemctl start jobcopilot-collect.service
 ```bash
 journalctl -fu jobcopilot-collect
 ```
-The first run downloads ESCO and the embedding model and reads every tier-1 board, so it is the slowest
-(the Actions runs took 31-39 min). When it ends with a `site:` line, delete the `schedule:` block in
-`.github/workflows/collect.yml` (keep `workflow_dispatch` as a fallback) so the two do not both run.
+The first run downloads ESCO and the embedding model and reads every tier-1 board, so it is the slowest.
+The GitHub `collect` workflow no longer has a schedule; it is the fallback that `sync-oracle` starts.
+
+## GitHub and the VPS: who does what
+The VPS cannot push to GitHub (it holds no GitHub credential), so GitHub pulls. The workflow
+`.github/workflows/sync-oracle.yml` runs at 09:47, 15:47 and 21:47 UTC (about 1 Actions minute each) and,
+over SSH with the deploy secrets:
+- copies `state/eval_labels.csv` and `state/events.jsonl` to the `state` branch, with `vps_status.txt`
+  (the output of `deploy/oracle/status.sh`: units, timers, site and Nginx answers, last collect report);
+- copies the VPS's `data/` (site file, run health, report, registry state) to the `data` branch when the
+  VPS run is newer than the one on the branch;
+- starts the GitHub `collect` workflow when no collect has finished for 30 hours. That workflow has no
+  schedule of its own any more: one run takes about 105 minutes (11 Nov 2026), so a daily schedule would
+  use more than the free 2,000 minutes a month.
+`.env` never leaves the VPS. A red sync-oracle run means GitHub could not reach the VPS over SSH.
+In a cloud session, read the labels with `git fetch origin state && git show FETCH_HEAD:eval_labels.csv`.
+`jobcopilot eval-triage` reads the labels file the site writes (`JOBCOPILOT_LABELS_PATH`), so on the VPS
+it scores against the labels made on the site.
 
 ## Everyday commands
 | Task | Command |
@@ -93,7 +108,8 @@ The first run downloads ESCO and the embedding model and reads every tier-1 boar
 | Last collect report | `cat /srv/jobcopilot/data/collect_report.txt` |
 | Next scheduled runs | `systemctl list-timers 'jobcopilot-*'` |
 | Site logs | `cd /opt/jobcopilot && sudo docker compose logs --tail 100 site` |
-| Copy your labels back into the repo | `scp ubuntu@<vps-ip>:/srv/jobcopilot/state/eval_labels.csv config/eval_labels.csv` on your laptop, then commit |
+| See your labels, decisions and the server's health in GitHub | Nothing to do: `sync-oracle` copies them to the `state` branch three times a day (Actions, sync-oracle, Run workflow for now) |
+| Server health by hand | `cd /opt/jobcopilot && sudo bash deploy/oracle/status.sh` (read-only) |
 | Restore a backup | `sudo tar -xzf /srv/jobcopilot/backups/jobcopilot-YYYYMMDD.tar.gz -C /srv/jobcopilot` |
 
 ## Where things live

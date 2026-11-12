@@ -257,9 +257,11 @@ def test_s1_is_skipped_with_a_note_when_fastembed_is_missing(tmp_path, feeds, mo
     assert job.s1_score != 0.7 and 0 < job.s1_score <= 1 and rep.prerank == 1 and rep.tier1 is None
 
 
-def test_collect_workflow_is_scheduled_and_publishes_only_the_data_branch():
+def test_collect_workflow_is_a_manual_fallback_and_publishes_only_the_data_branch():
     text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8")
-    assert "schedule:" in text and "pull_request" not in text
+    # No schedule: the VPS collects daily and sync-oracle.yml starts this one only when data is stale.
+    import yaml
+    assert set(yaml.safe_load(text)[True]) == {"workflow_dispatch"} and "pull_request" not in text   # `on` reads as True
     assert 'pip install -e ".[enrich,match]"' in text   # langdetect is called for every job
     assert "set -o pipefail" in text                    # a crashed collect must not look green behind tee
     assert ".cache/fastembed" in text and ".cache/esco" in text and ".cache/embeddings.npz" in text
