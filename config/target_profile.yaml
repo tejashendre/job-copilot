@@ -7,16 +7,17 @@
 status: draft
 approved_on: null
 
+# label: the group in plain words, used in the application pack's cover note draft.
 desired_work:
-  customer_discovery:   {weight: 2, phrases: [customer discovery, discovery, stakeholder, stakeholders, requirements, business problem, customer needs, client needs, use case, use cases, process mapping, understand the business]}
-  solution_design:      {weight: 2, phrases: [solution design, solution architecture, solution architect, solutions consulting, solutioning, scoping, options, recommendation, architecture]}
-  integration:          {weight: 2, phrases: [integration, integrate, integrations, api, apis, webhook, webhooks, workflow automation, n8n, zapier, connect systems, system integration]}
-  prototyping:          {weight: 2, phrases: [prototype, prototypes, prototyping, proof of concept, pilot, pilots, mvp, demo, demos, demonstrate]}
-  ai_adoption:          {weight: 2, phrases: [ai adoption, ai implementation, ai deployment, generative ai, llm, llms, ai solutions, ai transformation, ai-enabled, ai-assisted, adoption]}
-  implementation:       {weight: 2, phrases: [implementation, implement, onboarding, rollout, go-live, go live, enablement, training, deploy for customers]}
-  process_transformation: {weight: 1, phrases: [process improvement, process automation, business process, workflow transformation, change management, operations, transformation]}
-  value_roi:            {weight: 1, phrases: [roi, business value, measurable, value realisation, value realization, kpi, kpis, business case, outcomes]}
-  testing_oversight:    {weight: 1, phrases: [testing, evaluation, human review, human-in-the-loop, human in the loop, quality assurance, validate outputs, accuracy]}
+  customer_discovery:   {weight: 2, label: "customer discovery and understanding the business problem", phrases: [customer discovery, discovery, stakeholder, stakeholders, requirements, business problem, customer needs, client needs, use case, use cases, process mapping, understand the business]}
+  solution_design:      {weight: 2, label: "designing and scoping the solution", phrases: [solution design, solution architecture, solution architect, solutions consulting, solutioning, scoping, options, recommendation, architecture]}
+  integration:          {weight: 2, label: "integrating systems and automating workflows", phrases: [integration, integrate, integrations, api, apis, webhook, webhooks, workflow automation, n8n, zapier, connect systems, system integration]}
+  prototyping:          {weight: 2, label: "prototypes and demos", phrases: [prototype, prototypes, prototyping, proof of concept, pilot, pilots, mvp, demo, demos, demonstrate]}
+  ai_adoption:          {weight: 2, label: "AI deployment and adoption", phrases: [ai adoption, ai implementation, ai deployment, generative ai, llm, llms, ai solutions, ai transformation, ai-enabled, ai-assisted, adoption]}
+  implementation:       {weight: 2, label: "implementation and onboarding", phrases: [implementation, implement, onboarding, rollout, go-live, go live, enablement, training, deploy for customers]}
+  process_transformation: {weight: 1, label: "process improvement and change", phrases: [process improvement, process automation, business process, workflow transformation, change management, operations, transformation]}
+  value_roi:            {weight: 1, label: "measuring business value", phrases: [roi, business value, measurable, value realisation, value realization, kpi, kpis, business case, outcomes]}
+  testing_oversight:    {weight: 1, label: "testing and human review", phrases: [testing, evaluation, human review, human-in-the-loop, human in the loop, quality assurance, validate outputs, accuracy]}
 
 # Technical depth that is the core of the job. Three or more hits make the role TECHNICAL STRETCH:
 # worth a look, never APPLY NOW.

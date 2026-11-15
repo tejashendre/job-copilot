@@ -258,7 +258,20 @@ blocked on a soft requirement.
    find them; angle per person; one proof-of-work idea; warm paths first (ESCP,
    Zalando, PitchBook alumni); new jobs first; follow-ups at day 5 and 12, then stop.
 
-## 8. Application kit (M8) - later stage
+## 8. Application kit (M8)
+
+Built (slice V4.6): the application pack, `jobcopilot/apply/pack.py`, shown at `/jobs/{id}/pack` and saved as
+text at `/jobs/{id}/pack.txt`. Rules only, no AI call. It holds what to settle first, the capability-profile
+points to lead the CV with (chosen and ordered, never reworded), a cover note draft, and the form's questions
+(from `data/forms.jsonl`, else read from Greenhouse or Recruitee when the page opens, kept one hour).
+Sources: `config/capability_profile.md`, the `statement` of each `config/portfolio.yaml` item (every number in
+a statement must appear in the profile: tested), `config/answers.yaml`, `config/eligibility.yaml`.
+Fixed rules: no fact about the employer is written (the draft leaves a marked line for Tejas); an
+`unverified` item is never written about; a right-to-work question is answered only from a status confirmed
+for that country, and the shortlist's cautious assumption is not one. "I applied" from the pack records the
+evidence used in `events.jsonl`. Nothing is submitted.
+
+Still later stage:
 
 Form questions pre-read, `config/answers.yaml`, long answers drafted from the dossier,
 truthful CV changes as changed LaTeX blocks on `resume/master_resume.tex`, cover note,

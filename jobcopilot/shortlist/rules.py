@@ -50,6 +50,8 @@ class Rules:
         self.groups = {name: (float(spec.get("weight", 1)), list(spec.get("phrases") or []))
                        for name, spec in (profile.get("desired_work") or {}).items()}
         self.group_re = {name: _pattern(phr) for name, (_, phr) in self.groups.items()}
+        self.labels = {name: str(spec.get("label") or name.replace("_", " "))
+                       for name, spec in (profile.get("desired_work") or {}).items()}
         tech = profile.get("technical_core") or {}
         self.tech_re = _pattern(list(tech.get("phrases") or []))
         self.tech_min = int(tech.get("min_hits", 3))

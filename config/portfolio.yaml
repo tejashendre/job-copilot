@@ -9,6 +9,8 @@
 #   unverified          listed in the brief, not in the approved capability profile yet
 #
 # covers: desired-work groups from target_profile.yaml this item can speak to.
+# statement: one first-person sentence for a cover note draft. Every fact in it comes from
+#   config/capability_profile.md; edit both together. Empty means the item is never written about.
 
 projects:
   - id: job_copilot
@@ -17,6 +19,7 @@ projects:
     covers: [integration, prototyping, testing_oversight, process_transformation]
     link: https://github.com/tejashendre/job-copilot
     claim_limit: Personal system built with AI coding assistance. Not a customer deployment.
+    statement: "I built Job Copilot, a personal system that reads employers' own job boards, scores each job against my profile and prepares a daily shortlist, with AI coding assistance and my own testing."
 
   - id: dictate_local
     name: Dictate Local (offline speech-to-text)
@@ -24,6 +27,7 @@ projects:
     covers: [prototyping, testing_oversight]
     link: null
     claim_limit: Personal system with 20 regression suites and measured quantisation choices. Not a customer deployment.
+    statement: "I built and measured Dictate Local, an offline speech-to-text system with 20 regression suites, acting as problem owner, tester and decision-maker."
 
   - id: zalando_partner
     name: Zalando SE partner consulting (Berlin, Jan to Apr 2026)
@@ -31,6 +35,7 @@ projects:
     covers: [customer_discovery, process_transformation, value_roi, implementation, solution_design]
     link: null
     claim_limit: Partner case diagnosis and cross-functional coordination. Presented workflow-automation use cases; no claim of a deployed AI system.
+    statement: "At Zalando SE in Berlin (January to April 2026) I diagnosed and resolved more than 40 partner cases across catalogue, inventory, billing, contract and compliance, coordinating Legal, Finance and IT, and presented workflow-automation use cases."
 
   - id: advisory_practice
     name: Independent advisory practice (since Jan 2025)
@@ -38,6 +43,7 @@ projects:
     covers: [customer_discovery, solution_design, ai_adoption, implementation, value_roi]
     link: null
     claim_limit: Discovery, diagnosis, options and an execution system the client runs alone, for more than a dozen professionals.
+    statement: "Since January 2025 I have run an independent advisory practice: discovery, diagnosis, options, a recommendation and an execution system the client runs alone, for more than a dozen professionals."
 
   - id: pitchbook_research
     name: PitchBook research (Morningstar, Mar 2023 to Aug 2024)
@@ -45,6 +51,7 @@ projects:
     covers: [customer_discovery, value_roi, testing_oversight]
     link: null
     claim_limit: Research and source-quality work, 99 to 100% QA-rated. Not a sales or presales role.
+    statement: "At PitchBook (March 2023 to August 2024) I researched more than 3,000 companies, resolved conflicting sources and held 99 to 100% QA-rated quality, and cut my own profile processing from about 25-30 to 5-8 minutes with AI-assisted source discovery and human verification."
 
   - id: n8n_automations
     name: n8n automations
@@ -52,6 +59,7 @@ projects:
     covers: [integration, process_transformation]
     link: null
     claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.
+    statement: ""   # unverified: nothing may be written from it
 
   - id: ai_video_pipeline
     name: AI Video Pipeline
@@ -59,3 +67,4 @@ projects:
     covers: [prototyping, integration]
     link: null
     claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.
+    statement: ""   # unverified: nothing may be written from it
