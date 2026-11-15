@@ -93,9 +93,12 @@ jobs:
             fi
             if [ -n "${SITE_HOST:-}" ]; then
               sudo bash deploy/oracle/nginx.sh "$SITE_HOST"
-              code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $SITE_HOST" http://127.0.0.1/healthz || true)
-              echo "nginx -> site for $SITE_HOST: HTTP $code"
-              [ "$code" = "200" ] || exit 1
+              # Port 80 may answer 200, or redirect to HTTPS when another server block on this VPS does that
+              # for every hostname (seen on 15 Nov 2026: 301). The route is good when either port reaches the site.
+              code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' -H "Host: $SITE_HOST" http://127.0.0.1/healthz || true)
+              tls=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve "$SITE_HOST:443:127.0.0.1" "https://$SITE_HOST/healthz" || true)
+              echo "nginx -> site for $SITE_HOST: port 80 HTTP $code, port 443 HTTP $tls"
+              [ "$code" = "200" ] || [ "$tls" = "200" ] || exit 1
             else
               echo "no hostname set: the site is reachable only through an SSH tunnel (see docs/ORACLE_DEPLOY.md step 4)"
             fi
