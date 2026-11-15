@@ -29,7 +29,7 @@ technical_core:
 # Titles from another profession. They matched general words (implementation, process, integration) on the
 # first real run (15 Nov 2026) without being the work you want. SKIP, with the reason recorded. Edit freely.
 other_professions:
-  title_phrases: [hr, human resources, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control]
+  title_phrases: [hr, human resources, human resource, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control]
 
 # Wording that means the job is cold outbound sales. Any hit makes the role SKIP.
 # Consultative sales (discovery, solution scoping) is not in this list.

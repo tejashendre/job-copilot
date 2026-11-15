@@ -87,7 +87,7 @@ def test_pipeline_streams_the_working_file(tmp_path, feeds, monkeypatch):
                               ("feed", "remotive"): [], ("feed", "jobicy"): []})
     assert rep.health.jobs_live == 2 and rep.s0_pass == 2 and rep.site_jobs == 2
     assert sorted(p.name for p in tmp_path.iterdir()) == ["companies.csv", "jobs_live.jsonl", "run_health.json",
-                                                         "site_jobs.jsonl"]   # spill and work files are gone
+                                                         "site_jobs.jsonl", "watchlist.json"]   # spill and work files are gone
     ids = [d["id"] for d in _lines(tmp_path / "jobs_live.jsonl")]
     assert ids == sorted(ids)
 

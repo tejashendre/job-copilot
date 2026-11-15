@@ -144,7 +144,8 @@ def note_best(best: dict[tuple[str, str], float], job: Job) -> None:
 
 
 def assign_tiers(companies: list[Company], jobs, max_tier1: int,
-                 best: dict[tuple[str, str], float] | None = None) -> int:
+                 best: dict[tuple[str, str], float] | None = None,
+                 watch: set[tuple[str, str]] | frozenset = frozenset()) -> int:
     """Tier 1 = boards whose best S1 score (live S0-pass jobs) is in the top quarter of scored boards,
     at most `max_tier1`, plus every hand-picked board (`found_via == "manual"`, Tejas's own target
     companies from config/seed_boards.csv), which is read every run whatever its score.
@@ -157,7 +158,8 @@ def assign_tiers(companies: list[Company], jobs, max_tier1: int,
     ranked = sorted(best, key=lambda k: (-best[k], k))
     top = set(ranked[:min(math.ceil(len(ranked) / 4), max_tier1)])
     for c in companies:
-        c.tier = 1 if (c.ats, c.board.lower()) in top or c.found_via == "manual" else 2
+        # `watch`: boards with a live job that matches the desired work (shortlist/watchlist.py)
+        c.tier = 1 if (c.ats, c.board.lower()) in top or (c.ats, c.board.lower()) in watch or c.found_via == "manual" else 2
     return sum(c.tier == 1 for c in companies)
 
 

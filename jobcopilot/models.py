@@ -106,6 +106,9 @@ class Job:
     s0_pass: bool = False
     s0_reason: str = ""            # why it was dropped, when it was
     s1_score: float = 0.0
+    # M14 shortlist: share of the desired work (config/target_profile.yaml) found in the title and
+    # description, 0 to 1; 0 for a title the shortlist skips. Set for every live S0-pass job in every market.
+    fit_score: float = 0.0
 
     def __post_init__(self) -> None:
         # Text fields are never None. Sources send explicit nulls ({"location": null}), and

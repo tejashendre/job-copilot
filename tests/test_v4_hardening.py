@@ -179,5 +179,5 @@ def test_digest_lists_counts_and_todays_new_jobs(tmp_path):
     jobs = [_row("new"), _row("old", company="Old Co", first_seen="2026-11-01T05:00:00+00:00")]
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
     text = notify.digest(tmp_path, "2026-11-15")
-    assert "2 Europe roles on the shortlist, 2 APPLY NOW, 1 new today" in text
+    assert "2 roles on the shortlist in every market, 2 APPLY NOW, 1 new today" in text
     assert "Co new" in text and "Old Co" not in text and "https://x/new" in text

@@ -286,4 +286,9 @@ def test_europe_reserve_publishes_a_desired_work_job_the_global_cap_left_out(tmp
     rep = _collect(tmp_path, boards)
     site = {j.external_id for j in runner.load_jobs(tmp_path / "site_jobs.jsonl")}
     assert "de" in site and len(site) <= 2    # the global one, plus the Europe job that matches the desired work
-    assert any("europe reserve: 2 Europe-view jobs scored" in n for n in rep.stage_notes)
+    assert any("2 Europe-view jobs seen" in n and "watchlist: 1 employers" in n for n in rep.stage_notes)
+    by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    assert by_ext["de"].fit_score >= 0.35 and by_ext["us1"].fit_score == 0.0     # every market is scored
+    import json as _json
+    watch = _json.loads((tmp_path / "watchlist.json").read_text(encoding="utf-8"))
+    assert watch["greenhouse:acme"]["title"] == "Implementation Consultant" and watch["greenhouse:acme"]["matches"] == 1
