@@ -86,6 +86,11 @@ jobs:
               echo "$page -> HTTP $code"
               [ "$code" = "401" ] || { echo "$page is missing after the deploy"; exit 1; }
             done
+            # No hostname given: use the one an earlier deploy configured, so the public route is always checked.
+            if [ -z "${SITE_HOST:-}" ] && [ -s /srv/jobcopilot/hostname ]; then
+              SITE_HOST=$(head -n 1 /srv/jobcopilot/hostname | tr -cd 'A-Za-z0-9.-')
+              echo "hostname from the last deploy: $SITE_HOST"
+            fi
             if [ -n "${SITE_HOST:-}" ]; then
               sudo bash deploy/oracle/nginx.sh "$SITE_HOST"
               code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $SITE_HOST" http://127.0.0.1/healthz || true)

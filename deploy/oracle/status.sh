@@ -27,7 +27,7 @@ free -h | sed -n 1,3p
 df -h "$JC_HOME" | sed -n 2p
 
 section "units"
-for u in jobcopilot-site.service jobcopilot-collect.timer jobcopilot-collect.service jobcopilot-backup.timer nginx.service; do
+for u in jobcopilot-site.service jobcopilot-collect.timer jobcopilot-collect.service jobcopilot-backup.timer jobcopilot-watch.timer nginx.service; do
   echo "$u: $(systemctl is-active "$u" 2>&1), $(systemctl is-enabled "$u" 2>&1)"
 done
 systemctl list-timers 'jobcopilot-*' --no-pager 2>&1 | sed -n 1,4p

@@ -7,12 +7,15 @@ name: sync-oracle
 #                 vps_status.txt (read-only health report from deploy/oracle/status.sh)
 #   data branch:  the VPS's published data/ when its run is newer than the one on the branch
 # Both branches are one orphan commit, force-pushed, like the data branch always was.
-# If no collect has finished for STALE_HOURS (VPS down or its collect failing), it starts the
-# GitHub collect workflow as a fallback. About 1 Actions minute per run.
+# The VPS repairs itself (deploy/oracle/watch.sh). Only if the published data is older than STALE_HOURS and
+# no GitHub collect was started in that time does this start the GitHub collect, the costly last resort.
+# About 1 Actions minute per run: roughly 90 of the 2,000 free minutes a month.
 # Triggers are schedule and manual only, never pull requests, so repository secrets never reach PR code.
 on:
   schedule:
-    - cron: "47 9,15,21 * * *"   # the VPS collect starts at 05:17 UTC
+    # The VPS collect starts at 05:17 UTC and takes 25 to 60 minutes. GitHub starts scheduled runs late and
+    # sometimes drops one (the 09:47 run was missing on 15 Nov 2026), so three chances a day, about 1 minute each.
+    - cron: "23 7,13,20 * * *"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +27,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  STALE_HOURS: "30"
+  # The VPS repairs itself (deploy/oracle/watch.sh restarts the site and a stale collect, at no cost).
+  # The GitHub collect costs about 105 Actions minutes, so it is the last resort: only when the published
+  # data is this old AND no GitHub collect was started in the same window.
+  STALE_HOURS: "72"
 
 jobs:
   sync:
@@ -52,9 +58,9 @@ jobs:
                           -o ConnectTimeout=20 -o ServerAliveInterval=15 "$VPS_USER@$VPS_HOST" "$@"; }
           mkdir -p /tmp/vps
           ssh_vps "sudo bash -s -- '${SITE_HOST:-}'" < deploy/oracle/status.sh > /tmp/vps/vps_status.txt
-          # Only these six files leave the VPS; a missing one is skipped, not an error.
+          # Only these seven files leave the VPS; a missing one is skipped, not an error.
           ssh_vps "cd /srv/jobcopilot && for f in state/eval_labels.csv state/events.jsonl data/site_jobs.jsonl \
-                   data/run_health.json data/collect_report.txt data/companies.csv; do [ -f \$f ] && echo \$f; done \
+                   data/run_health.json data/collect_report.txt data/companies.csv data/watchlist.json; do [ -f \$f ] && echo \$f; done \
                    | sudo tar -czf - -T -" > /tmp/vps/bundle.tgz
           tar -xzf /tmp/vps/bundle.tgz -C /tmp/vps --no-same-owner
           rm -f ~/.ssh/id_vps /tmp/vps/bundle.tgz
@@ -70,8 +76,17 @@ jobs:
           git checkout --quiet --orphan state-publish
           git rm -rf --quiet . || true
           cp /tmp/vps/vps_status.txt .
+          # Labels and decisions only ever grow. A copy from the VPS that is shorter than the one already on the
+          # branch means the VPS lost data: keep the branch copy (the only one off the server) and say so.
+          git fetch --quiet --depth=1 origin state 2>/dev/null || true
           for f in eval_labels.csv events.jsonl; do
-            if [ -f "/tmp/vps/state/$f" ]; then cp "/tmp/vps/state/$f" .; fi
+            git show "FETCH_HEAD:$f" > "/tmp/branch_$f" 2>/dev/null || : > "/tmp/branch_$f"
+            if [ -f "/tmp/vps/state/$f" ] && python3 "$GITHUB_WORKSPACE/deploy/oracle/sync_tools.py" not-shorter "/tmp/vps/state/$f" "/tmp/branch_$f"; then
+              cp "/tmp/vps/state/$f" .
+            elif [ -s "/tmp/branch_$f" ]; then
+              cp "/tmp/branch_$f" "$f"
+              echo "- WARNING: $f on the VPS is missing or shorter than the copy on the state branch; the branch copy was kept" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -110,7 +125,7 @@ jobs:
           git checkout --quiet --orphan data-publish
           git rm -rf --quiet . || true
           mkdir data
-          for f in companies.csv site_jobs.jsonl run_health.json collect_report.txt; do
+          for f in companies.csv site_jobs.jsonl run_health.json collect_report.txt watchlist.json; do
             if [ -f "/tmp/vps/data/$f" ]; then cp "/tmp/vps/data/$f" data/; fi
           done
           du -h data/*
@@ -132,6 +147,12 @@ jobs:
           hours=$(python3 deploy/oracle/sync_tools.py age-hours /tmp/branch_health.json)
           echo "last finished collect on the data branch: ${hours} h ago (fallback after ${STALE_HOURS} h)"
           if [ "$hours" -ge "$STALE_HOURS" ]; then
-            gh workflow run collect.yml -R "$GITHUB_REPOSITORY" --ref main
-            echo "- fallback: data is ${hours} h old, GitHub collect started" >> "$GITHUB_STEP_SUMMARY"
+            last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow collect.yml --limit 1 --json createdAt --jq '.[0].createdAt // ""' || echo "")
+            since=$(python3 deploy/oracle/sync_tools.py hours-since "$last")
+            if [ "$since" -ge "$STALE_HOURS" ]; then
+              gh workflow run collect.yml -R "$GITHUB_REPOSITORY" --ref main
+              echo "- fallback: data is ${hours} h old and the last GitHub collect started ${since} h ago: GitHub collect started" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- data is ${hours} h old, but a GitHub collect started ${since} h ago: not started again" >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi

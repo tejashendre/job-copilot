@@ -71,7 +71,15 @@ else
   echo "  Cloudflare reaches it only with SSL mode Flexible, or add a Cloudflare origin certificate and run again."
 fi
 
+# Remembered for later deploys run without a hostname (deploy-oracle.yml reads it back).
+if [ -d "${JC_HOME:-/srv/jobcopilot}" ]; then echo "$HOST" > "${JC_HOME:-/srv/jobcopilot}/hostname"; fi
+
 if [ "${NGINX_SKIP_RELOAD:-}" != "1" ]; then
-  nginx -t
+  if ! nginx -t; then
+    # Never leave a broken file enabled: the VPS serves other sites, and their next reload would fail too.
+    rm -f "$SITES_ENABLED/jobcopilot"
+    echo "nginx -t failed with the Job Copilot site: it was disabled again, the other sites are untouched"
+    exit 1
+  fi
   systemctl reload nginx
 fi
