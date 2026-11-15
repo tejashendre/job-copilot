@@ -35,14 +35,57 @@ def job_country(job: dict) -> str:
     return (job.get("country") or "").upper() or country_iso(country_from_location(job.get("location_raw") or ""))
 
 
-def europe_jobs(jobs: list[dict], europe: set[str]) -> list[dict]:
+REMOTE = "REMOTE"   # shown in place of a country code for a remote role with no country
+
+
+def region_pattern(terms: list[str]) -> re.Pattern | None:
+    return re.compile(r"\b(?:" + "|".join(re.escape(t.lower()) for t in terms) + r")\b") if terms else None
+
+
+_REMOTE_WORDS = re.compile(r"remote|job|work from home|wfh|anywhere|[\s\-,()/]")
+
+
+def europe_place(country: str, location_raw: str, remote: str, europe: set[str] | frozenset[str],
+                 region: re.Pattern | None) -> str:
+    """Where a job sits in the Europe view: its country code, REMOTE for a remote role with no country whose
+    location names an accepted region (preferences remote.accept_region_terms) or names no place at all,
+    else "" (not in the view)."""
+    c = (country or "").upper()
+    if c:
+        return c if c in europe else ""
+    place = (location_raw or "").lower()
+    if not (remote == "remote" or "remote" in place):
+        return ""
+    if region is not None and region.search(place):
+        return REMOTE
+    return REMOTE if not _REMOTE_WORDS.sub("", place) else ""
+
+
+def europe_jobs(jobs: list[dict], europe: set[str], region: re.Pattern | None = None) -> list[dict]:
     out = []
     for j in jobs:
-        c = job_country(j)
-        if c in europe:
-            j = dict(j, country=c)
-            out.append(j)
+        place = europe_place(job_country(j), j.get("location_raw") or "", j.get("remote") or "", europe, region)
+        if place:
+            out.append(dict(j, country=place))
     return out
+
+
+def reserve_ranker():
+    """For the publish step: Job -> desired-work score when the job belongs in the Europe view, else None."""
+    from jobcopilot.shortlist.rules import publish_score
+
+    prefs = config.preferences()
+    europe = frozenset(prefs["markets"]["europe"])
+    region = region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or [])
+    rules = Rules(config.target_profile(), config.portfolio())
+
+    def rank(job) -> float | None:
+        if not europe_place(job.country, job.location_raw, job.remote, europe, region):
+            return None
+        return publish_score(rules, job.title, job.description)
+
+    rank.minimum = rules.low
+    return rank
 
 
 def responsibilities(description: str, limit: int = 4) -> list[str]:
@@ -85,15 +128,19 @@ def view(jobs: list[dict], *, rules: Rules | None = None) -> dict:
     rules = rules or Rules(profile, config.portfolio())
     owner = config.eligibility_status()
     assume = config.eligibility_assumption()
-    europe = set(config.preferences()["markets"]["europe"])
-    pool = europe_jobs(jobs, europe)
+    prefs = config.preferences()
+    europe = set(prefs["markets"]["europe"])
+    pool = europe_jobs(jobs, europe, region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or []))
     assessed = []
     for j in pool:
         status = owner.get(j["country"], "unknown")
         assumed = status == "unknown" and assume != "unknown"
-        assessed.append((j, assess(j, rules, assume if assumed else status, assumed=assumed)))
+        a = assess(j, rules, assume if assumed else status, assumed=assumed)
+        if j["country"] == REMOTE:
+            a.questions.append("remote role with no country stated: check the hiring region includes where you live")
+        assessed.append((j, a))
     return {"rules": rules, "pool": pool, "assessed": assessed, "published": len(jobs),
-            "unplaced": sum(1 for j in jobs if not job_country(j)), "status": profile.get("status", "draft"),
+            "unplaced": len(jobs) - len(pool) - sum(1 for j in jobs if job_country(j)) + sum(1 for j in pool if j["country"] != REMOTE), "status": profile.get("status", "draft"),
             "owner": owner, "assume": assume}
 
 
@@ -124,29 +171,46 @@ def build(data_dir: Path, *, today: str = "", rules: Rules | None = None) -> dic
 
 
 def _label_check(assessed: list, root: Path) -> dict:
-    path = root / "config" / "eval_labels.csv"
-    if not path.exists():
-        return {"n": 0}
-    by_id = {j.get("id"): a for j, a in assessed}
-    labels: dict[str, set[str]] = {}
-    for row in csv.DictReader(path.open(encoding="utf-8")):
-        labels.setdefault(row.get("job_id", ""), set()).add((row.get("label") or "").strip().lower())
-    n = agree = 0
-    conflicts = [jid for jid, ls in labels.items() if len(ls) > 1 and jid]
-    for jid, ls in labels.items():
-        a = by_id.get(jid)
-        if a is None or len(ls) != 1:
+    """Counts against the latest label per job (config/eval_labels.csv); see shortlist/evaluate.py."""
+    from jobcopilot.shortlist.evaluate import evaluate
+    from jobcopilot.site import store
+
+    labels = store.read_labels(root / "config" / "eval_labels.csv")
+    if not labels:
+        return {"in_view": 0}
+    return evaluate([j for j, _ in assessed], labels)
+
+
+STALE_DAYS = 90      # the visa engine treats a rule checked longer ago than this as stale
+WARN_DAYS = 21
+
+
+def visa_rules_status(today: str) -> dict:
+    """Which visa rules are stale or about to be. A stale rule can no longer open a route, so APPLY NOW
+    under the cautious assumption dries up; only Tejas can re-read the official source and reset checked_on."""
+    from datetime import date
+
+    try:
+        now = date.fromisoformat(today[:10])
+    except ValueError:
+        return {"stale": [], "soon": [], "warning": ""}
+    stale, soon = [], []
+    for rule in config.visa_rules():
+        try:
+            left = STALE_DAYS - (now - date.fromisoformat(str(rule.get("checked_on"))[:10])).days
+        except ValueError:
             continue
-        label = next(iter(ls))
-        n += 1
-        if label == "apply":
-            ok = a.klass in (APPLY_NOW, REVIEW)
-        elif label == "no":
-            ok = a.klass in ("SKIP", "TECHNICAL STRETCH")
-        else:
-            ok = True
-        agree += ok
-    return {"n": n, "agree": agree, "conflicts": conflicts}
+        if left < 0:
+            stale.append(rule["country"])
+        elif left <= WARN_DAYS:
+            soon.append(f"{rule['country']} in {left} days")
+    parts = []
+    if stale:
+        parts.append("Visa rules now stale (no route can open): " + ", ".join(sorted(set(stale))))
+    if soon:
+        parts.append("Visa rules going stale: " + ", ".join(soon))
+    warning = ". ".join(parts) + (". Re-read the official source and update checked_on in config/visa_rules.yaml." if parts else "")
+    return {"stale": stale, "soon": soon, "warning": warning}
 
 
 def render(result: dict) -> str:
@@ -201,10 +265,15 @@ def render(result: dict) -> str:
         lines.append("")
     lab = result["labels"]
     lines += ["## Checks", ""]
-    lines.append(f"- Labelled jobs in the published set: {lab.get('n', 0)}; "
-                 f"agreement with the rules: {lab.get('agree', 0)} of {lab.get('n', 0)}. Too few to measure accuracy.")
-    if lab.get("conflicts"):
-        lines.append(f"- Labels that disagree with each other (fix before measuring): {', '.join(lab['conflicts'])}")
+    if lab.get("in_view"):
+        lines.append(f"- Labelled jobs in this view: {lab['in_view']}. Shown and relevant: {lab['shown_relevant']} of "
+                     f"{lab['shown']} shown; relevant jobs found: {lab['shown_relevant']} of {lab['relevant']}. "
+                     "Counts only: too few labels to call this accuracy.")
+    else:
+        lines.append("- No labelled job is in this view, so nothing is measured against your labels.")
+    warn = visa_rules_status(result.get("today") or "")["warning"]
+    if warn:
+        lines.append(f"- {warn}")
     lines.append("- Nothing here is applied for, sent or submitted. Drafts and reading only.")
     return _clean_block("\n".join(lines)) + "\n"
 

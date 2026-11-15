@@ -75,6 +75,13 @@ class Rules:
         return round(total / self.max_score, 4), hits
 
 
+def publish_score(rules: Rules, title: str, description: str) -> float:
+    """The desired-work score used to choose the Europe reserve; 0 for a title the shortlist would skip."""
+    if rules.cold_re.search(title or "") or rules.other_re.search(title or ""):
+        return 0.0
+    return rules.score(f"{title or ''}\n{description or ''}")[0]
+
+
 def eligibility_state(visa: str, owner_status: str) -> str:
     """Owner facts decide eligibility. The posting's visa verdict can only close or open a route."""
     if (visa or "").upper() == "CLOSED":

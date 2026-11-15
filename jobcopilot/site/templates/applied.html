@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applied - Job Copilot</title>
+<style>
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
+.job { border: 1px solid #ccc; border-radius: 6px; padding: .6rem 1rem; margin: .6rem 0; }
+.meta { color: #555; font-size: .9rem; } .due { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Applied</h1>
+<p class="meta">{{ rows|length }} applications recorded. Follow up on day {{ follow_up_days|join(" and day ") }}, then stop.
+This page only reminds you: nothing is sent. <a href="/shortlist">Back to the shortlist</a></p>
+{% for r in rows %}
+<div class="job">
+  <strong>{% if r.url.startswith(("http://", "https://")) %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</strong> at {{ r.company }}
+  <div class="meta">applied {{ r.on }} ({{ r.days }} days ago){% if not r.open %} - the posting is no longer in the published list{% endif %}</div>
+  <div class="due">{{ r.next }}</div>
+</div>
+{% else %}
+<p>No application recorded yet. Use "I applied" on the shortlist after applying on the employer's site.</p>
+{% endfor %}
+</body>
+</html>

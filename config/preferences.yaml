@@ -58,10 +58,16 @@ learning:
   min_title_similarity: 0.6      # share of title words in common before a job moves at all
   min_level_labels: 3            # labelled jobs of one level needed before that level is judged
 
+notify:
+  # Messages to Tejas's own Telegram chat only: the daily digest and a failed-run alert. Needs
+  # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in the environment; without them nothing is sent.
+  telegram: true
+
 site:
   max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
-  max_jobs_europe: 3000          # Europe reserve: the best this many Europe jobs are published as well, so the
-                                 # Europe shortlist is not starved by the global list (0 = no reserve)
+  max_jobs_europe: 3000          # Europe reserve: every Europe-view job (and remote role open to Europe) is scored
+                                 # on desired work (config/target_profile.yaml) and the best this many are
+                                 # published as well, whatever their S1 rank (0 = no reserve)
 
 s1:
   max_embed_candidates: 15000    # S0-pass jobs sent to the embedding model per run, best pre-rank first;

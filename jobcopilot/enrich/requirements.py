@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-MAX_YEARS = 40
+MAX_YEARS = 15   # above this the figure is the employer talking about itself ("over 25 years of experience")
 
 _YEARS_WORD = r"(?:years?|yrs?|ans?|années?|jahre?n?|años?|anos?)"
 _NUM = r"(\d{1,2})"

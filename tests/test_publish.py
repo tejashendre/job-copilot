@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def _job(i: int, **kw) -> Job:
     kw.setdefault("s0_pass", True)
     kw.setdefault("visa", "CHECK")
+    kw.setdefault("title", f"Role {i}")
     return Job(id=f"{i:016x}", ats="greenhouse", board="acme", external_id=str(i), company="Acme",
-               title=f"Role {i}", url=f"https://example.test/{i}", **kw)
+               url=f"https://example.test/{i}", **kw)
 
 
 def test_filter_order_trim_and_cap():
@@ -68,20 +69,39 @@ def test_workflow_keeps_the_working_file_in_the_cache_and_force_pushes_one_orpha
     assert "site_jobs.jsonl" in publish_step and "companies.csv" in publish_step
 
 
-def test_europe_reserve_adds_europe_jobs_the_global_list_left_out():
+def test_europe_reserve_adds_the_best_desired_work_jobs_the_global_list_left_out():
     us = [_job(i, visa="OPEN", s1_score=0.9, country="US") for i in range(1, 6)]
-    eu = [_job(i, visa="CHECK", s1_score=0.5 - i / 100, country="DE") for i in range(6, 11)]
-    site = publish.SiteSet(3, europe={"DE"}, max_jobs_europe=2)
+    eu = [_job(i, visa="CHECK", s1_score=0.1, country="DE") for i in range(6, 11)]
+    scores = {"6": 0.2, "7": 0.9, "8": 0.05, "9": 0.6, "10": 0.3}
+
+    def rank(job):
+        return scores[job.external_id] if job.country == "DE" else None
+    rank.minimum = 0.15
+
+    site = publish.SiteSet(3, max_jobs_europe=2, europe_rank=rank)
     for j in us + eu:
         site.add(j)
     out = site.jobs()
-    assert [j.country for j in out] == ["US", "US", "US", "DE", "DE"]      # global three, then the reserve
-    assert [j.external_id for j in out[3:]] == ["6", "7"]                    # the best two Europe jobs
-    assert len({j.id for j in out}) == len(out)                              # no job twice
+    assert sorted(j.external_id for j in out if j.country == "DE") == ["7", "9"]   # best desired work, not best S1
+    assert sum(j.country == "US" for j in out) == 3 and len({j.id for j in out}) == 5
+    assert site.europe_scored == 5
+
+    low = publish.SiteSet(3, max_jobs_europe=5, europe_rank=rank)
+    for j in eu:
+        low.add(j)
+    low._trim()
+    assert "8" not in [j.external_id for _, j in low.picked_europe]               # under the minimum: never reserved
 
 
 def test_europe_reserve_is_off_without_a_size_and_set_in_preferences():
     jobs = [_job(1, visa="OPEN", s1_score=0.9, country="US"), _job(2, visa="CHECK", s1_score=0.1, country="DE")]
     assert [j.external_id for j in publish.site_jobs(jobs, max_jobs=1)] == ["1"]
-    europe, size = publish.europe_from_config()
-    assert "DE" in europe and size == 3000
+    size, rank = publish.europe_from_config()
+    assert size == 3000 and rank is not None
+    good = _job(3, country="FR", title="Implementation Consultant",
+                description="Customer discovery with stakeholders, AI prototypes, API integration, adoption and ROI.")
+    assert rank(good) >= rank.minimum
+    assert rank(_job(4, country="US", title="Implementation Consultant")) is None
+    assert rank(_job(5, country="FR", title="Business Development Representative", description=good.description)) == 0.0
+    assert rank(_job(6, country="", location_raw="Remote - EMEA", remote="remote", title="x")) is not None
+    assert rank(_job(7, country="", location_raw="Remote - Latin America", remote="remote", title="x")) is None

@@ -39,6 +39,15 @@ _EXTRA_COUNTRIES = {
     "pays-bas": "NL", "niederlande": "NL", "países bajos": "NL", "allemagne": "DE", "alemania": "DE",
     "francia": "FR", "frankreich": "FR", "irlande": "IE", "irland": "IE", "irlanda": "IE",
     "suède": "SE", "schweden": "SE", "suecia": "SE", "portogallo": "PT", "türkiye": "TR", "turkey": "TR",
+    # Countries outside the markets. Unknown used to stay empty, and an empty country passes S0: on
+    # 14 Nov 2026, 771 of 3,000 published jobs were Hong Kong, Taipei, Manila and the like.
+    "hong kong": "HK", "taiwan": "TW", "china": "CN", "japan": "JP", "korea": "KR", "south korea": "KR",
+    "republic of korea": "KR", "philippines": "PH", "thailand": "TH", "indonesia": "ID", "malaysia": "MY",
+    "vietnam": "VN", "viet nam": "VN", "pakistan": "PK", "bangladesh": "BD", "sri lanka": "LK",
+    "mexico": "MX", "méxico": "MX", "colombia": "CO", "brazil": "BR", "brasil": "BR", "argentina": "AR",
+    "chile": "CL", "peru": "PE", "costa rica": "CR",
+    "united arab emirates": "AE", "uae": "AE", "saudi arabia": "SA", "qatar": "QA", "israel": "IL",
+    "egypt": "EG", "south africa": "ZA", "nigeria": "NG", "kenya": "KE",
 }
 
 # Cities that belong to one country only in the postings this system reads.
@@ -80,6 +89,15 @@ _CITIES = {
     "AU": ["sydney", "melbourne", "brisbane", "perth"],
     "NZ": ["auckland", "wellington"],
     "SG": ["singapore"],
+    # outside the markets (see _EXTRA_COUNTRIES)
+    "IN": ["bengaluru", "bangalore", "mumbai", "pune", "hyderabad", "chennai", "gurgaon", "gurugram", "noida",
+           "new delhi", "delhi", "kolkata", "ahmedabad"],
+    "JP": ["tokyo", "osaka"], "KR": ["seoul"], "TW": ["taipei"], "CN": ["shanghai", "beijing", "shenzhen"],
+    "PH": ["manila", "pasig", "makati", "cebu"], "TH": ["bangkok"], "ID": ["jakarta"], "MY": ["kuala lumpur"],
+    "VN": ["ho chi minh city", "hanoi"], "MX": ["mexico city", "guadalajara", "monterrey"],
+    "CO": ["bogota", "bogotá", "medellin", "medellín"], "BR": ["são paulo", "sao paulo", "rio de janeiro"],
+    "AR": ["buenos aires"], "AE": ["dubai", "abu dhabi"], "IL": ["tel aviv"], "SA": ["riyadh"],
+    "ZA": ["cape town", "johannesburg", "sandton"], "EG": ["cairo"],
 }
 _CITY = {c: iso for iso, cities in _CITIES.items() for c in cities}
 

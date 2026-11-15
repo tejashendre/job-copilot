@@ -338,3 +338,24 @@ def test_marking_applied_removes_the_job_and_returns_to_the_shortlist(shortlist_
     r = shortlist_client.post("/jobs/check/save", data={"back": "//evil.example"}, auth=AUTH, follow_redirects=False)
     assert r.headers["location"] == "/?all=1"                                # never redirects off the site
     assert "Implementation Consultant" in shortlist_client.get("/shortlist", auth=AUTH).text   # saved jobs stay
+
+
+def test_applied_page_lists_applications_with_the_next_follow_up(shortlist_client):
+    assert shortlist_client.get("/applied").status_code == 401
+    assert "No application recorded yet" in shortlist_client.get("/applied", auth=AUTH).text
+    shortlist_client.post("/jobs/open/apply", data={"back": "/shortlist"}, auth=AUTH)
+    html = shortlist_client.get("/applied", auth=AUTH).text
+    assert "Implementation Manager" in html and "Co open" in html
+    assert "follow up on day 5 (in 5 days)" in html and 'href="https://x/open"' in html
+    shortlist_client.post("/jobs/open/skip", data={"reason": "changed my mind"}, auth=AUTH)   # a later decision wins
+    assert "Implementation Manager" not in shortlist_client.get("/applied", auth=AUTH).text
+
+
+def test_shortlist_shows_the_dossier_and_ai_triage_when_they_exist(shortlist_client, tmp_path):
+    (tmp_path / "dossiers.jsonl").write_text(json.dumps({"id": "open", "note": "Draft note", "pitches": ["Pitch one"],
+        "question": "Q?", "fit": [{"status": "PROVEN", "requirement": "Onboarding", "evidence": "Zalando"}]}) + "\n", encoding="utf-8")
+    (tmp_path / "s2.jsonl").write_text(json.dumps({"id": "open", "verdict": "apply",
+        "requirements": [{"status": "PROVEN", "kind": "soft", "text": "3 years"}]}) + "\n", encoding="utf-8")
+    html = shortlist_client.get("/shortlist", auth=AUTH).text
+    assert "Dossier draft" in html and "Pitch one" in html and "AI triage: apply" in html
+    assert "last confirmed open" not in html or "2026" in html

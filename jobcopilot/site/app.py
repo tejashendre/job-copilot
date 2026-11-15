@@ -249,6 +249,37 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
             "applied": sum(1 for d in decisions.values() if d == "applied"),
             "unknown_markets": not any(v != "unknown" for v in view["owner"].values()),
-            "reasons": labelling.REASONS})
+            "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
+            "dossiers": store.load_sidecar("dossiers.jsonl", data_dir),
+            "visa_warning": sl.visa_rules_status(store.now_iso())["warning"]})
+
+    @app.get("/applied")
+    def applied(request: Request, _: None = Depends(auth)):
+        """Jobs Tejas marked as applied, with the follow-up days of the reach plan. A reminder list only:
+        nothing is sent."""
+        from datetime import date
+
+        from jobcopilot.dossier.build import FOLLOW_UP_DAYS
+
+        events = store.read_events(store.events_path())
+        latest = store.latest_decisions(events)
+        urls = {j.id: j.url for j in store.load_jobs(data_dir)}
+        today = date.fromisoformat(store.now_iso()[:10])
+        rows: dict[str, dict] = {}
+        for e in events:
+            jid = e.get("job_id")
+            if e.get("type") == "applied" and jid and latest.get(jid) == "applied":
+                on = str(e.get("ts") or "")[:10]
+                try:
+                    days = (today - date.fromisoformat(on)).days
+                except ValueError:
+                    continue
+                due = next((d for d in FOLLOW_UP_DAYS if days <= d), None)
+                rows[jid] = {"title": (e.get("payload") or {}).get("title", ""), "company": (e.get("payload") or {}).get("company", ""),
+                             "on": on, "days": days, "url": urls.get(jid, ""), "open": jid in urls,
+                             "next": (f"follow up on day {due} (in {due - days} days)" if due and due > days
+                                      else "follow up today" if due == days else "both follow-ups are past: stop")}
+        ordered = sorted(rows.values(), key=lambda r: r["days"])
+        return TEMPLATES.TemplateResponse(request, "applied.html", {"rows": ordered, "follow_up_days": list(FOLLOW_UP_DAYS)})
 
     return app
