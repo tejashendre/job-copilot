@@ -23,6 +23,7 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 </style>
 </head>
 <body>
+{% set active = active or "today" %}{% include "_nav.html" %}
 <h1>Today</h1>
 <p class="meta">
 {% if show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}

@@ -31,6 +31,7 @@ input[name=note] { width: 100%; box-sizing: border-box; padding: .45rem .6rem; b
 </style>
 </head>
 <body>
+{% set active = active or "label" %}{% include "_nav.html" %}
 <header>
   <span class="progress">Labelled {{ labelled }} of 30</span>
   <span class="muted">apply {{ counts.apply }} - maybe {{ counts.maybe }} - no {{ counts.no }} - <a href="/?all=1">list view</a></span>

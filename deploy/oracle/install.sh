@@ -46,7 +46,7 @@ for unit in "$REPO"/deploy/oracle/systemd/*; do
   sed -e "s#@REPO@#$REPO#g" -e "s#@JC_HOME@#$JC_HOME#g" "$unit" > "/etc/systemd/system/$(basename "$unit")"
 done
 systemctl daemon-reload
-systemctl enable --now jobcopilot-site.service jobcopilot-collect.timer jobcopilot-backup.timer
+systemctl enable --now jobcopilot-site.service jobcopilot-collect.timer jobcopilot-backup.timer jobcopilot-watch.timer
 
 echo "installed. Site: ssh -L 8000:127.0.0.1:8000 <vps> then open http://localhost:8000"
 echo "first collect now (optional): sudo systemctl start jobcopilot-collect.service; journalctl -fu jobcopilot-collect"

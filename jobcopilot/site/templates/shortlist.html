@@ -5,66 +5,84 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shortlist - Job Copilot</title>
 <style>
-body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
-.job { border: 1px solid #ccc; border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 54rem; margin: 0 auto 2rem; padding: 0 1rem; color: #1b1b1b; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; margin: .6rem 0; }
+.stat { border: 1px solid #ccc; border-radius: 8px; padding: .5rem .7rem; text-decoration: none; color: inherit; display: block; }
+.stat b { display: block; font-size: 1.5rem; line-height: 1.2; } .stat span { color: #555; font-size: .82rem; }
+.stat.on { border-color: #1b1b1b; box-shadow: inset 0 0 0 1px #1b1b1b; } .stat.go b { color: #17692f; }
+.tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin: .5rem 0; }
+.tabs a { padding: .2rem .7rem; border: 1px solid #bbb; border-radius: 999px; text-decoration: none; color: #1b1b1b; font-size: .92rem; }
+.tabs a.on { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
+.tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .6rem 0; }
+.tools input[type=search] { flex: 1 1 12rem; font: inherit; padding: .35rem .5rem; border: 1px solid #999; border-radius: 6px; }
+.tools select, .tools button { font: inherit; padding: .3rem .5rem; }
+.job { border: 1px solid #ccc; border-radius: 8px; padding: .8rem 1rem; margin: .75rem 0; }
+.job h2 { font-size: 1.08rem; margin: .25rem 0 .1rem; } .job h2 a { color: #0b4f9e; }
 .meta { color: #555; font-size: .9rem; }
-.badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; }
-.apply { background: #cfeed6; } .review { background: #fdeebc; } .stretch { background: #dde7f7; }
-.tabs a { margin-right: 1rem; } .tabs .on { font-weight: 700; text-decoration: none; color: inherit; }
-.note { background: #f4f4f4; border-radius: 6px; padding: .5rem .75rem; font-size: .9rem; }
-.ask { color: #8a4b00; } .inf { color: #555; font-size: .85rem; }
-form { display: inline; } button { cursor: pointer; } input[name=reason] { width: 10rem; }
-ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; } .job form { margin-top: .4rem; }
+.badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .78rem; font-weight: 600; margin-right: .2rem; }
+.apply { background: #cfeed6; } .review { background: #fdeebc; } .stretch { background: #dde7f7; } .newb { background: #1b1b1b; color: #fff; }
+.note { background: #f4f4f4; border-radius: 6px; padding: .5rem .75rem; font-size: .88rem; }
+.ask { color: #8a4b00; margin: .3rem 0; } .inf { color: #555; font-size: .85rem; }
+ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; }
+.acts { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .6rem; }
+.acts form { display: inline-flex; gap: .3rem; flex-wrap: wrap; } .acts button, .acts select, .acts input { font: inherit; padding: .3rem .6rem; }
+.acts .go { background: #17692f; color: #fff; border: 0; border-radius: 6px; font-weight: 600; text-decoration: none; padding: .35rem .8rem; }
+.acts button.done { background: #1b1b1b; color: #fff; border: 0; border-radius: 6px; }
+.acts input[name=reason] { width: 9rem; }
 summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
-@media (max-width: 600px) { body { font-size: 15px; margin: .5rem auto; } input[name=reason] { width: 7rem; } }
+.pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
+@media (max-width: 600px) { body { font-size: 15px; } .acts input[name=reason] { width: 6.5rem; } }
 </style>
 </head>
 <body>
-<h1>Shortlist</h1>
-<p class="tabs">{% for key, name in markets %}<a href="/shortlist{% if key != 'europe' %}?market={{ key }}{% endif %}"{% if key == market %} class="on"{% endif %}>{{ name }}</a>{% endfor %}
-<a href="/market">Employers and job titles</a></p>
-<p class="meta">{{ pool }} jobs in this view. You have marked <a href="/applied">{{ applied }} as applied</a>. <a href="/">Back to Today</a></p>
-<p class="note">
-The class and score are rule results, not a probability of being hired. Nothing is submitted for you:
-"I applied" only records that you applied on the employer's site.
-{% if status != "approved" %}<br>The desired-work profile is a <strong>draft</strong> (config/target_profile.yaml).{% endif %}
-{% if unknown_markets and assume == "needs_sponsorship" %}<br>Your right to work is not confirmed in config/eligibility.yaml, so this page
-assumes you need a visa route: APPLY NOW means a strong match where the visa engine found an open route.{% endif %}
-{% if visa_warning %}<br><strong>{{ visa_warning }}</strong>{% endif %}
-</p>
-<p class="tabs">
-  <a href="/shortlist?market={{ market }}{% if country %}&country={{ country }}{% endif %}"{% if not show %} class="on"{% endif %}>Apply now + review ({{ counts.both }})</a>
-  <a href="/shortlist?market={{ market }}&show=apply{% if country %}&country={{ country }}{% endif %}"{% if show == "apply" %} class="on"{% endif %}>Apply now ({{ counts.apply }})</a>
-  <a href="/shortlist?market={{ market }}&show=review{% if country %}&country={{ country }}{% endif %}"{% if show == "review" %} class="on"{% endif %}>Review / clarify ({{ counts.review }})</a>
-  <a href="/shortlist?market={{ market }}&show=stretch{% if country %}&country={{ country }}{% endif %}"{% if show == "stretch" %} class="on"{% endif %}>Technical stretch ({{ counts.stretch }})</a>
-</p>
-<form method="get" action="/shortlist">
-  <input type="hidden" name="market" value="{{ market }}">
+{% include "_nav.html" %}
+<div class="tabs" role="tablist" aria-label="Market">
+{% for key, name in markets %}<a href="{{ link(market=key if key != 'europe' else '', country='', page='') }}"{% if key == market %} class="on"{% endif %}>{{ name }}</a>{% endfor %}
+</div>
+<div class="stats">
+  <a class="stat go{% if show == 'apply' %} on{% endif %}" href="{{ link(show='apply', page='') }}"><b>{{ counts.apply }}</b><span>Apply now</span></a>
+  <a class="stat{% if show == 'review' %} on{% endif %}" href="{{ link(show='review', page='') }}"><b>{{ counts.review }}</b><span>Review first</span></a>
+  <a class="stat{% if not show %} on{% endif %}" href="{{ link(show='', page='') }}"><b>{{ counts.both }}</b><span>Both together</span></a>
+  <a class="stat{% if show == 'stretch' %} on{% endif %}" href="{{ link(show='stretch', page='') }}"><b>{{ counts.stretch }}</b><span>Technical stretch</span></a>
+  <a class="stat" href="/applied"><b>{{ applied }}</b><span>Applied by you</span></a>
+</div>
+<form method="get" action="/shortlist" class="tools">
+  {% if market != "europe" %}<input type="hidden" name="market" value="{{ market }}">{% endif %}
   {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
-  <label>Country <select name="country"><option value="">every country in this view</option>
-    {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-  <button>Filter</button>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search a title or an employer" aria-label="Search">
+  <select name="country" aria-label="Country"><option value="">Every country</option>
+    {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="sort" aria-label="Order"><option value="">Best match first</option><option value="new"{% if sort == "new" %} selected{% endif %}>Newest first</option></select>
+  <button>Show</button>
+  {% if q or country or sort %}<a href="{{ link(q='', country='', sort='', page='') }}">Clear</a>{% endif %}
 </form>
+<p class="meta">{{ total }} role{{ 's' if total != 1 }} in this list{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}{% if counts.new %}, {{ counts.new }} first seen today{% endif %}. {{ pool }} jobs were read for this market.</p>
+<details class="note">
+  <summary>How to read this page</summary>
+  The class and the match number are rule results, not a probability of being hired. Nothing is submitted for you:
+  "I applied" only records that you applied on the employer's site.
+  {% if status != "approved" %}<br>The desired-work profile is a <strong>draft</strong> (config/target_profile.yaml).{% endif %}
+  {% if unknown_markets and assume == "needs_sponsorship" %}<br>Your right to work is not confirmed in config/eligibility.yaml, so this page
+  assumes you need a visa route: APPLY NOW means a strong match where the visa engine found an open route.{% endif %}
+</details>
+{% if visa_warning %}<p class="note"><strong>{{ visa_warning }}</strong></p>{% endif %}
 {% for it in items %}{% set j = it.job %}{% set a = it.a %}
-<div class="job" id="job-{{ j.id }}">
+<article class="job" id="job-{{ j.id }}">
   <span class="badge {{ 'apply' if a.klass == 'APPLY NOW' else ('stretch' if a.klass == 'TECHNICAL STRETCH' else 'review') }}">{{ a.klass }}</span>
+  {% if it.new %}<span class="badge newb">new today</span>{% endif %}
   {% if it.saved %}<span class="badge review">saved</span>{% endif %}
   {% if it.boost > 0 %}<span class="badge apply">like roles you chose</span>{% elif it.boost < 0 %}<span class="badge stretch">like roles you refused</span>{% endif %}
-  <strong>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
-  <div class="meta">
-    {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}
-    - first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}{% if j.last_seen %}, last confirmed open {{ j.last_seen[:10] }}{% endif %}
-    - match {{ '%.2f'|format(a.desired_score) }}
-    {% if j.salary_eur_year %}- about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}
-  </div>
+  <h2>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</h2>
+  <div class="meta"><strong>{{ j.company }}</strong> - {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}
+    - match {{ '%.2f'|format(a.desired_score) }}{% if j.salary_eur_year %} - about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}<br>
+    first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}{% if j.last_seen %}, last confirmed open {{ j.last_seen[:10] }}{% endif %}</div>
   <p><strong>What the job is (from the posting):</strong></p>
   <ul>{% for d in it.duties %}<li>{{ d }}</li>{% else %}<li>No responsibilities section found. Read the posting.</li>{% endfor %}</ul>
   <p><strong>Eligibility:</strong> visa {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason[:220] }}{% endif %}</p>
-  {% for q in a.questions %}<p class="ask"><strong>Clarify first:</strong> {{ q }}</p>{% endfor %}
+  {% for q2 in a.questions %}<p class="ask"><strong>Clarify first:</strong> {{ q2 }}</p>{% endfor %}
   {% if a.gaps %}<p><strong>Gaps to be honest about:</strong> {{ a.gaps|join("; ") }}</p>{% endif %}
   <p><strong>Talk about:</strong> {{ a.project or 'no matching project; do not claim one' }}
     {% if a.claim_limit %}<br><span class="inf">Claim limit: {{ a.claim_limit }}</span>{% endif %}</p>
-  <p class="inf">Why it is here (rule result): {{ a.reasons|join("; ") }}</p>
   {% if j.id in dossiers %}{% set d = dossiers[j.id] %}
   <details>
     <summary>Dossier draft (AI, edit before use)</summary>
@@ -75,23 +93,34 @@ assumes you need a visa route: APPLY NOW means a strong match where the visa eng
   </details>
   {% endif %}
   <details>
-    <summary>Evidence and full description</summary>
+    <summary>Why it is here, evidence and full description</summary>
+    <p class="inf">Rule result: {{ a.reasons|join("; ") }}</p>
     {% if j.id in s2 %}<p class="inf">AI triage: {{ s2[j.id].verdict }} (soft requirements never count against a job)</p>
     <ul class="inf">{% for r in s2[j.id].requirements %}<li>{{ r.status }}{% if r.kind == 'soft' %} (soft){% endif %}: {{ r.text }}</li>{% endfor %}</ul>{% endif %}
     <p class="inf">Evidence that covers this job: {{ a.evidence|join("; ") or 'none' }}</p>
     <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
   </details>
-  <form method="post" action="/jobs/{{ j.id }}/apply"><input type="hidden" name="back" value="{{ back }}"><button>I applied</button></form>
-  <form method="post" action="/jobs/{{ j.id }}/save"><input type="hidden" name="back" value="{{ back }}"><button>Save</button></form>
-  <form method="post" action="/jobs/{{ j.id }}/skip">
-    <input type="hidden" name="back" value="{{ back }}">
-    <select name="tag" aria-label="skip reason"><option value="">why skip?</option>
-      {% for tag, text in reasons.items() %}<option value="{{ tag }}">{{ text }}</option>{% endfor %}</select>
-    <input name="reason" placeholder="or a note"><button>Skip</button>
-  </form>
-</div>
+  <div class="acts">
+    {% if (j.url or '').startswith(("http://", "https://")) %}<a class="go" href="{{ j.url }}" rel="noopener noreferrer" target="_blank">Open the posting</a>{% endif %}
+    <form method="post" action="/jobs/{{ j.id }}/apply"><input type="hidden" name="back" value="{{ back }}"><button class="done">I applied</button></form>
+    <form method="post" action="/jobs/{{ j.id }}/save"><input type="hidden" name="back" value="{{ back }}"><button>Save</button></form>
+    <form method="post" action="/jobs/{{ j.id }}/skip">
+      <input type="hidden" name="back" value="{{ back }}">
+      <select name="tag" aria-label="skip reason"><option value="">why skip?</option>
+        {% for tag, text in reasons.items() %}<option value="{{ tag }}">{{ text }}</option>{% endfor %}</select>
+      <input name="reason" placeholder="or a note"><button>Skip</button>
+    </form>
+  </div>
+</article>
 {% else %}
 <p>No job qualifies in this view right now. Weaker jobs are not added to fill the page.</p>
 {% endfor %}
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a href="{{ link(page=(page - 1)|string if page > 2 else '') }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ link(page=(page + 1)|string) }}">Next</a>{% endif %}
+</nav>
+{% endif %}
 </body>
 </html>

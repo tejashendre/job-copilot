@@ -14,6 +14,7 @@ th { font-size: .8rem; color: #555; } .n { text-align: right; white-space: nowra
 </style>
 </head>
 <body>
+{% set active = active or "market" %}{% include "_nav.html" %}
 <h1>Where your kind of work is</h1>
 <p class="meta">{{ total }} matching roles on the shortlist across every market, from {{ pool }} jobs in view.
 Watchlist: {{ watch_open }} employers have a matching role open now, {{ watch_total }} remembered; the best of them are read on every run.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Job Copilot watchdog: restart the site and restart a stale collect
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=JC_HOME=@JC_HOME@
+ExecStart=/bin/bash @REPO@/deploy/oracle/watch.sh
+TimeoutStartSec=5min

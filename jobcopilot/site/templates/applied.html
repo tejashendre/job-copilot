@@ -11,9 +11,10 @@ body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem aut
 </style>
 </head>
 <body>
+{% set active = active or "applied" %}{% include "_nav.html" %}
 <h1>Applied</h1>
 <p class="meta">{{ rows|length }} applications recorded. Follow up on day {{ follow_up_days|join(" and day ") }}, then stop.
-This page only reminds you: nothing is sent. <a href="/shortlist">Back to the shortlist</a></p>
+This page only reminds you: nothing is sent.</p>
 {% for r in rows %}
 <div class="job">
   <strong>{% if r.url.startswith(("http://", "https://")) %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</strong> at {{ r.company }}

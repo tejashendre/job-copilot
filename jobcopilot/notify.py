@@ -45,7 +45,20 @@ def digest(data_dir: Path, today: str) -> str:
     from jobcopilot.shortlist import watchlist
 
     view = sb.view(sb.read_jobs(data_dir / "site_jobs.jsonl"), market="all")
-    rows = sb.rows(view["assessed"], view["rules"])
+    # the same order as the site: best match first, moved by what the owner's decisions and labels teach
+    from jobcopilot.match import learn
+    from jobcopilot.models import Job
+    from jobcopilot.site import store
+
+    learned = learn.load(store.labels_path(), store.events_path())
+    boost = {}
+    if learned.enabled:
+        for j, a in view["assessed"]:
+            if a.klass != "SKIP":
+                d = learned.delta(Job.from_dict(j))
+                if d:
+                    boost[j["id"]] = d
+    rows = sb.rows(view["assessed"], view["rules"], boost=boost)
     watch = watchlist.load(data_dir)
     new = [(j, a) for j, a, _ in rows if str(j.get("first_seen") or "")[:10] == today]
     apply_now = sum(1 for _, a, _ in rows if a.klass == APPLY_NOW)

@@ -245,8 +245,11 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
                         boost[j["id"]] = d
         return hidden, boost, decisions, labels
 
+    PAGE_SIZE = 40
+
     @app.get("/shortlist")
-    def shortlist(request: Request, show: str = "", country: str = "", market: str = "europe", _: None = Depends(auth)):
+    def shortlist(request: Request, show: str = "", country: str = "", market: str = "europe", q: str = "",
+                  sort: str = "", page: int = 1, _: None = Depends(auth)):
         from jobcopilot.shortlist import build as sl
         from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
 
@@ -254,21 +257,46 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         view = _shortlist_view(market)
         hidden, boost, decisions, labels = _hidden_and_boost(view)
         classes = {"apply": (APPLY_NOW,), "review": (REVIEW,), "stretch": (STRETCH,)}.get(show, (APPLY_NOW, REVIEW))
-        picked = sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country, boost=boost)
-        counts = {k: len(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country))
+        needle = q.strip().lower()[:80]
+
+        def wanted(rows: list) -> list:   # the search box: words in the title or the employer's name
+            return [r for r in rows if needle in f"{r[0].get('title', '')} {r[0].get('company', '')}".lower()] if needle else rows
+
+        picked = wanted(sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country, boost=boost))
+        if sort == "new":   # newest first inside each class; the default is best match first
+            picked.sort(key=lambda r: str(r[0].get("first_seen") or ""), reverse=True)
+            picked.sort(key=lambda r: r[1].klass != APPLY_NOW)
+        counts = {k: len(wanted(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country)))
                   for k, c in (("apply", APPLY_NOW), ("review", REVIEW), ("stretch", STRETCH))}
-        counts["both"] = len(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country))
+        counts["both"] = len(wanted(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country)))
+        today = store.now_iso()[:10]
+        counts["new"] = sum(1 for j, _, _ in picked if str(j.get("first_seen") or "")[:10] == today)
+        total = len(picked)
+        pages = max(1, -(-total // PAGE_SIZE))
+        page = min(max(1, page), pages)
+        shown = picked[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
         items = [{"job": j, "a": a, "extra": extra, "duties": sl.responsibilities(j.get("description") or ""),
-                  "saved": decisions.get(j.get("id")) == "saved", "boost": boost.get(j.get("id"), 0.0)}
-                 for j, a, extra in picked]
-        query = {k: v for k, v in (("market", market if market != "europe" else ""), ("show", show), ("country", country)) if v}
-        back = "/shortlist" + ("?" + urlencode(query) if query else "")
+                  "saved": decisions.get(j.get("id")) == "saved", "boost": boost.get(j.get("id"), 0.0),
+                  "new": str(j.get("first_seen") or "")[:10] == today}
+                 for j, a, extra in shown]
+        base = {k: v for k, v in (("market", market if market != "europe" else ""), ("show", show), ("country", country),
+                                  ("q", q.strip()[:80]), ("sort", sort if sort == "new" else "")) if v}
+
+        def link(**change) -> str:   # the same view with some parameters changed; an empty value removes one
+            params = {**base, **change}
+            params = {k: v for k, v in params.items() if v}
+            return "/shortlist" + ("?" + urlencode(params) if params else "")
+
+        back = link(page=str(page) if page > 1 else "")
         return TEMPLATES.TemplateResponse(request, "shortlist.html", {
             "items": items, "counts": counts, "show": show, "country": country, "back": back, "market": market,
+            "q": q.strip()[:80], "sort": "new" if sort == "new" else "", "page": page, "pages": pages, "total": total,
+            "link": link, "active": "shortlist",
             "markets": [("europe", "Europe"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
             "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
             "applied": sum(1 for d in decisions.values() if d == "applied"),
+            "saved": sum(1 for d in decisions.values() if d == "saved"),
             "unknown_markets": not any(v != "unknown" for v in view["owner"].values()),
             "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
             "dossiers": store.load_sidecar("dossiers.jsonl", data_dir),
@@ -287,7 +315,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         watch = watchlist.load(data_dir or config.DATA_DIR)
         summary = sl.market_summary(shown, watch)
         return TEMPLATES.TemplateResponse(request, "market.html", {
-            **summary, "total": len(shown), "pool": len(view["pool"]),
+            **summary, "total": len(shown), "pool": len(view["pool"]), "active": "market",
             "watch_total": len(watch), "watch_open": sum(1 for r in watch.values() if r.get("matches"))})
 
     @app.get("/applied")
@@ -317,6 +345,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
                              "next": (f"follow up on day {due} (in {due - days} days)" if due and due > days
                                       else "follow up today" if due == days else "both follow-ups are past: stop")}
         ordered = sorted(rows.values(), key=lambda r: r["days"])
-        return TEMPLATES.TemplateResponse(request, "applied.html", {"rows": ordered, "follow_up_days": list(FOLLOW_UP_DAYS)})
+        return TEMPLATES.TemplateResponse(request, "applied.html", {"rows": ordered, "follow_up_days": list(FOLLOW_UP_DAYS),
+                                                                    "active": "applied"})
 
     return app

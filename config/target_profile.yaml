@@ -40,6 +40,8 @@ cold_sales:
 # These are design weights, not measured thresholds: change them when the labels say so.
 thresholds:
   low_match: 0.15        # below this: SKIP (too few of your desired responsibilities)
-  review_min: 0.25       # REVIEW / CLARIFY needs at least this to be shown
+  review_min: 0.20       # REVIEW / CLARIFY needs at least this to be shown. Measured on 15 Nov 2026 against
+                         # the 25 labelled jobs then in view: 0.25 showed 3 of 6 relevant (4 shown), 0.20 shows
+                         # 5 of 6 (8 shown), and all 14 jobs under 0.15 were labelled no. Small sample.
   apply_match: 0.35      # APPLY NOW needs at least this, plus confirmed eligibility
   max_shown: null        # no cap (Tejas, 15 Nov 2026): every job above the thresholds is shown. Set a number to cap.

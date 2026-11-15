@@ -8,6 +8,10 @@ on:
     paths-ignore: ["**.md", "config/eval_labels.csv", "docs/**"]
   workflow_dispatch:
 
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest

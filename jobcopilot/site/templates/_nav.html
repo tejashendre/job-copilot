@@ -1,0 +1,17 @@
+<style>
+.nav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; padding: .55rem 0 .6rem; margin-bottom: .6rem;
+       border-bottom: 2px solid #1b1b1b; position: sticky; top: 0; background: #fff; z-index: 5; }
+.nav .brand { font-weight: 700; margin-right: .4rem; }
+.nav a { color: #1b1b1b; text-decoration: none; padding: .1rem .35rem; border-radius: 4px; }
+.nav a:hover { background: #eee; } .nav a.here { background: #1b1b1b; color: #fff; }
+.nav form { margin-left: auto; } .nav button { font: inherit; background: none; border: 0; color: #555; cursor: pointer; }
+</style>
+<nav class="nav" aria-label="Main">
+  <span class="brand">Job Copilot</span>
+  <a href="/shortlist"{% if active == "shortlist" %} class="here"{% endif %}>Shortlist</a>
+  <a href="/market"{% if active == "market" %} class="here"{% endif %}>Employers</a>
+  <a href="/applied"{% if active == "applied" %} class="here"{% endif %}>Applied</a>
+  <a href="/"{% if active == "today" %} class="here"{% endif %}>All new jobs</a>
+  <a href="/label"{% if active == "label" %} class="here"{% endif %}>Label</a>
+  <form method="post" action="/logout"><button>Log out</button></form>
+</nav>
