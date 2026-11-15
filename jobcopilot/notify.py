@@ -42,13 +42,19 @@ def digest(data_dir: Path, today: str) -> str:
     from jobcopilot.shortlist import build as sb
     from jobcopilot.shortlist.rules import APPLY_NOW
 
-    view = sb.view(sb.read_jobs(data_dir / "site_jobs.jsonl"))
+    from jobcopilot.shortlist import watchlist
+
+    view = sb.view(sb.read_jobs(data_dir / "site_jobs.jsonl"), market="all")
     rows = sb.rows(view["assessed"], view["rules"])
+    watch = watchlist.load(data_dir)
     new = [(j, a) for j, a, _ in rows if str(j.get("first_seen") or "")[:10] == today]
     apply_now = sum(1 for _, a, _ in rows if a.klass == APPLY_NOW)
-    lines = [f"Job Copilot {today}: {len(rows)} Europe roles on the shortlist, {apply_now} APPLY NOW, {len(new)} new today."]
+    lines = [f"Job Copilot {today}: {len(rows)} roles on the shortlist in every market, {apply_now} APPLY NOW, {len(new)} new today."]
+    # a new role at an employer on the watchlist comes first: that is the same-day signal
+    new.sort(key=lambda p: f"{p[0].get('ats')}:{p[0].get('board')}".lower() not in watch)
     for j, a in new[:12]:
-        lines.append(f"- {a.klass}: {j.get('title')} at {j.get('company')} ({j.get('country')}) {j.get('url')}")
+        mark = " [watched employer]" if f"{j.get('ats')}:{j.get('board')}".lower() in watch else ""
+        lines.append(f"- {a.klass}{mark}: {j.get('title')} at {j.get('company')} ({j.get('country')}) {j.get('url')}")
     site = os.environ.get("JOBCOPILOT_SITE_URL", "").rstrip("/")
     if site:
         lines.append(f"{site}/shortlist")

@@ -81,7 +81,7 @@ jobs:
             fi
             echo "site healthy at $(git rev-parse --short HEAD)"
             # A page that exists answers 401 without a login; 404 means the deploy did not take.
-            for page in /shortlist /applied; do
+            for page in /shortlist /applied /market; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$page" || true)
               echo "$page -> HTTP $code"
               [ "$code" = "401" ] || { echo "$page is missing after the deploy"; exit 1; }

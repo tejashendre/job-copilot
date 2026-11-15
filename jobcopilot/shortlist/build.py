@@ -70,22 +70,52 @@ def europe_jobs(jobs: list[dict], europe: set[str], region: re.Pattern | None = 
     return out
 
 
-def reserve_ranker():
-    """For the publish step: Job -> desired-work score when the job belongs in the Europe view, else None."""
+def fit_scorer():
+    """For the pipeline: (title, description) -> desired-work score, with `.minimum` (the SKIP line)
+    and `.watch` (the APPLY NOW line, used for the employer watchlist)."""
     from jobcopilot.shortlist.rules import publish_score
 
+    rules = Rules(config.target_profile(), config.portfolio())
+
+    def fit(title: str, description: str) -> float:
+        return publish_score(rules, title, description)
+
+    fit.minimum, fit.watch = rules.low, rules.apply_min
+    return fit
+
+
+def europe_member():
+    """For the publish step: Job -> True when the job belongs in the Europe view."""
     prefs = config.preferences()
     europe = frozenset(prefs["markets"]["europe"])
     region = region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or [])
-    rules = Rules(config.target_profile(), config.portfolio())
+    return lambda job: bool(europe_place(job.country, job.location_raw, job.remote, europe, region))
 
-    def rank(job) -> float | None:
-        if not europe_place(job.country, job.location_raw, job.remote, europe, region):
-            return None
-        return publish_score(rules, job.title, job.description)
 
-    rank.minimum = rules.low
-    return rank
+MARKETS = ("europe", "english", "remote", "all")
+
+
+def market_jobs(jobs: list[dict], market: str) -> list[dict]:
+    """The jobs of one view, each with `country` set to its place in the view.
+    europe: a Europe market or a remote role open to it. english: preferences markets.english_speaking.
+    remote: remote roles with no country that Europe can take. all: every one of these."""
+    prefs = config.preferences()
+    europe = set(prefs["markets"]["europe"])
+    english = {str(c).upper() for c in prefs["markets"].get("english_speaking") or []}
+    region = region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or [])
+    out = []
+    for j in jobs:
+        country = job_country(j)
+        place = europe_place(country, j.get("location_raw") or "", j.get("remote") or "", europe, region)
+        if not place and country in english:
+            place = country
+        if not place:
+            continue
+        keep = (market == "all" or (market == "europe" and (place in europe or place == REMOTE))
+                or (market == "english" and place in english) or (market == "remote" and place == REMOTE))
+        if keep:
+            out.append(dict(j, country=place))
+    return out
 
 
 def responsibilities(description: str, limit: int = 4) -> list[str]:
@@ -107,6 +137,52 @@ def responsibilities(description: str, limit: int = 4) -> list[str]:
     return [_clean(x) for x in found[:limit]]
 
 
+_LEVEL = re.compile(r"\b(?:senior|sr|junior|jr|lead|principal|staff|associate|mid[- ]level|intern|working student|"
+                    r"werkstudent|head of|director of|vp of|i{1,3}|iv)\b\.?")
+_GENDER = re.compile(r"\(?\b(?:[mwfdx]\s*/\s*){1,3}[mwfdx]\b\)?|\(all genders\)|\bh\s*/\s*f\b|\bf\s*/\s*h\b")
+
+
+def title_family(title: str) -> str:
+    """A title without its level, gender marker, team or place: "Senior Implementation Consultant (m/w/d) - DACH"
+    and "Implementation Consultant, Berlin" are one family. Used to show which job names match, never to filter."""
+    t = (title or "").lower()
+    t = _GENDER.sub(" ", t)
+    t = re.split(r"\s[-\u2013|:]\s|,|\(|\s@\s", t)[0]
+    t = _LEVEL.sub(" ", t)
+    return " ".join(re.sub(r"[^a-z0-9&/+ ]", " ", t).split())
+
+
+def market_summary(shown: list, watch: dict[str, dict] | None = None) -> dict:
+    """Counts over the rows of the all-markets view: employers, title families and places.
+    `shown` is the output of rows(); `watch` is data/watchlist.json."""
+    watch = watch or {}
+    employers: dict[str, dict] = {}
+    families: dict[str, dict] = {}
+    places: dict[str, dict] = {}
+    for j, a, extra in shown:
+        name = (j.get("company") or "").strip() or "unknown employer"
+        e = employers.setdefault(name, {"company": name, "jobs": 0, "apply_now": 0, "titles": [], "best": 0.0,
+                                        "watched": f"{j.get('ats')}:{j.get('board')}".lower() in watch})
+        e["jobs"] += 1
+        e["apply_now"] += a.klass == APPLY_NOW
+        e["best"] = max(e["best"], a.desired_score)
+        if j.get("title") not in e["titles"] and len(e["titles"]) < 3:
+            e["titles"].append(j.get("title"))
+        fam = title_family(j.get("title") or "")
+        if fam:
+            f = families.setdefault(fam, {"family": fam, "jobs": 0, "example": j.get("title"), "employers": set()})
+            f["jobs"] += 1
+            f["employers"].add(name)
+        p = places.setdefault(j.get("country") or "", {"place": j.get("country") or "", "jobs": 0, "apply_now": 0})
+        p["jobs"] += 1
+        p["apply_now"] += a.klass == APPLY_NOW
+    fams = sorted(families.values(), key=lambda f: (-f["jobs"], f["family"]))
+    for f in fams:
+        f["employers"] = len(f["employers"])
+    return {"employers": sorted(employers.values(), key=lambda e: (-e["apply_now"], -e["jobs"], -e["best"], e["company"])),
+            "families": fams, "places": sorted(places.values(), key=lambda p: (-p["jobs"], p["place"]))}
+
+
 def _merge_same_role(pairs: list) -> list:
     """The same title at the same employer in several cities is one row: (job, assessment, extra locations)."""
     seen: dict[tuple, list] = {}
@@ -122,15 +198,13 @@ def _merge_same_role(pairs: list) -> list:
     return [tuple(r) for r in rows]
 
 
-def view(jobs: list[dict], *, rules: Rules | None = None) -> dict:
-    """Every Europe job with its assessment. Shared by the daily file and the website page."""
+def view(jobs: list[dict], *, rules: Rules | None = None, market: str = "europe") -> dict:
+    """Every job of one market view with its assessment. Shared by the daily file and the website pages."""
     profile = config.target_profile()
     rules = rules or Rules(profile, config.portfolio())
     owner = config.eligibility_status()
     assume = config.eligibility_assumption()
-    prefs = config.preferences()
-    europe = set(prefs["markets"]["europe"])
-    pool = europe_jobs(jobs, europe, region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or []))
+    pool = market_jobs(jobs, market if market in MARKETS else "europe")
     assessed = []
     for j in pool:
         status = owner.get(j["country"], "unknown")
@@ -140,23 +214,27 @@ def view(jobs: list[dict], *, rules: Rules | None = None) -> dict:
             a.questions.append("remote role with no country stated: check the hiring region includes where you live")
         assessed.append((j, a))
     return {"rules": rules, "pool": pool, "assessed": assessed, "published": len(jobs),
-            "unplaced": len(jobs) - len(pool) - sum(1 for j in jobs if job_country(j)) + sum(1 for j in pool if j["country"] != REMOTE), "status": profile.get("status", "draft"),
+            "status": profile.get("status", "draft"),
             "owner": owner, "assume": assume}
 
 
-def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), hidden=frozenset(), country: str = "") -> list:
+def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), hidden=frozenset(), country: str = "",
+         boost: dict[str, float] | None = None) -> list:
     """Rows to show, best first: (job, assessment, extra locations). REVIEW needs the review_min score.
-    No cap unless target_profile.thresholds.max_shown is a number."""
+    `boost` is what Tejas's own decisions and labels add to or take from a job (match/learn.py): it only
+    reorders rows inside a class, it never shows or hides one. No cap unless thresholds.max_shown is a number."""
+    boost = boost or {}
     picked = [(j, a) for j, a in assessed
               if a.klass in classes and j.get("id") not in hidden and (not country or j.get("country") == country)
               and (a.klass != REVIEW or a.desired_score >= rules.review_min)]
-    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -p[1].desired_score))
+    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
     out = _merge_same_role(picked)
     return out if rules.max_shown is None else out[:rules.max_shown]
 
 
-def build(data_dir: Path, *, today: str = "", rules: Rules | None = None) -> dict:
-    result = view(read_jobs(data_dir / "site_jobs.jsonl"), rules=rules)
+def build(data_dir: Path, *, today: str = "", rules: Rules | None = None, market: str = "europe") -> dict:
+    result = view(read_jobs(data_dir / "site_jobs.jsonl"), rules=rules, market=market)
+    result["market"] = market
     rules, pool, assessed = result["rules"], result["pool"], result["assessed"]
     shown = rows(assessed, rules)
     counts: dict[str, int] = {}
@@ -218,10 +296,11 @@ def render(result: dict) -> str:
     owner = result["owner"]
     unknown = sorted(k for k, v in owner.items() if v == "unknown")
     lines = [
-        "# Daily shortlist: Europe",
+        "# Daily shortlist: " + {"europe": "Europe", "english": "English-speaking markets", "remote": "Remote",
+                                 "all": "all markets"}.get(result.get("market", "europe"), "Europe"),
         "",
         f"Run date: {result['today'] or 'not set'}. Published jobs read: {result['published']}. "
-        f"Europe view: {result['pool']} jobs. Jobs with no clear country (not in this view): {result['unplaced']}.",
+        f"This view: {result['pool']} jobs.",
         "",
         f"Desired-work profile status: **{result['status']}**"
         + (" (not yet approved by Tejas; scores are a draft)" if result["status"] != "approved" else ""),
@@ -282,9 +361,9 @@ def _clean_block(text: str) -> str:
     return text.replace("\u2014", "-")
 
 
-def write(data_dir: Path, *, today: str = "") -> dict:
-    result = build(data_dir, today=today)
-    out = data_dir / OUT_NAME
+def write(data_dir: Path, *, today: str = "", market: str = "europe") -> dict:
+    result = build(data_dir, today=today, market=market)
+    out = data_dir / (OUT_NAME if market == "europe" else f"shortlist_{market}.md")
     out.write_text(render(result), encoding="utf-8")
     result["path"] = str(out)
     return result

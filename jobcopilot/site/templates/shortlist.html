@@ -20,8 +20,10 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
 </style>
 </head>
 <body>
-<h1>Europe shortlist</h1>
-<p class="meta">{{ pool }} Europe jobs read. You have marked <a href="/applied">{{ applied }} as applied</a>. <a href="/">Back to Today</a></p>
+<h1>Shortlist</h1>
+<p class="tabs">{% for key, name in markets %}<a href="/shortlist{% if key != 'europe' %}?market={{ key }}{% endif %}"{% if key == market %} class="on"{% endif %}>{{ name }}</a>{% endfor %}
+<a href="/market">Employers and job titles</a></p>
+<p class="meta">{{ pool }} jobs in this view. You have marked <a href="/applied">{{ applied }} as applied</a>. <a href="/">Back to Today</a></p>
 <p class="note">
 The class and score are rule results, not a probability of being hired. Nothing is submitted for you:
 "I applied" only records that you applied on the employer's site.
@@ -31,14 +33,15 @@ assumes you need a visa route: APPLY NOW means a strong match where the visa eng
 {% if visa_warning %}<br><strong>{{ visa_warning }}</strong>{% endif %}
 </p>
 <p class="tabs">
-  <a href="/shortlist{% if country %}?country={{ country }}{% endif %}"{% if not show %} class="on"{% endif %}>Apply now + review ({{ counts.both }})</a>
-  <a href="/shortlist?show=apply{% if country %}&country={{ country }}{% endif %}"{% if show == "apply" %} class="on"{% endif %}>Apply now ({{ counts.apply }})</a>
-  <a href="/shortlist?show=review{% if country %}&country={{ country }}{% endif %}"{% if show == "review" %} class="on"{% endif %}>Review / clarify ({{ counts.review }})</a>
-  <a href="/shortlist?show=stretch{% if country %}&country={{ country }}{% endif %}"{% if show == "stretch" %} class="on"{% endif %}>Technical stretch ({{ counts.stretch }})</a>
+  <a href="/shortlist?market={{ market }}{% if country %}&country={{ country }}{% endif %}"{% if not show %} class="on"{% endif %}>Apply now + review ({{ counts.both }})</a>
+  <a href="/shortlist?market={{ market }}&show=apply{% if country %}&country={{ country }}{% endif %}"{% if show == "apply" %} class="on"{% endif %}>Apply now ({{ counts.apply }})</a>
+  <a href="/shortlist?market={{ market }}&show=review{% if country %}&country={{ country }}{% endif %}"{% if show == "review" %} class="on"{% endif %}>Review / clarify ({{ counts.review }})</a>
+  <a href="/shortlist?market={{ market }}&show=stretch{% if country %}&country={{ country }}{% endif %}"{% if show == "stretch" %} class="on"{% endif %}>Technical stretch ({{ counts.stretch }})</a>
 </p>
 <form method="get" action="/shortlist">
+  <input type="hidden" name="market" value="{{ market }}">
   {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
-  <label>Country <select name="country"><option value="">all of Europe</option>
+  <label>Country <select name="country"><option value="">every country in this view</option>
     {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
   <button>Filter</button>
 </form>
@@ -46,6 +49,7 @@ assumes you need a visa route: APPLY NOW means a strong match where the visa eng
 <div class="job" id="job-{{ j.id }}">
   <span class="badge {{ 'apply' if a.klass == 'APPLY NOW' else ('stretch' if a.klass == 'TECHNICAL STRETCH' else 'review') }}">{{ a.klass }}</span>
   {% if it.saved %}<span class="badge review">saved</span>{% endif %}
+  {% if it.boost > 0 %}<span class="badge apply">like roles you chose</span>{% elif it.boost < 0 %}<span class="badge stretch">like roles you refused</span>{% endif %}
   <strong>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
   <div class="meta">
     {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}

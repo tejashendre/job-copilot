@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market - Job Copilot</title>
+<style>
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+th, td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #ddd; vertical-align: top; font-size: .92rem; }
+th { font-size: .8rem; color: #555; } .n { text-align: right; white-space: nowrap; }
+.meta { color: #555; font-size: .9rem; } .tag { background: #cfeed6; border-radius: 4px; padding: 0 .4rem; font-size: .78rem; font-weight: 600; }
+.wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>Where your kind of work is</h1>
+<p class="meta">{{ total }} matching roles on the shortlist across every market, from {{ pool }} jobs in view.
+Watchlist: {{ watch_open }} employers have a matching role open now, {{ watch_total }} remembered; the best of them are read on every run.
+Counts are rule results, not a probability of being hired. <a href="/shortlist?market=all">Open the full list</a></p>
+
+<h2>Employers</h2>
+<div class="wrap"><table>
+<tr><th>Employer</th><th class="n">Roles</th><th class="n">Apply now</th><th>Titles</th></tr>
+{% for e in employers[:150] %}
+<tr><td>{{ e.company }} {% if e.watched %}<span class="tag">watched</span>{% endif %}</td><td class="n">{{ e.jobs }}</td>
+<td class="n">{{ e.apply_now }}</td><td>{{ e.titles|join("; ") }}</td></tr>
+{% else %}<tr><td colspan="4">No matching role in the published data yet.</td></tr>
+{% endfor %}
+</table></div>
+
+<h2>Job titles that match</h2>
+<p class="meta">Names employers use for the work you want. These are for you to search and recognise; no job is filtered by its title here.</p>
+<div class="wrap"><table>
+<tr><th>Title family</th><th class="n">Roles</th><th class="n">Employers</th><th>Example</th></tr>
+{% for f in families[:100] %}
+<tr><td>{{ f.family }}</td><td class="n">{{ f.jobs }}</td><td class="n">{{ f.employers }}</td><td>{{ f.example }}</td></tr>
+{% endfor %}
+</table></div>
+
+<h2>Places</h2>
+<div class="wrap"><table>
+<tr><th>Place</th><th class="n">Roles</th><th class="n">Apply now</th></tr>
+{% for p in places %}
+<tr><td><a href="/shortlist?market=all&country={{ p.place }}">{{ p.place }}</a></td><td class="n">{{ p.jobs }}</td><td class="n">{{ p.apply_now }}</td></tr>
+{% endfor %}
+</table></div>
+</body>
+</html>

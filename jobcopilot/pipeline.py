@@ -304,8 +304,12 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             del found, rank, chosen
         lap("s1")
 
+        from jobcopilot.shortlist.build import fit_scorer
+        from jobcopilot.shortlist.watchlist import Watch
+        fit = fit_scorer()
+        watch = Watch(fit.watch)
         if max_site_jobs is None:
-            site = publish.SiteSet(publish.max_jobs_from_config(), *publish.europe_from_config())
+            site = publish.SiteSet(publish.max_jobs_from_config(), min_fit=fit.minimum, **publish.reserves_from_config())
         else:   # an explicit size (tests, small runs) publishes exactly that many
             site = publish.SiteSet(max_site_jobs)
         asked = forms.load_rows(data_dir / "forms.jsonl")   # forms read by the S2 run (jobcopilot triage)
@@ -329,8 +333,11 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                         report.knockouts += bool(j.knockout_question)
                     report.s0_pass += 1
                     report.visa[j.visa] += 1
+                    # desired work, for every market: the shortlist views and the watchlist read this
+                    j.fit_score = fit(j.title, j.description) if j.status == "live" else 0.0
+                    watch.add(j)
                 else:
-                    j.repost_count, j.s1_score = others, 0.0
+                    j.repost_count, j.s1_score, j.fit_score = others, 0.0, 0.0
                     report.s0_drops[j.s0_reason.split(":", 1)[0]] += 1
                 runner.note_best(best, j)
                 site.add(j)
@@ -340,12 +347,14 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             if max_tier1 is None:
                 max_tier1 = int(config.preferences()["freshness"].get("max_tier1_boards", 1500))
             all_companies = read_companies(data_dir / "companies.csv")
-            report.tier1 = runner.assign_tiers(all_companies, (), max_tier1, best=best)
+            watched = watch.top(int((config.preferences().get("watchlist") or {}).get("max_boards", 0)))
+            report.tier1 = runner.assign_tiers(all_companies, (), max_tier1, best=best, watch=watched)
             write_companies(data_dir / "companies.csv", all_companies)
         report.site_jobs = site.write(data_dir)
-        if site.europe_rank is not None:
-            report.stage_notes.append(f"europe reserve: {site.europe_scored} Europe-view jobs scored on desired work, "
-                                      f"best {len(site.picked_europe)} kept (site.max_jobs_europe {site.max_jobs_europe})")
+        remembered = watch.save(data_dir, now.date().isoformat())
+        report.stage_notes.append(f"fit: {len(site.picked_fit)} in the fit list, {len(site.picked_europe)} in the Europe "
+                                  f"reserve ({site.europe_seen} Europe-view jobs seen); watchlist: {len(watch.now)} "
+                                  f"employers with a matching job now, {remembered} remembered")
         lap("save")
     finally:
         work_path.unlink(missing_ok=True)

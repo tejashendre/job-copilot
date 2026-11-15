@@ -207,8 +207,8 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
 
     shortlist_cache: dict = {}
 
-    def _shortlist_view() -> dict:
-        """The assessed Europe view, recomputed only when the published file changes."""
+    def _shortlist_view(market: str = "europe") -> dict:
+        """The assessed view of one market, recomputed only when the published file changes."""
         from jobcopilot import config
         from jobcopilot.shortlist import build as sl
 
@@ -218,33 +218,54 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             path = folder / "jobs_live.jsonl"
         stamp = (str(path), path.stat().st_mtime_ns if path.exists() else 0)
         if shortlist_cache.get("stamp") != stamp:
-            jobs = [j.to_dict() for j in store.load_jobs(data_dir)
-                    if j.s0_pass and j.status == "live" and j.visa != "CLOSED"]
-            shortlist_cache.update(stamp=stamp, view=sl.view(jobs))
-        return shortlist_cache["view"]
+            shortlist_cache.clear()
+            shortlist_cache.update(stamp=stamp, jobs=[j.to_dict() for j in store.load_jobs(data_dir)
+                                                      if j.s0_pass and j.status == "live" and j.visa != "CLOSED"])
+        if market not in shortlist_cache:
+            shortlist_cache[market] = sl.view(shortlist_cache["jobs"], market=market)
+        return shortlist_cache[market]
 
-    @app.get("/shortlist")
-    def shortlist(request: Request, show: str = "", country: str = "", _: None = Depends(auth)):
-        from jobcopilot.shortlist import build as sl
-        from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
+    def _hidden_and_boost(view: dict) -> tuple[set, dict, dict, dict]:
+        """Decided jobs to hide, and what Tejas's own decisions and labels add to each job's place in the list."""
+        from jobcopilot.match import learn
+        from jobcopilot.models import Job
 
-        view = _shortlist_view()
         decisions = store.latest_decisions(store.read_events(store.events_path()))
         labels = store.read_labels(store.labels_path())
         # Applied and skipped jobs are decided; a job labelled "no" is decided too. Saved jobs stay.
         hidden = {jid for jid, d in decisions.items() if d in ("applied", "skipped")}
         hidden |= {jid for jid, row in labels.items() if row["label"] == "no"}
+        learned = learn.load(store.labels_path(), store.events_path())
+        boost = {}
+        if learned.enabled:
+            for j, a in view["assessed"]:
+                if a.klass != "SKIP" and j.get("id") not in hidden:
+                    d = learned.delta(Job.from_dict(j))
+                    if d:
+                        boost[j["id"]] = d
+        return hidden, boost, decisions, labels
+
+    @app.get("/shortlist")
+    def shortlist(request: Request, show: str = "", country: str = "", market: str = "europe", _: None = Depends(auth)):
+        from jobcopilot.shortlist import build as sl
+        from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
+
+        market = market if market in sl.MARKETS else "europe"
+        view = _shortlist_view(market)
+        hidden, boost, decisions, labels = _hidden_and_boost(view)
         classes = {"apply": (APPLY_NOW,), "review": (REVIEW,), "stretch": (STRETCH,)}.get(show, (APPLY_NOW, REVIEW))
-        picked = sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country)
+        picked = sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country, boost=boost)
         counts = {k: len(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country))
                   for k, c in (("apply", APPLY_NOW), ("review", REVIEW), ("stretch", STRETCH))}
         counts["both"] = len(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country))
         items = [{"job": j, "a": a, "extra": extra, "duties": sl.responsibilities(j.get("description") or ""),
-                  "saved": decisions.get(j.get("id")) == "saved"} for j, a, extra in picked]
-        back = "/shortlist" + ("?" + urlencode({k: v for k, v in (("show", show), ("country", country)) if v})
-                                if show or country else "")
+                  "saved": decisions.get(j.get("id")) == "saved", "boost": boost.get(j.get("id"), 0.0)}
+                 for j, a, extra in picked]
+        query = {k: v for k, v in (("market", market if market != "europe" else ""), ("show", show), ("country", country)) if v}
+        back = "/shortlist" + ("?" + urlencode(query) if query else "")
         return TEMPLATES.TemplateResponse(request, "shortlist.html", {
-            "items": items, "counts": counts, "show": show, "country": country, "back": back,
+            "items": items, "counts": counts, "show": show, "country": country, "back": back, "market": market,
+            "markets": [("europe", "Europe"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
             "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
             "applied": sum(1 for d in decisions.values() if d == "applied"),
@@ -252,6 +273,22 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
             "dossiers": store.load_sidecar("dossiers.jsonl", data_dir),
             "visa_warning": sl.visa_rules_status(store.now_iso())["warning"]})
+
+    @app.get("/market")
+    def market_page(request: Request, _: None = Depends(auth)):
+        """Where the matching work is: employers, job-title families and places, over every market."""
+        from jobcopilot import config
+        from jobcopilot.shortlist import build as sl
+        from jobcopilot.shortlist import watchlist
+
+        view = _shortlist_view("all")
+        hidden, boost, _decisions, _labels = _hidden_and_boost(view)
+        shown = sl.rows(view["assessed"], view["rules"], hidden=hidden, boost=boost)
+        watch = watchlist.load(data_dir or config.DATA_DIR)
+        summary = sl.market_summary(shown, watch)
+        return TEMPLATES.TemplateResponse(request, "market.html", {
+            **summary, "total": len(shown), "pool": len(view["pool"]),
+            "watch_total": len(watch), "watch_open": sum(1 for r in watch.values() if r.get("matches"))})
 
     @app.get("/applied")
     def applied(request: Request, _: None = Depends(auth)):

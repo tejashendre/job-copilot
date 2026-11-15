@@ -24,47 +24,65 @@ class SiteSet:
     """The best `max_jobs` jobs to publish, gathered while the jobs stream past (slice 4.5); copies with the
     description cut to SITE_DESCRIPTION_LIMIT, so the input jobs are not changed."""
 
-    def __init__(self, max_jobs: int, max_jobs_europe: int = 0, europe_rank=None):
-        """`europe_rank(job)` gives the desired-work score of a job that belongs in the Europe view, or None.
-        The best `max_jobs_europe` by that score are published next to the global list: the global list is
-        ordered by visa and S1 over every market and held only 995 Europe jobs of 3,000 on 14 Nov 2026."""
+    def __init__(self, max_jobs: int, max_jobs_europe: int = 0, in_europe=None, max_jobs_fit: int = 0,
+                 min_fit: float = 0.0):
+        """Three lists, published as one file:
+        the global list (`max_jobs` by visa then S1, as before);
+        the fit list (`max_jobs_fit` by Job.fit_score over every market, so any market view is a filter);
+        the Europe reserve (`max_jobs_europe` by fit_score among jobs `in_europe(job)` accepts: the global
+        list held only 995 Europe jobs of 3,000 on 14 Nov 2026).
+        A job under `min_fit` never enters the fit list or the reserve."""
         self.max_jobs = max_jobs
         self.picked: list[Job] = []
-        self.europe_rank = europe_rank if max_jobs_europe > 0 else None
-        self.max_jobs_europe = max_jobs_europe if europe_rank else 0
-        self.minimum = float(getattr(europe_rank, "minimum", 0.0)) if europe_rank else 0.0
-        self.picked_europe: list[tuple[float, Job]] = []
-        self.europe_scored = 0
+        self.in_europe = in_europe if max_jobs_europe > 0 else None
+        self.max_jobs_europe = max_jobs_europe if in_europe else 0
+        self.max_jobs_fit = max(0, max_jobs_fit)
+        self.min_fit = min_fit
+        self.picked_europe: list[Job] = []
+        self.picked_fit: list[Job] = []
+        self.europe_seen = 0
 
     @staticmethod
     def order(job: Job) -> tuple:
         return VISA_ORDER.get(job.visa, 2), -job.s1_score, job.id
+
+    def by_fit(self, job: Job) -> tuple:
+        return (-job.fit_score, *self.order(job))
 
     def add(self, job: Job) -> None:
         if job.status != Status.LIVE.value or not job.s0_pass or job.visa == Visa.CLOSED.value or self.max_jobs <= 0:
             return
         slim = replace(job, description=job.description[:SITE_DESCRIPTION_LIMIT])
         self.picked.append(slim)
-        if self.europe_rank is not None:
-            score = self.europe_rank(job)
-            if score is not None:
-                self.europe_scored += 1
-                if score >= self.minimum:
-                    self.picked_europe.append((score, slim))
-        if len(self.picked) >= 2 * self.max_jobs or len(self.picked_europe) >= 2 * max(self.max_jobs_europe, 1):
+        fits = job.fit_score >= self.min_fit and job.fit_score > 0
+        if self.max_jobs_fit and fits:
+            self.picked_fit.append(slim)
+        if self.in_europe is not None and self.in_europe(job):
+            self.europe_seen += 1
+            if fits:
+                self.picked_europe.append(slim)
+        if (len(self.picked) >= 2 * self.max_jobs or len(self.picked_europe) >= 2 * max(self.max_jobs_europe, 1)
+                or len(self.picked_fit) >= 2 * max(self.max_jobs_fit, 1)):
             self._trim()
 
     def _trim(self) -> None:
         self.picked.sort(key=self.order)
         del self.picked[self.max_jobs:]
-        self.picked_europe.sort(key=lambda p: (-p[0], self.order(p[1])))
+        self.picked_europe.sort(key=self.by_fit)
         del self.picked_europe[self.max_jobs_europe:]
+        self.picked_fit.sort(key=self.by_fit)
+        del self.picked_fit[self.max_jobs_fit:]
 
     def jobs(self) -> list[Job]:
-        """Best first: the global list, plus the Europe reserve jobs it does not already hold."""
+        """Best first: the global list, plus the fit-list and Europe-reserve jobs it does not already hold."""
         self._trim()
-        have = {j.id for j in self.picked}
-        return sorted(self.picked + [j for _, j in self.picked_europe if j.id not in have], key=self.order)
+        seen = {j.id for j in self.picked}
+        extra = []
+        for j in self.picked_fit + self.picked_europe:
+            if j.id not in seen:
+                seen.add(j.id)
+                extra.append(j)
+        return sorted(self.picked + extra, key=self.order)
 
     def write(self, data_dir: Path) -> int:
         """Writes data/site_jobs.jsonl (best first) and returns the number of jobs in it."""
@@ -91,12 +109,14 @@ def max_jobs_from_config() -> int:
     return int((config.preferences().get("site") or {}).get("max_jobs", DEFAULT_MAX_JOBS))
 
 
-def europe_from_config() -> tuple[int, object]:
-    """The size of the Europe reserve (preferences.yaml site.max_jobs_europe) and the function that ranks it."""
+def reserves_from_config() -> dict:
+    """Keyword arguments for SiteSet from preferences.yaml site.max_jobs_europe and site.max_jobs_fit."""
     from jobcopilot import config
-    from jobcopilot.shortlist.build import reserve_ranker
-    size = int((config.preferences().get("site") or {}).get("max_jobs_europe", 0))
-    return size, (reserve_ranker() if size > 0 else None)
+    from jobcopilot.shortlist.build import europe_member
+    site = config.preferences().get("site") or {}
+    europe = int(site.get("max_jobs_europe", 0))
+    return {"max_jobs_europe": europe, "in_europe": europe_member() if europe > 0 else None,
+            "max_jobs_fit": int(site.get("max_jobs_fit", 0))}
 
 
 def write_site_jobs(data_dir: Path, jobs: list[Job], max_jobs: int) -> int:

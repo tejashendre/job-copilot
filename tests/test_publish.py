@@ -69,39 +69,42 @@ def test_workflow_keeps_the_working_file_in_the_cache_and_force_pushes_one_orpha
     assert "site_jobs.jsonl" in publish_step and "companies.csv" in publish_step
 
 
-def test_europe_reserve_adds_the_best_desired_work_jobs_the_global_list_left_out():
-    us = [_job(i, visa="OPEN", s1_score=0.9, country="US") for i in range(1, 6)]
-    eu = [_job(i, visa="CHECK", s1_score=0.1, country="DE") for i in range(6, 11)]
-    scores = {"6": 0.2, "7": 0.9, "8": 0.05, "9": 0.6, "10": 0.3}
-
-    def rank(job):
-        return scores[job.external_id] if job.country == "DE" else None
-    rank.minimum = 0.15
-
-    site = publish.SiteSet(3, max_jobs_europe=2, europe_rank=rank)
+def test_fit_list_and_europe_reserve_add_jobs_the_global_list_left_out():
+    us = [_job(i, visa="OPEN", s1_score=0.9, country="US", fit_score=f) for i, f in zip(range(1, 6), (0, 0, 0, 0.8, 0.1))]
+    eu = [_job(i, visa="CHECK", s1_score=0.1, country="DE", fit_score=f)
+          for i, f in zip(range(6, 11), (0.2, 0.9, 0.05, 0.6, 0.3))]
+    site = publish.SiteSet(3, max_jobs_europe=2, in_europe=lambda j: j.country == "DE", max_jobs_fit=1, min_fit=0.15)
     for j in us + eu:
         site.add(j)
     out = site.jobs()
-    assert sorted(j.external_id for j in out if j.country == "DE") == ["7", "9"]   # best desired work, not best S1
-    assert sum(j.country == "US" for j in out) == 3 and len({j.id for j in out}) == 5
-    assert site.europe_scored == 5
+    ids = {j.external_id for j in out}
+    assert {"7", "9"} <= ids                       # Europe reserve: best fit, not best S1
+    assert {"1", "2", "3"} <= ids                  # the global three by visa then S1
+    assert len(ids) == len(out) == 5               # the fit list's one job (7) is already there: no job twice
+    assert site.europe_seen == 5
+    assert "8" not in ids and "5" not in ids       # under the minimum: in no extra list
 
-    low = publish.SiteSet(3, max_jobs_europe=5, europe_rank=rank)
-    for j in eu:
-        low.add(j)
-    low._trim()
-    assert "8" not in [j.external_id for _, j in low.picked_europe]               # under the minimum: never reserved
+    fit_only = publish.SiteSet(1, max_jobs_fit=2, min_fit=0.15)
+    for j in us + eu:
+        fit_only.add(j)
+    assert {j.external_id for j in fit_only.jobs()} >= {"7", "4"}   # best fit in any market, US included
 
 
-def test_europe_reserve_is_off_without_a_size_and_set_in_preferences():
-    jobs = [_job(1, visa="OPEN", s1_score=0.9, country="US"), _job(2, visa="CHECK", s1_score=0.1, country="DE")]
+def test_extra_lists_are_off_without_a_size_and_set_in_preferences():
+    jobs = [_job(1, visa="OPEN", s1_score=0.9, country="US"), _job(2, visa="CHECK", s1_score=0.1, country="DE", fit_score=0.9)]
     assert [j.external_id for j in publish.site_jobs(jobs, max_jobs=1)] == ["1"]
-    size, rank = publish.europe_from_config()
-    assert size == 3000 and rank is not None
-    good = _job(3, country="FR", title="Implementation Consultant",
-                description="Customer discovery with stakeholders, AI prototypes, API integration, adoption and ROI.")
-    assert rank(good) >= rank.minimum
-    assert rank(_job(4, country="US", title="Implementation Consultant")) is None
-    assert rank(_job(5, country="FR", title="Business Development Representative", description=good.description)) == 0.0
-    assert rank(_job(6, country="", location_raw="Remote - EMEA", remote="remote", title="x")) is not None
-    assert rank(_job(7, country="", location_raw="Remote - Latin America", remote="remote", title="x")) is None
+    kw = publish.reserves_from_config()
+    assert kw["max_jobs_europe"] == 3000 and kw["max_jobs_fit"] == 3000
+    member = kw["in_europe"]
+    assert member(_job(3, country="FR")) and not member(_job(4, country="US"))
+    assert member(_job(6, country="", location_raw="Remote - EMEA", remote="remote"))
+    assert not member(_job(7, country="", location_raw="Remote - Latin America", remote="remote"))
+
+
+def test_fit_scorer_gives_zero_to_titles_the_shortlist_skips():
+    from jobcopilot.shortlist.build import fit_scorer
+    fit = fit_scorer()
+    duties = "Customer discovery with stakeholders, AI prototypes, API integration, adoption and ROI."
+    assert fit("Implementation Consultant", duties) >= fit.watch > fit.minimum
+    assert fit("Business Development Representative", duties) == 0.0
+    assert fit("HR Operations Manager", duties) == 0.0

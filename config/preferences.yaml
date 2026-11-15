@@ -65,9 +65,16 @@ notify:
 
 site:
   max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
-  max_jobs_europe: 3000          # Europe reserve: every Europe-view job (and remote role open to Europe) is scored
-                                 # on desired work (config/target_profile.yaml) and the best this many are
-                                 # published as well, whatever their S1 rank (0 = no reserve)
+  # Every live S0-pass job in every market gets a fit_score: the share of your desired work
+  # (config/target_profile.yaml) found in its title and description. Two more lists are published by it:
+  max_jobs_fit: 3000             # the best this many in any market, so every market view is a filter (0 = off)
+  max_jobs_europe: 3000          # the best this many in the Europe view, whatever their S1 rank (0 = off)
+
+watchlist:
+  # Employers that post the work you want. A board with a live job at or above the APPLY NOW line
+  # (target_profile thresholds.apply_match) is remembered in data/watchlist.json; the best
+  # `max_boards` of them are read on every run, like tier 1, so a new role there is seen the same day.
+  max_boards: 500
 
 s1:
   max_embed_candidates: 15000    # S0-pass jobs sent to the embedding model per run, best pre-rank first;

@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     sl = sub.add_parser("shortlist", help="daily Europe shortlist from data/site_jobs.jsonl; writes data/shortlist_europe.md")
     sl.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
     sl.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-11-15")
+    sl.add_argument("--market", default="europe", choices=["europe", "english", "remote", "all"],
+                    help="which view to write (default: europe)")
     es = sub.add_parser("eval-shortlist", help="score the shortlist against config/eval_labels.csv (counts with sample sizes)")
     es.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl or site_jobs.jsonl (default: data/)")
     nt = sub.add_parser("notify", help="send Tejas the daily digest or a failure alert on Telegram (off unless configured)")
@@ -202,9 +204,9 @@ def main(argv: list[str] | None = None) -> int:
         from jobcopilot.shortlist.build import write
 
         data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
-        res = write(data_dir, today=args.today)
+        res = write(data_dir, today=args.today, market=args.market)
         counts = ", ".join(f"{k} {v}" for k, v in sorted(res["counts"].items()))
-        print(f"europe: {res['pool']} jobs in view ({res['published']} published); classes: {counts or 'none'}")
+        print(f"{args.market}: {res['pool']} jobs in view ({res['published']} published); classes: {counts or 'none'}")
         print(f"shown: {len(res['shown'])}; written: {res['path']}")
     elif args.command == "eval-shortlist":
         from jobcopilot.config import DATA_DIR

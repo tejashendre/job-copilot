@@ -40,6 +40,7 @@ by themselves. Tailored applications come later, on top of the same data.
 | M12 | Operations | Schedules, hosting, secrets, monitoring |
 | M13 | Governance | Claims, privacy, terms of service, human approval |
 | M14 | Shortlist | Europe reading list. Desired work (config/target_profile.yaml), eligibility from the owner's own facts with a stated cautious assumption for unknown markets (config/eligibility.yaml), class (APPLY NOW, REVIEW / CLARIFY, TECHNICAL STRETCH, SKIP), interview pick by evidence type (config/portfolio.yaml). Rules only, no AI call, no cap. The view holds jobs in a Europe market plus remote roles with no country whose location names an accepted region or no place. Pages `/shortlist` (I applied / Save / Skip, dossier and S2 where they exist, visa-rule staleness warning) and `/applied` (follow-up days, reminder only). `jobcopilot shortlist` writes data/shortlist_europe.md; `jobcopilot eval-shortlist` counts the shortlist against the latest label per job (apply and maybe relevant, no not relevant), always with the sample size. The publish step scores every Europe-view job on desired work and keeps the best `site.max_jobs_europe` next to the global `site.max_jobs`, so a job ranked low by S1 can still reach the shortlist |
+| M16 | Market coverage | Every live S0-pass job in every market gets `Job.fit_score` (the M14 desired-work score; 0 for a title the shortlist skips) in the final pass of `pipeline.collect`. The publish step adds the fit list (`site.max_jobs_fit`, best fit in any market) and the Europe reserve to the global list, so each market view (`/shortlist?market=europe|remote|english|all`, `jobcopilot shortlist --market`) is a filter over one published file. Employer watchlist (`shortlist/watchlist.py`, data/watchlist.json): a board with a live job at or above the APPLY NOW line is remembered, and the best `watchlist.max_boards` are read every run like tier 1. `/market` shows employers, title families (`title_family`, for reading only, never a filter) and places. Rows are reordered inside a class by what Tejas's decisions and labels teach (`match/learn.py`); nothing is shown or hidden by it. The digest lists a new role at a watched employer first |
 | M15 | Notify | `jobcopilot notify`: the daily digest and a failed-run alert to Tejas's own Telegram chat (preferences notify.telegram, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID). Never to anyone else; a failed send never fails a run |
 
 ## 3. Data flow
@@ -337,8 +338,9 @@ the unverified-job expiry and repost detection (an old job purged by `max_job_ag
 preferences change reaches it within one rotation. The published file is
 `site_jobs.jsonl`: live, S0 pass, visa not CLOSED, the best `site.max_jobs` (3,000) by visa then
 S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).
-Next to it the Europe reserve: the best `site.max_jobs_europe` (3,000) Europe-view jobs by desired-work
-score (M14), so at most 6,000 jobs are published. A board with 5 consecutive failed reads backs off to one
+Next to it the fit list (the best `site.max_jobs_fit`, 3,000, by `fit_score` in any market) and the Europe
+reserve (the best `site.max_jobs_europe`, 3,000, in the Europe view), so at most 9,000 jobs are published.
+`fit_score` (M16) is a Job field: 0 to 1, set for every live S0-pass job, 0 for an S0 drop. A board with 5 consecutive failed reads backs off to one
 retry in 28 days until a read succeeds (`runner.FAILURE_BACKOFF_*`). A years figure above 15 is read as the
 employer describing itself, not a requirement. Country names and cities outside the markets are mapped
 (`enrich/location.py`) so S0 can drop them: an unknown country still never drops a job.
