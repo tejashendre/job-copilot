@@ -91,14 +91,16 @@ def build(data_dir: Path, *, today: str = "", rules: Rules | None = None) -> dic
     shown = [(j, a) for j, a in assessed
              if a.klass == APPLY_NOW or (a.klass == REVIEW and a.desired_score >= rules.review_min)]
     shown.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -p[1].desired_score))
-    shown = _merge_same_role(shown)[:rules.max_shown]
+    shown = _merge_same_role(shown)
+    if rules.max_shown is not None:
+        shown = shown[:rules.max_shown]
 
     counts = {}
     for _, a in assessed:
         counts[a.klass] = counts.get(a.klass, 0) + 1
 
     # Ranking change against the S1-only order (the published s1_score), same pool, same size.
-    before = {j["id"] for j in sorted(pool, key=lambda j: -(j.get("s1_score") or 0))[:rules.max_shown]}
+    before = {j["id"] for j in sorted(pool, key=lambda j: -(j.get("s1_score") or 0))[:len(shown)]}
     after = {j["id"] for j, _, _ in shown}
 
     labels = _label_check(assessed, data_dir.parent)
@@ -152,7 +154,7 @@ def render(result: dict) -> str:
                   "`config/eligibility.yaml` for your market; the list then updates on the next run."]
     lines += ["",
               "Counts by class: " + "; ".join(f"{k} {v}" for k, v in sorted(c.items(), key=lambda kv: CLASS_ORDER[kv[0]])),
-              f"Shown: {len(result['shown'])} (cap 12; fewer when fewer qualify). "
+              f"Shown: {len(result['shown'])} (no cap: every job above the relevance thresholds). "
               f"Overlap with the S1-only top list: {result['before_after_overlap']} of {len(result['shown'])}.",
               ""]
     if not result["shown"]:

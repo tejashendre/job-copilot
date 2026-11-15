@@ -35,4 +35,4 @@ thresholds:
   low_match: 0.15        # below this: SKIP (too few of your desired responsibilities)
   review_min: 0.25       # REVIEW / CLARIFY needs at least this to be shown
   apply_match: 0.35      # APPLY NOW needs at least this, plus confirmed eligibility
-  max_shown: 12          # per daily market view; fewer when fewer qualify
+  max_shown: null        # no cap (Tejas, 15 Nov 2026): every job above the thresholds is shown. Set a number to cap.

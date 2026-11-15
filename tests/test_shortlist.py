@@ -139,14 +139,15 @@ def test_same_role_in_two_cities_is_one_row(rules):
     assert rows[0][2] == 1
 
 
-def test_render_has_no_em_dash_and_respects_the_cap(tmp_path, rules):
+def test_render_has_no_em_dash_and_shows_every_qualifying_job(tmp_path, rules):
     jobs = [job(id=f"x{i}", title=f"Implementation Manager {i}", company=f"Co{i}",
                 description=CUSTOMER + " \u2014 a dash from the posting.") for i in range(20)]
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
     result = sb.build(tmp_path, today="2026-11-15", rules=rules)
     text = sb.render(result)
     assert "\u2014" not in text
-    assert text.count("\n## ") <= rules.max_shown + 1  # +1 for the "## Checks" heading
+    assert rules.max_shown is None  # no cap configured
+    assert text.count("\n## ") == 21  # twenty jobs plus the "## Checks" section
     assert "nothing is APPLY NOW" in text   # unknown eligibility is said plainly
 
 

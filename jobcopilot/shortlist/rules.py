@@ -58,7 +58,8 @@ class Rules:
         self.low = float(th.get("low_match", 0.15))
         self.review_min = float(th.get("review_min", 0.25))
         self.apply_min = float(th.get("apply_match", 0.35))
-        self.max_shown = int(th.get("max_shown", 12))
+        cap = th.get("max_shown")
+        self.max_shown = None if cap is None else int(cap)  # None: no cap
         self.portfolio = portfolio_items
         self.max_score = sum(2 * w for w, _ in self.groups.values()) or 1.0
 
