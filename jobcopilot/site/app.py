@@ -198,6 +198,9 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             payload["reason"] = reason
             if tags:
                 payload["tags"] = tags
+        if action == "apply" and (form.get("via", [""])[0]) == "pack":
+            # ARCH 8: which evidence went with which application
+            payload["pack"] = [e for e in form.get("evidence", []) if e][:6]
         store.append_event(store.events_path(), Event(ts=store.now_iso(), type=ACTIONS[action],
                                                       job_id=job_id, payload=payload))
         back = (form.get("back", [""])[0]).strip()
@@ -301,6 +304,76 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
             "dossiers": store.load_sidecar("dossiers.jsonl", data_dir),
             "visa_warning": sl.visa_rules_status(store.now_iso())["warning"]})
+
+    form_cache: dict[str, tuple[float, list | None]] = {}
+
+    def _form_questions(job) -> tuple[list[dict] | None, str]:
+        """The application form's questions: from the collector's sidecar, else read from the ATS now
+        (Greenhouse and Recruitee publish them). Kept for an hour; a failed read is not an error."""
+        import httpx
+
+        from jobcopilot import config
+        from jobcopilot.match import forms
+
+        known = forms.load_rows((data_dir or config.DATA_DIR) / "forms.jsonl").get(job.id)
+        if known is not None:
+            return known, ""
+        if job.ats not in forms.FORM_ATS:
+            return None, "This employer's form cannot be read in advance. Open the posting to see its questions."
+        hit = form_cache.get(job.id)
+        if hit is None or time.time() - hit[0] > 3600:
+            try:
+                with httpx.Client(timeout=8, follow_redirects=True) as client:
+                    hit = (time.time(), forms.read_form(job, client))
+            except httpx.HTTPError:
+                hit = (time.time(), None)
+            if len(form_cache) > 500:
+                form_cache.clear()
+            form_cache[job.id] = hit
+        if hit[1] is None:
+            return None, "The form could not be read just now. Open the posting to see its questions."
+        return hit[1], ("" if hit[1] else "The form asks no extra questions beyond the standard fields.")
+
+    def _pack(job_id: str):
+        from jobcopilot import config
+        from jobcopilot.apply import pack as ap
+        from jobcopilot.shortlist import build as sl
+
+        job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
+        if job is None:
+            raise HTTPException(404)
+        view = _shortlist_view("all")
+        found = next(((j, a) for j, a in view["assessed"] if j.get("id") == job_id), None)
+        if found is None:   # a job outside every market view (or dropped): assess it on its own
+            from jobcopilot.shortlist.rules import assess
+            d = job.to_dict()
+            found = (d, assess(d, view["rules"], "unknown"))
+        j, a = found
+        country = sl.job_country(job.to_dict())
+        questions, note = _form_questions(job)
+        # the confirmed status only: the shortlist's cautious assumption is never written as an answer
+        status = config.eligibility_status().get(country, "unknown")
+        return job, ap.build(dict(j, country=country or j.get("country", "")), a, view["rules"],
+                             questions=questions, form_note=note, owner_status=status)
+
+    @app.get("/jobs/{job_id}/pack")
+    def pack_page(job_id: str, request: Request, back: str = "/shortlist", _: None = Depends(auth)):
+        job, pack = _pack(job_id)
+        if not back.startswith("/") or back.startswith("//"):
+            back = "/shortlist"
+        decision = store.latest_decisions(store.read_events(store.events_path())).get(job_id, "")
+        return TEMPLATES.TemplateResponse(request, "pack.html", {"job": job, "pack": pack, "back": back,
+                                                                  "decision": decision, "active": "shortlist"})
+
+    @app.get("/jobs/{job_id}/pack.txt")
+    def pack_text(job_id: str, _: None = Depends(auth)):
+        from fastapi.responses import PlainTextResponse
+
+        from jobcopilot.apply import pack as ap
+
+        job, pack = _pack(job_id)
+        return PlainTextResponse(ap.as_text(pack), headers={
+            "Content-Disposition": f'attachment; filename="application-pack-{job_id}.txt"'})
 
     @app.get("/market")
     def market_page(request: Request, _: None = Depends(auth)):

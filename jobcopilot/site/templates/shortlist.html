@@ -27,6 +27,7 @@ ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; }
 .acts { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .6rem; }
 .acts form { display: inline-flex; gap: .3rem; flex-wrap: wrap; } .acts button, .acts select, .acts input { font: inherit; padding: .3rem .6rem; }
 .acts .go { background: #17692f; color: #fff; border: 0; border-radius: 6px; font-weight: 600; text-decoration: none; padding: .35rem .8rem; }
+.acts .prep { background: #0b4f9e; }
 .acts button.done { background: #1b1b1b; color: #fff; border: 0; border-radius: 6px; }
 .acts input[name=reason] { width: 9rem; }
 summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
@@ -102,6 +103,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
   </details>
   <div class="acts">
     {% if (j.url or '').startswith(("http://", "https://")) %}<a class="go" href="{{ j.url }}" rel="noopener noreferrer" target="_blank">Open the posting</a>{% endif %}
+    <a class="go prep" href="/jobs/{{ j.id }}/pack?back={{ back|urlencode }}">Prepare application</a>
     <form method="post" action="/jobs/{{ j.id }}/apply"><input type="hidden" name="back" value="{{ back }}"><button class="done">I applied</button></form>
     <form method="post" action="/jobs/{{ j.id }}/save"><input type="hidden" name="back" value="{{ back }}"><button>Save</button></form>
     <form method="post" action="/jobs/{{ j.id }}/skip">

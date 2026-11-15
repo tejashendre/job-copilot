@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application pack - Job Copilot</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 50rem; margin: 0 auto 3rem; padding: 0 1rem; color: #1b1b1b; }
+h1 { font-size: 1.35rem; margin: .6rem 0 .1rem; } h2 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+.meta { color: #555; font-size: .9rem; } .inf { color: #555; font-size: .85rem; }
+.step { border: 1px solid #ccc; border-radius: 8px; padding: .2rem 1rem .8rem; margin: .8rem 0; }
+.step h2 span { display: inline-block; width: 1.6rem; height: 1.6rem; line-height: 1.6rem; text-align: center; border-radius: 50%;
+                background: #1b1b1b; color: #fff; font-size: .85rem; margin-right: .4rem; }
+.warn { background: #fdeebc; border-radius: 6px; padding: .45rem .7rem; margin: .35rem 0; }
+textarea { width: 100%; box-sizing: border-box; font: 15px/1.5 system-ui, sans-serif; padding: .6rem; border: 1px solid #999; border-radius: 6px; }
+.q { border-top: 1px solid #e3e3e3; padding: .5rem 0; } .q b { display: block; }
+.req { color: #8a4b00; font-size: .8rem; font-weight: 600; } .none { color: #8a4b00; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+.btn, button { font: inherit; padding: .4rem .9rem; border-radius: 6px; border: 1px solid #999; background: #fff; color: #1b1b1b;
+               text-decoration: none; cursor: pointer; }
+.go { background: #17692f; color: #fff; border: 0; font-weight: 600; } .done { background: #1b1b1b; color: #fff; border: 0; }
+ul { margin: .3rem 0; padding-left: 1.25rem; } li { margin: .25rem 0; }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<p class="meta"><a href="{{ back }}">Back to the list</a></p>
+<h1>{{ job.title }}</h1>
+<p class="meta"><strong>{{ job.company }}</strong> - {{ job.location_raw or job.country }} - {{ pack.klass }}
+  {% if decision %}- you marked this job as <strong>{{ decision }}</strong>{% endif %}</p>
+<p class="inf">A draft for you to edit. Nothing on this page is sent to the employer: you apply on their site.</p>
+
+<div class="step">
+  <h2><span>1</span>Settle these first</h2>
+  {% for c in pack.checks %}<p class="warn">{{ c }}</p>{% endfor %}
+  {% if pack.gaps %}<p><strong>Gaps to be honest about:</strong></p><ul>{% for g in pack.gaps %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+</div>
+
+<div class="step">
+  <h2><span>2</span>Lead your CV with these points</h2>
+  <p class="inf">From your approved profile, in its own words, closest match first. Chosen and ordered, never reworded.</p>
+  <ul>{% for p in pack.cv_points %}<li>{{ p }}</li>{% else %}<li class="none">No profile point matches this posting closely. Use your standard CV.</li>{% endfor %}</ul>
+</div>
+
+<div class="step">
+  <h2><span>3</span>Cover note draft</h2>
+  <p class="inf">Edit it here, then copy it. The bracketed line is yours to write: no fact about the employer is invented.</p>
+  <textarea id="note" rows="17" spellcheck="true">{{ pack.cover_note }}</textarea>
+  <div class="row"><button type="button" data-copy="note">Copy the note</button><span class="inf" id="note-said" role="status"></span></div>
+  {% if pack.statements %}<p class="inf"><strong>Claim limits for what the draft says:</strong></p>
+  <ul class="inf">{% for s in pack.statements %}<li>{{ s.name }}: {{ s.limit }}</li>{% endfor %}</ul>{% endif %}
+</div>
+
+<div class="step">
+  <h2><span>4</span>What the form asks</h2>
+  {% if pack.questions %}
+    {% for q in pack.questions %}
+    <div class="q"><b>{{ q.label }}</b>{% if q.required %}<span class="req">required</span>{% endif %}
+      <div{% if q.source in ("no answer written", "not filled in", "") %} class="none"{% endif %}>{{ q.answer or "Answer this one yourself." }}</div></div>
+    {% endfor %}
+    <p class="inf">Answers come only from your own files (config/answers.yaml, config/eligibility.yaml). A question about your right to work is never answered for you unless you confirmed your status for that country.</p>
+  {% else %}<p>{{ pack.form_note or "No form questions are known for this job." }}</p>{% endif %}
+</div>
+
+<div class="step">
+  <h2><span>5</span>Apply, then record it</h2>
+  <div class="row">
+    {% if job.url.startswith(("http://", "https://")) %}<a class="btn go" href="{{ job.url }}" rel="noopener noreferrer" target="_blank">Open the employer's application page</a>{% endif %}
+    <a class="btn" href="/jobs/{{ job.id }}/pack.txt">Save this pack as a text file</a>
+  </div>
+  <form method="post" action="/jobs/{{ job.id }}/apply" class="row">
+    <input type="hidden" name="back" value="/applied"><input type="hidden" name="via" value="pack">
+    {% for s in pack.statements %}<input type="hidden" name="evidence" value="{{ s.name }}">{% endfor %}
+    <button class="done">I applied</button>
+    <span class="inf">Records the date and the evidence used, and starts the follow-up reminders.</span>
+  </form>
+</div>
+<script>
+// Copy button only: the page works without it (select the text and copy).
+document.querySelectorAll("[data-copy]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var box = document.getElementById(b.dataset.copy), said = document.getElementById(b.dataset.copy + "-said");
+    box.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(box.value) : Promise.reject()).then(
+      function () { said.textContent = "Copied."; },
+      function () { document.execCommand("copy"); said.textContent = "Copied."; });
+  });
+});
+</script>
+</body>
+</html>

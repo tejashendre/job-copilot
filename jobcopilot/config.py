@@ -42,6 +42,14 @@ def knockout_patterns() -> list[str]:
     return list(load_yaml("visa_rules.yaml").get("knockout") or [])
 
 
+def answers() -> dict:
+    """The owner's standard form answers and contact lines (config/answers.yaml); {} when the file is absent."""
+    try:
+        return load_yaml("answers.yaml")
+    except FileNotFoundError:
+        return {}
+
+
 def target_profile() -> dict:
     """Desired work, technical core and cold-sales wording, and the thresholds (config/target_profile.yaml)."""
     return load_yaml("target_profile.yaml")
