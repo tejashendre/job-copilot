@@ -1,0 +1,24 @@
+# Your right to work, per market. Filled by Tejas from his own records. Never inferred from
+# nationality, education, address or name. The shortlist never marks a job APPLY NOW for a market
+# that is still `unknown`.
+#
+# Values:
+#   confirmed_right_to_work  you can work there without sponsorship
+#   needs_sponsorship        you need a visa route; APPLY NOW only where the posting shows one (visa OPEN)
+#   unknown                  not filled in yet (the default)
+#
+# Keys are ISO country codes from config/preferences.yaml. Only Europe is used in this view.
+status_by_market:
+  DE: unknown
+  FR: unknown
+  GB: unknown
+  NL: unknown
+  IE: unknown
+  ES: unknown
+  IT: unknown
+  BE: unknown
+  CH: unknown
+  SE: unknown
+  PL: unknown
+  AT: unknown
+  PT: unknown

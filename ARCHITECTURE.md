@@ -39,6 +39,7 @@ by themselves. Tailored applications come later, on top of the same data.
 | M11 | Website | The job system on Tejas's site: Today page, actions, views |
 | M12 | Operations | Schedules, hosting, secrets, monitoring |
 | M13 | Governance | Claims, privacy, terms of service, human approval |
+| M14 | Shortlist | Daily reading list per market view: desired work (config/target_profile.yaml), eligibility from the owner's own facts (config/eligibility.yaml), class, interview pick from evidence types (config/portfolio.yaml). Rules only, no AI call. Writes data/shortlist_europe.md |
 
 ## 3. Data flow
 

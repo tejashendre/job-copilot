@@ -1,0 +1,61 @@
+# Evidence for interview picks. Edited by Tejas. Each item says what kind of evidence it is,
+# so no claim is stronger than its type. Never claim a deployment, a presales role or production
+# enterprise AI from an item that does not say so.
+#
+# evidence_type values:
+#   employment          a job held, with the employer's name (verified against the CV)
+#   independent_client  advisory work for clients, run by Tejas
+#   independent_system  a system Tejas built and tested alone or with AI assistance
+#   unverified          listed in the brief, not in the approved capability profile yet
+#
+# covers: desired-work groups from target_profile.yaml this item can speak to.
+
+projects:
+  - id: job_copilot
+    name: Job Copilot (job discovery and matching system)
+    evidence_type: independent_system
+    covers: [integration, prototyping, testing_oversight, process_transformation]
+    link: https://github.com/tejashendre/job-copilot
+    claim_limit: Personal system built with AI coding assistance. Not a customer deployment.
+
+  - id: dictate_local
+    name: Dictate Local (offline speech-to-text)
+    evidence_type: independent_system
+    covers: [prototyping, testing_oversight]
+    link: null
+    claim_limit: Personal system with 20 regression suites and measured quantisation choices. Not a customer deployment.
+
+  - id: zalando_partner
+    name: Zalando SE partner consulting (Berlin, Jan to Apr 2026)
+    evidence_type: employment
+    covers: [customer_discovery, process_transformation, value_roi, implementation, solution_design]
+    link: null
+    claim_limit: Partner case diagnosis and cross-functional coordination. Presented workflow-automation use cases; no claim of a deployed AI system.
+
+  - id: advisory_practice
+    name: Independent advisory practice (since Jan 2025)
+    evidence_type: independent_client
+    covers: [customer_discovery, solution_design, ai_adoption, implementation, value_roi]
+    link: null
+    claim_limit: Discovery, diagnosis, options and an execution system the client runs alone, for more than a dozen professionals.
+
+  - id: pitchbook_research
+    name: PitchBook research (Morningstar, Mar 2023 to Aug 2024)
+    evidence_type: employment
+    covers: [customer_discovery, value_roi, testing_oversight]
+    link: null
+    claim_limit: Research and source-quality work, 99 to 100% QA-rated. Not a sales or presales role.
+
+  - id: n8n_automations
+    name: n8n automations
+    evidence_type: unverified
+    covers: [integration, process_transformation]
+    link: null
+    claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.
+
+  - id: ai_video_pipeline
+    name: AI Video Pipeline
+    evidence_type: unverified
+    covers: [prototyping, integration]
+    link: null
+    claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.

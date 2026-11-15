@@ -1,0 +1,202 @@
+"""Daily shortlist for the Europe view: reads data/site_jobs.jsonl, writes data/shortlist_europe.md.
+
+Facts come from the posting and the visa engine. Inferences (score, class, pick) are labelled as such.
+Nothing is applied for or sent. The output is a reading list for Tejas.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from pathlib import Path
+
+from jobcopilot import config
+from jobcopilot.collect.common import country_from_location, country_iso
+from jobcopilot.shortlist.rules import CLASS_ORDER, APPLY_NOW, REVIEW, Rules, assess
+
+OUT_NAME = "shortlist_europe.md"
+
+
+def _clean(text: str) -> str:
+    """No em dash (U+2014) in anything written to the repo or shown to the user."""
+    return str(text or "").replace("\u2014", "-").replace("\n", " ").strip()
+
+
+def read_jobs(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def job_country(job: dict) -> str:
+    """Published country code, else the country named in the location. Empty when unclear."""
+    return (job.get("country") or "").upper() or country_iso(country_from_location(job.get("location_raw") or ""))
+
+
+def europe_jobs(jobs: list[dict], europe: set[str]) -> list[dict]:
+    out = []
+    for j in jobs:
+        c = job_country(j)
+        if c in europe:
+            j = dict(j, country=c)
+            out.append(j)
+    return out
+
+
+def responsibilities(description: str, limit: int = 4) -> list[str]:
+    """Lines from the posting's own responsibilities section, else sentences that say what the role does."""
+    text = description or ""
+    lines = [ln.strip(" -*•\t") for ln in re.split(r"\n+|(?<=\.)\s+(?=[A-Z])", text)]
+    lines = [ln for ln in lines if ln]
+    found, take = [], False
+    for ln in lines:
+        low = ln.lower()
+        if re.search(r"\b(responsibilit|what you.ll do|your role|you will|what you will do)", low):
+            take = True
+            if len(ln) < 60:
+                continue
+        if take and len(found) < limit and 25 <= len(ln) <= 260:
+            found.append(ln)
+    if not found:
+        found = [ln for ln in lines if re.search(r"\byou will\b|\byou\b.*\b(build|lead|own|drive)\b", ln, re.I)][:limit]
+    return [_clean(x) for x in found[:limit]]
+
+
+def _merge_same_role(pairs: list) -> list:
+    """The same title at the same employer in several cities is one row: (job, assessment, extra locations)."""
+    seen: dict[tuple, list] = {}
+    rows: list[list] = []
+    for j, a in pairs:
+        key = ((j.get("company") or "").strip().lower(), (j.get("title") or "").strip().lower())
+        if key in seen:
+            seen[key][2] += 1
+            continue
+        row = [j, a, 0]
+        seen[key] = row
+        rows.append(row)
+    return [tuple(r) for r in rows]
+
+
+def build(data_dir: Path, *, today: str = "", rules: Rules | None = None) -> dict:
+    profile = config.target_profile()
+    rules = rules or Rules(profile, config.portfolio())
+    owner = config.eligibility_status()
+    europe = set(config.preferences()["markets"]["europe"])
+    jobs = read_jobs(data_dir / "site_jobs.jsonl")
+    pool = europe_jobs(jobs, europe)
+
+    assessed = [(j, assess(j, rules, owner.get(job_country(j), "unknown"), today)) for j in pool]
+    shown = [(j, a) for j, a in assessed
+             if a.klass == APPLY_NOW or (a.klass == REVIEW and a.desired_score >= rules.review_min)]
+    shown.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -p[1].desired_score))
+    shown = _merge_same_role(shown)[:rules.max_shown]
+
+    counts = {}
+    for _, a in assessed:
+        counts[a.klass] = counts.get(a.klass, 0) + 1
+
+    # Ranking change against the S1-only order (the published s1_score), same pool, same size.
+    before = {j["id"] for j in sorted(pool, key=lambda j: -(j.get("s1_score") or 0))[:rules.max_shown]}
+    after = {j["id"] for j, _, _ in shown}
+
+    labels = _label_check(assessed, data_dir.parent)
+    return {"pool": len(pool), "published": len(jobs), "unplaced": sum(1 for j in jobs if not job_country(j)),
+            "counts": counts, "shown": shown, "before_after_overlap": len(before & after),
+            "labels": labels, "status": profile.get("status", "draft"), "owner": owner,
+            "today": today}
+
+
+def _label_check(assessed: list, root: Path) -> dict:
+    path = root / "config" / "eval_labels.csv"
+    if not path.exists():
+        return {"n": 0}
+    by_id = {j.get("id"): a for j, a in assessed}
+    labels: dict[str, set[str]] = {}
+    for row in csv.DictReader(path.open(encoding="utf-8")):
+        labels.setdefault(row.get("job_id", ""), set()).add((row.get("label") or "").strip().lower())
+    n = agree = 0
+    conflicts = [jid for jid, ls in labels.items() if len(ls) > 1 and jid]
+    for jid, ls in labels.items():
+        a = by_id.get(jid)
+        if a is None or len(ls) != 1:
+            continue
+        label = next(iter(ls))
+        n += 1
+        if label == "apply":
+            ok = a.klass in (APPLY_NOW, REVIEW)
+        elif label == "no":
+            ok = a.klass in ("SKIP", "TECHNICAL STRETCH")
+        else:
+            ok = True
+        agree += ok
+    return {"n": n, "agree": agree, "conflicts": conflicts}
+
+
+def render(result: dict) -> str:
+    c = result["counts"]
+    owner = result["owner"]
+    unknown = sorted(k for k, v in owner.items() if v == "unknown")
+    lines = [
+        "# Daily shortlist: Europe",
+        "",
+        f"Run date: {result['today'] or 'not set'}. Published jobs read: {result['published']}. "
+        f"Europe view: {result['pool']} jobs. Jobs with no clear country (not in this view): {result['unplaced']}.",
+        "",
+        f"Desired-work profile status: **{result['status']}**"
+        + (" (not yet approved by Tejas; scores are a draft)" if result["status"] != "approved" else ""),
+    ]
+    if unknown and not any(v != "unknown" for v in owner.values()):
+        lines += ["", "**No right to work is confirmed yet, so nothing is APPLY NOW.** Fill "
+                  "`config/eligibility.yaml` for your market; the list then updates on the next run."]
+    lines += ["",
+              "Counts by class: " + "; ".join(f"{k} {v}" for k, v in sorted(c.items(), key=lambda kv: CLASS_ORDER[kv[0]])),
+              f"Shown: {len(result['shown'])} (cap 12; fewer when fewer qualify). "
+              f"Overlap with the S1-only top list: {result['before_after_overlap']} of {len(result['shown'])}.",
+              ""]
+    if not result["shown"]:
+        lines += ["No job qualifies for this view today. Do not add weaker jobs to fill the list."]
+    for i, (j, a, extra) in enumerate(result["shown"], 1):
+        more = f" (also posted in {extra} other location{'s' if extra != 1 else ''})" if extra else ""
+        lines += [
+            f"## {i}. {_clean(j.get('title'))} at {_clean(j.get('company'))}{more}",
+            f"- **Class:** {a.klass} (inference from the rules; score {a.desired_score:.2f}, not a probability of hiring)",
+            f"- **Employer:** {_clean(j.get('company'))}   **Location:** {_clean(j.get('location_raw')) or j.get('country')}",
+            f"- **Apply at employer:** {_clean(j.get('url'))}",
+            f"- **Freshness (fact):** first seen {str(j.get('first_seen') or 'unknown')[:10]}; posted {str(j.get('posted_at') or 'date not given')[:10]}",
+            "- **Actual responsibilities (from the posting):**",
+        ]
+        r = responsibilities(j.get("description") or "")
+        lines += [f"  - {x}" for x in r] or ["  - none found in the posting text; read the posting"]
+        lines.append(f"- **Eligibility (fact + your config):** visa verdict {j.get('visa') or 'none'}; "
+                     f"state {a.eligibility}. {_clean(j.get('visa_reason'))[:200]}")
+        lines.append("- **Matching evidence (inference):** " + ("; ".join(a.evidence) if a.evidence else "none in portfolio"))
+        lines.append("- **Missing or unclear:** " + ("; ".join(a.gaps) if a.gaps else "nothing flagged"))
+        for q in a.questions:
+            lines.append(f"- **To clarify:** {_clean(q)}")
+        lines.append(f"- **Interview pick (inference):** {a.project or 'none; do not claim a project'}")
+        if a.claim_limit:
+            lines.append(f"  - Claim limit: {a.claim_limit}")
+        lines.append("- **Why it deserves attention (inference):** " + "; ".join(a.reasons))
+        lines.append("")
+    lab = result["labels"]
+    lines += ["## Checks", ""]
+    lines.append(f"- Labelled jobs in the published set: {lab.get('n', 0)}; "
+                 f"agreement with the rules: {lab.get('agree', 0)} of {lab.get('n', 0)}. Too few to measure accuracy.")
+    if lab.get("conflicts"):
+        lines.append(f"- Labels that disagree with each other (fix before measuring): {', '.join(lab['conflicts'])}")
+    lines.append("- Nothing here is applied for, sent or submitted. Drafts and reading only.")
+    return _clean_block("\n".join(lines)) + "\n"
+
+
+def _clean_block(text: str) -> str:
+    return text.replace("\u2014", "-")
+
+
+def write(data_dir: Path, *, today: str = "") -> dict:
+    result = build(data_dir, today=today)
+    out = data_dir / OUT_NAME
+    out.write_text(render(result), encoding="utf-8")
+    result["path"] = str(out)
+    return result

@@ -1,0 +1,158 @@
+"""Shortlist rules and the Europe view. Uses the real config files, so a config edit that breaks a rule fails here."""
+
+import json
+
+import pytest
+
+from jobcopilot import config
+from jobcopilot.shortlist import build as sb
+from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, SKIP, STRETCH, Rules, assess, eligibility_state
+
+
+@pytest.fixture(scope="module")
+def rules():
+    return Rules(config.target_profile(), config.portfolio())
+
+
+CUSTOMER = ("You will run customer discovery with business stakeholders, map their processes, scope AI "
+            "prototypes and demos, integrate them with APIs, drive adoption and measure the business value (ROI).")
+TECH = ("You will design and build backend services on Kubernetes, write unit tests and code reviews, "
+        "run model training on GPU clusters and own infrastructure as code with Terraform.")
+
+
+def job(**kw):
+    base = {"id": "j1", "title": "Solutions Engineer", "company": "Acme", "country": "DE", "visa": "CHECK",
+            "description": CUSTOMER, "knockout_question": "", "years_asked": None, "languages_required": [],
+            "location_raw": "Berlin", "url": "https://example.com/j1", "first_seen": "2026-11-10T00:00:00+00:00"}
+    base.update(kw)
+    return base
+
+
+# Difficult pairs from the brief: customer-facing AI roles must survive, backend AI roles must not be APPLY NOW.
+
+@pytest.mark.parametrize("title", ["AI Solutions Engineer", "Customer Engineer", "Forward Deployed Engineer, AI",
+                                   "Implementation Consultant", "AI Transformation Analyst"])
+def test_customer_facing_roles_are_not_dropped_by_title(rules, title):
+    a = assess(job(title=title), rules, "confirmed_right_to_work")
+    assert a.klass != SKIP
+    assert a.klass == APPLY_NOW
+
+
+def test_backend_ai_engineer_is_technical_stretch_not_apply(rules):
+    # Customer words plus heavy technical core: worth a look, never APPLY NOW.
+    a = assess(job(title="AI Engineer", description=CUSTOMER + " " + TECH), rules, "confirmed_right_to_work")
+    assert a.klass == STRETCH
+    assert a.tech_hits >= 3
+
+
+def test_pure_backend_role_with_no_customer_work_is_skipped(rules):
+    a = assess(job(title="AI Engineer", description=TECH), rules, "confirmed_right_to_work")
+    assert a.klass == SKIP
+
+
+def test_cold_sales_title_is_skipped(rules):
+    a = assess(job(title="Business Development Representative", description=CUSTOMER), rules, "confirmed_right_to_work")
+    assert a.klass == SKIP
+    assert "cold-sales role in the title" in a.reasons[-1]
+
+
+def test_cold_sales_word_only_in_description_asks_a_question_instead_of_skipping(rules):
+    text = CUSTOMER + " We do not do cold calling; you consult with existing clients."
+    a = assess(job(title="Solutions Consultant", description=text), rules, "confirmed_right_to_work")
+    assert a.klass != SKIP
+    assert any("outbound or consultative" in q for q in a.questions)
+
+
+def test_soft_requirements_never_block(rules):
+    a = assess(job(years_asked=5, languages_required=["fr"], knockout_question=""), rules, "confirmed_right_to_work")
+    assert a.klass != SKIP
+    assert any("never blocks" in g for g in a.gaps)
+
+
+def test_implausible_years_are_a_question_not_a_fact(rules):
+    a = assess(job(years_asked=25), rules, "confirmed_right_to_work")
+    assert any("parsing error" in q for q in a.questions)
+    assert not any("asks 25 years" in g for g in a.gaps)
+
+
+# Eligibility is the owner's fact, never inferred.
+
+def test_unknown_eligibility_is_never_apply_now(rules):
+    a = assess(job(), rules, "unknown")
+    assert a.eligibility == "unconfirmed"
+    assert a.klass == REVIEW
+    assert any("right to work" in q for q in a.questions)
+
+
+def test_confirmed_right_to_work_allows_apply_now(rules):
+    assert assess(job(), rules, "confirmed_right_to_work").klass == APPLY_NOW
+
+
+def test_sponsorship_needed_needs_an_open_route(rules):
+    assert assess(job(visa="OPEN"), rules, "needs_sponsorship").klass == APPLY_NOW
+    assert assess(job(visa="CHECK"), rules, "needs_sponsorship").klass == REVIEW
+
+
+def test_closed_visa_route_is_skipped_whatever_the_owner_status(rules):
+    assert assess(job(visa="CLOSED"), rules, "confirmed_right_to_work").klass == SKIP
+
+
+def test_eligibility_state_table():
+    assert eligibility_state("CLOSED", "confirmed_right_to_work") == "closed"
+    assert eligibility_state("CHECK", "confirmed_right_to_work") == "eligible"
+    assert eligibility_state("OPEN", "needs_sponsorship") == "route_open"
+    assert eligibility_state("CHECK", "needs_sponsorship") == "unconfirmed"
+    assert eligibility_state("OPEN", "unknown") == "unconfirmed"
+
+
+def test_unverified_evidence_is_never_the_interview_pick(rules):
+    # n8n and AI Video Pipeline cover integration and prototyping; they must not be picked.
+    a = assess(job(description=CUSTOMER + " Integrate with n8n workflows and video prototypes."), rules, "confirmed_right_to_work")
+    assert "n8n" not in a.project and "Video" not in a.project
+    assert any("[unverified]" in e for e in a.evidence)
+
+
+def test_claim_limit_comes_with_the_pick(rules):
+    a = assess(job(), rules, "confirmed_right_to_work")
+    assert a.project
+    assert a.claim_limit
+
+
+def test_score_is_between_zero_and_one(rules):
+    s, _ = rules.score(CUSTOMER * 50)
+    assert 0 <= s <= 1
+
+
+# The Europe view.
+
+def test_country_is_taken_from_location_when_the_code_is_missing():
+    assert sb.job_country({"country": "", "location_raw": "Berlin, Germany"}) == "DE"
+    assert sb.job_country({"country": "fr", "location_raw": ""}) == "FR"
+    assert sb.job_country({"country": "", "location_raw": "Remote"}) == ""
+
+
+def test_same_role_in_two_cities_is_one_row(rules):
+    a = assess(job(), rules, "confirmed_right_to_work")
+    pairs = [(job(id="a", location_raw="Munich"), a), (job(id="b", location_raw="Hamburg"), a)]
+    rows = sb._merge_same_role(pairs)
+    assert len(rows) == 1
+    assert rows[0][2] == 1
+
+
+def test_render_has_no_em_dash_and_respects_the_cap(tmp_path, rules):
+    jobs = [job(id=f"x{i}", title=f"Implementation Manager {i}", company=f"Co{i}",
+                description=CUSTOMER + " \u2014 a dash from the posting.") for i in range(20)]
+    (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
+    result = sb.build(tmp_path, today="2026-11-15", rules=rules)
+    text = sb.render(result)
+    assert "\u2014" not in text
+    assert text.count("\n## ") <= rules.max_shown + 1  # +1 for the "## Checks" heading
+    assert "nothing is APPLY NOW" in text   # unknown eligibility is said plainly
+
+
+def test_write_creates_the_daily_file(tmp_path):
+    (tmp_path / "site_jobs.jsonl").write_text(json.dumps(job(id="z")) + "\n", encoding="utf-8")
+    res = sb.write(tmp_path, today="2026-11-15")
+    out = tmp_path / sb.OUT_NAME
+    assert out.exists()
+    assert res["pool"] == 1
