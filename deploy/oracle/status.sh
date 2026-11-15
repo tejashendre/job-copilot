@@ -8,7 +8,7 @@ REPO=${REPO:-/opt/jobcopilot}
 HOST=${1:-}
 # No hostname given: take the one Nginx serves for the site (the server that proxies to port 8000).
 if [ -z "$HOST" ]; then
-  conf=$(grep -rlE 'proxy_pass\s+http://127\.0\.0\.1:8000' /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null | head -n 1)
+  conf=$(grep -RlE 'proxy_pass\s+http://127\.0\.0\.1:8000' /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null | head -n 1)
   if [ -n "$conf" ]; then
     HOST=$(grep -hE '^\s*server_name\s' "$conf" | head -n 1 | awk '{print $2}' | tr -d ';')
   fi
@@ -45,7 +45,7 @@ if [ -n "$HOST" ]; then
   echo | timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "$HOST" 2>/dev/null \
     | openssl x509 -noout -subject -issuer -enddate -ext subjectAltName 2>/dev/null | sed 's/^/  /'
   echo "nginx server_name lines:"
-  grep -rhE '^\s*(server_name|listen|ssl_certificate)\s' /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null | sort | uniq -c | sed 's/^/  /'
+  grep -RhE '^\s*(server_name|listen|ssl_certificate)\s' /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null | sort | uniq -c | sed 's/^/  /'
   echo "nginx -t: $(nginx -t 2>&1 | tr '\n' ' ')"
 fi
 echo "site log (last 15 lines):"
