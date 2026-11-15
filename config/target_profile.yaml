@@ -23,6 +23,13 @@ desired_work:
 technical_core:
   min_hits: 3
   phrases: [kubernetes, terraform, microservices, distributed systems, cuda, gpu, pytorch, model training, fine-tuning, pre-training, backend services, low-latency, unit tests, code reviews, infrastructure as code]
+  # A title that names research or device engineering is TECHNICAL STRETCH whatever the description says.
+  title_phrases: [scientist, research engineer, researcher, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer]
+
+# Titles from another profession. They matched general words (implementation, process, integration) on the
+# first real run (15 Nov 2026) without being the work you want. SKIP, with the reason recorded. Edit freely.
+other_professions:
+  title_phrases: [hr, human resources, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control]
 
 # Wording that means the job is cold outbound sales. Any hit makes the role SKIP.
 # Consultative sales (discovery, solution scoping) is not in this list.

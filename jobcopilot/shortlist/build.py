@@ -69,7 +69,7 @@ def _merge_same_role(pairs: list) -> list:
     seen: dict[tuple, list] = {}
     rows: list[list] = []
     for j, a in pairs:
-        key = ((j.get("company") or "").strip().lower(), (j.get("title") or "").strip().lower())
+        key = (re.sub(r"[^a-z0-9]", "", (j.get("company") or "").lower()), (j.get("title") or "").strip().lower())
         if key in seen:
             seen[key][2] += 1
             continue

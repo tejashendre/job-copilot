@@ -175,3 +175,35 @@ def test_rows_hide_decided_jobs_and_filter_by_country(rules):
     v = sb.view(jobs, rules=rules)
     assert [j["id"] for j, _, _ in sb.rows(v["assessed"], rules, hidden={"a"})] == ["b"]
     assert [j["id"] for j, _, _ in sb.rows(v["assessed"], rules, country="DE")] == ["a"]
+
+
+# Relevance fixes from the first real run (15 Nov 2026): these titles were shown and should not have been.
+
+@pytest.mark.parametrize("title", ["HR Operations Manager", "M&A Counsel", "International SOX Compliance Analyst",
+                                   "Product Designer", "Employee Experience Manager"])
+def test_another_profession_is_skipped_even_with_matching_words(rules, title):
+    a = assess(job(title=title), rules, "confirmed_right_to_work")
+    assert a.klass == SKIP and "another profession" in a.reasons[-1]
+
+
+@pytest.mark.parametrize("title", ["AI Scientist - Agentic Engineering", "Research Engineer - Tokenizer & Protocols",
+                                   "AI Phone - Android / AOSP Engineer", "QA Engineer", "RAI Robot Learning Engineer"])
+def test_research_and_device_titles_are_technical_stretch(rules, title):
+    assert assess(job(title=title), rules, "confirmed_right_to_work").klass == STRETCH
+
+
+@pytest.mark.parametrize("title", ["AI Deployment Strategist, Science - EMEA", "Chief of Staff", "Thrive Implementation Lead",
+                                   "AI Onboarding Specialist", "Legal AI Implementation Consultant"[6:]])
+def test_target_titles_are_not_caught_by_the_new_lists(rules, title):
+    assert assess(job(title=title), rules, "confirmed_right_to_work").klass == APPLY_NOW
+
+
+def test_same_employer_spelled_two_ways_is_one_row(rules):
+    a = assess(job(), rules, "confirmed_right_to_work")
+    pairs = [(job(id="a", company="Mistral AI"), a), (job(id="b", company="Mistral.ai"), a)]
+    assert len(sb._merge_same_role(pairs)) == 1
+
+
+def test_senior_title_is_a_gap_not_a_drop(rules):
+    a = assess(job(seniority="senior"), rules, "confirmed_right_to_work")
+    assert a.klass == APPLY_NOW and any("senior" in g for g in a.gaps)

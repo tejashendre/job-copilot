@@ -53,6 +53,8 @@ class Rules:
         tech = profile.get("technical_core") or {}
         self.tech_re = _pattern(list(tech.get("phrases") or []))
         self.tech_min = int(tech.get("min_hits", 3))
+        self.tech_title_re = _pattern(list(tech.get("title_phrases") or ["\x00"]))
+        self.other_re = _pattern(list((profile.get("other_professions") or {}).get("title_phrases") or ["\x00"]))
         self.cold_re = _pattern(list((profile.get("cold_sales") or {}).get("phrases") or []))
         th = profile.get("thresholds") or {}
         self.low = float(th.get("low_match", 0.15))
@@ -106,7 +108,10 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     text = f"{job.get('title') or ''}\n{job.get('description') or ''}"
     score, hits = rules.score(text)
     tech = len(rules.tech_re.findall(text))
-    cold_title = rules.cold_re.findall(job.get("title") or "")
+    title = job.get("title") or ""
+    cold_title = rules.cold_re.findall(title)
+    other = rules.other_re.findall(title)
+    tech_title = rules.tech_title_re.findall(title)
     cold_desc = sorted({c.lower() for c in rules.cold_re.findall(job.get("description") or "")} - {c.lower() for c in cold_title})
     visa = (job.get("visa") or "").upper()
     elig = eligibility_state(visa, owner_status)
@@ -125,6 +130,8 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
             a.questions.append(f"posting shows {years} years asked; that looks like a parsing error, check the posting")
         else:
             a.gaps.append(f"asks {years} years (soft requirement, never blocks; your years in this area are not in the profile)")
+    if (job.get("seniority") or "") in ("senior", "executive"):
+        a.gaps.append(f"title level reads {job['seniority']} (soft, never blocks; you are early-career)")
     langs = job.get("languages_required") or []
     if langs:
         a.gaps.append("languages named: " + ", ".join(str(x) for x in langs) + " (check your level)")
@@ -137,9 +144,15 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     elif cold_title:
         a.klass = SKIP
         a.reasons.append("cold-sales role in the title: " + ", ".join(sorted({c.lower() for c in cold_title})))
+    elif other:
+        a.klass = SKIP
+        a.reasons.append("title is another profession: " + ", ".join(sorted({o.lower() for o in other})))
     elif score < rules.low:
         a.klass = SKIP
         a.reasons.append(f"score below {rules.low}: few of your desired responsibilities in the posting")
+    elif tech_title:
+        a.klass = STRETCH
+        a.reasons.append("title names research or device engineering: " + ", ".join(sorted({t.lower() for t in tech_title})))
     elif tech >= rules.tech_min:
         a.klass = STRETCH
         a.reasons.append(f"technical core: {tech} build or infrastructure terms; worth a look, not an application")
