@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortlist - Job Copilot</title>
+<style>
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
+.job { border: 1px solid #ccc; border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
+.meta { color: #555; font-size: .9rem; }
+.badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; }
+.apply { background: #cfeed6; } .review { background: #fdeebc; } .stretch { background: #dde7f7; }
+.tabs a { margin-right: 1rem; } .tabs .on { font-weight: 700; text-decoration: none; color: inherit; }
+.note { background: #f4f4f4; border-radius: 6px; padding: .5rem .75rem; font-size: .9rem; }
+.ask { color: #8a4b00; } .inf { color: #555; font-size: .85rem; }
+form { display: inline; } button { cursor: pointer; } input[name=reason] { width: 10rem; }
+ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; } .job form { margin-top: .4rem; }
+summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+@media (max-width: 600px) { body { font-size: 15px; margin: .5rem auto; } input[name=reason] { width: 7rem; } }
+</style>
+</head>
+<body>
+<h1>Europe shortlist</h1>
+<p class="meta">{{ pool }} Europe jobs read. You have marked {{ applied }} as applied. <a href="/">Back to Today</a></p>
+<p class="note">
+The class and score are rule results, not a probability of being hired. Nothing is submitted for you:
+"I applied" only records that you applied on the employer's site.
+{% if status != "approved" %}<br>The desired-work profile is a <strong>draft</strong> (config/target_profile.yaml).{% endif %}
+{% if unknown_markets and assume == "needs_sponsorship" %}<br>Your right to work is not confirmed in config/eligibility.yaml, so this page
+assumes you need a visa route: APPLY NOW means a strong match where the visa engine found an open route.{% endif %}
+</p>
+<p class="tabs">
+  <a href="/shortlist{% if country %}?country={{ country }}{% endif %}"{% if not show %} class="on"{% endif %}>Apply now + review ({{ counts.both }})</a>
+  <a href="/shortlist?show=apply{% if country %}&country={{ country }}{% endif %}"{% if show == "apply" %} class="on"{% endif %}>Apply now ({{ counts.apply }})</a>
+  <a href="/shortlist?show=review{% if country %}&country={{ country }}{% endif %}"{% if show == "review" %} class="on"{% endif %}>Review / clarify ({{ counts.review }})</a>
+  <a href="/shortlist?show=stretch{% if country %}&country={{ country }}{% endif %}"{% if show == "stretch" %} class="on"{% endif %}>Technical stretch ({{ counts.stretch }})</a>
+</p>
+<form method="get" action="/shortlist">
+  {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+  <label>Country <select name="country"><option value="">all of Europe</option>
+    {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <button>Filter</button>
+</form>
+{% for it in items %}{% set j = it.job %}{% set a = it.a %}
+<div class="job" id="job-{{ j.id }}">
+  <span class="badge {{ 'apply' if a.klass == 'APPLY NOW' else ('stretch' if a.klass == 'TECHNICAL STRETCH' else 'review') }}">{{ a.klass }}</span>
+  {% if it.saved %}<span class="badge review">saved</span>{% endif %}
+  <strong>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
+  <div class="meta">
+    {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}
+    - first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}
+    - match {{ '%.2f'|format(a.desired_score) }}
+    {% if j.salary_eur_year %}- about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}
+  </div>
+  <p><strong>What the job is (from the posting):</strong></p>
+  <ul>{% for d in it.duties %}<li>{{ d }}</li>{% else %}<li>No responsibilities section found. Read the posting.</li>{% endfor %}</ul>
+  <p><strong>Eligibility:</strong> visa {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason[:220] }}{% endif %}</p>
+  {% for q in a.questions %}<p class="ask"><strong>Clarify first:</strong> {{ q }}</p>{% endfor %}
+  {% if a.gaps %}<p><strong>Gaps to be honest about:</strong> {{ a.gaps|join("; ") }}</p>{% endif %}
+  <p><strong>Talk about:</strong> {{ a.project or 'no matching project; do not claim one' }}
+    {% if a.claim_limit %}<br><span class="inf">Claim limit: {{ a.claim_limit }}</span>{% endif %}</p>
+  <p class="inf">Why it is here (rule result): {{ a.reasons|join("; ") }}</p>
+  <details>
+    <summary>Evidence and full description</summary>
+    <p class="inf">Evidence that covers this job: {{ a.evidence|join("; ") or 'none' }}</p>
+    <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
+  </details>
+  <form method="post" action="/jobs/{{ j.id }}/apply"><input type="hidden" name="back" value="{{ back }}"><button>I applied</button></form>
+  <form method="post" action="/jobs/{{ j.id }}/save"><input type="hidden" name="back" value="{{ back }}"><button>Save</button></form>
+  <form method="post" action="/jobs/{{ j.id }}/skip">
+    <input type="hidden" name="back" value="{{ back }}">
+    <select name="tag" aria-label="skip reason"><option value="">why skip?</option>
+      {% for tag, text in reasons.items() %}<option value="{{ tag }}">{{ text }}</option>{% endfor %}</select>
+    <input name="reason" placeholder="or a note"><button>Skip</button>
+  </form>
+</div>
+{% else %}
+<p>No job qualifies in this view right now. Weaker jobs are not added to fill the page.</p>
+{% endfor %}
+</body>
+</html>

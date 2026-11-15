@@ -100,8 +100,9 @@ def pick_project(rules: Rules, matched: set[str]) -> tuple[str, str, list[str]]:
     return best["name"], best.get("claim_limit", ""), evidence
 
 
-def assess(job: dict, rules: Rules, owner_status: str, today: str = "") -> Assessment:
-    """Classify one job. `job` is a dict from site_jobs.jsonl (see collect/publish.py)."""
+def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assumed: bool = False) -> Assessment:
+    """Classify one job. `job` is a dict from site_jobs.jsonl (see collect/publish.py).
+    `assumed` says `owner_status` is the configured assumption for an unknown market, not a confirmed fact."""
     text = f"{job.get('title') or ''}\n{job.get('description') or ''}"
     score, hits = rules.score(text)
     tech = len(rules.tech_re.findall(text))
@@ -144,17 +145,24 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "") -> Asses
         a.reasons.append(f"technical core: {tech} build or infrastructure terms; worth a look, not an application")
     elif elig == "unconfirmed":
         a.klass = REVIEW
-        a.questions.append(f"confirm your right to work in {job.get('country') or 'this country'} (config/eligibility.yaml)")
+        where = job.get("country") or "this country"
+        if assumed:
+            a.questions.append(f"no open visa route found for this posting; confirm your right to work in {where} "
+                               "or ask the employer about sponsorship before applying")
+        else:
+            a.questions.append(f"confirm your right to work in {where} (config/eligibility.yaml)")
     elif job.get("knockout_question"):
         a.klass = REVIEW
     elif score >= rules.apply_min:
         a.klass = APPLY_NOW
     else:
         a.klass = REVIEW
+        a.reasons.append(f"match below the APPLY NOW line ({rules.apply_min}): read the posting before deciding")
     if cold_desc and a.klass != SKIP:
         a.questions.append("description mentions " + ", ".join(cold_desc) + "; check whether the job is outbound or consultative")
     if a.klass == REVIEW and elig == "unconfirmed":
         a.reasons.append("eligibility not confirmed for this market")
     if elig == "route_open":
-        a.reasons.append("posting shows a sponsorship route (visa OPEN); owner needs sponsorship")
+        a.reasons.append("visa engine found an open route (visa OPEN)"
+                         + ("; assumed that you need one, not confirmed in config/eligibility.yaml" if assumed else ""))
     return a

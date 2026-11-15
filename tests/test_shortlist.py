@@ -148,7 +148,7 @@ def test_render_has_no_em_dash_and_shows_every_qualifying_job(tmp_path, rules):
     assert "\u2014" not in text
     assert rules.max_shown is None  # no cap configured
     assert text.count("\n## ") == 21  # twenty jobs plus the "## Checks" section
-    assert "nothing is APPLY NOW" in text   # unknown eligibility is said plainly
+    assert "assumes you need a visa route" in text   # the assumption for unknown markets is said plainly
 
 
 def test_write_creates_the_daily_file(tmp_path):
@@ -157,3 +157,21 @@ def test_write_creates_the_daily_file(tmp_path):
     out = tmp_path / sb.OUT_NAME
     assert out.exists()
     assert res["pool"] == 1
+
+
+def test_unknown_market_uses_the_configured_cautious_assumption(tmp_path, rules):
+    assert config.eligibility_assumption() == "needs_sponsorship"
+    jobs = [job(id="open", title="Implementation Manager", company="A", visa="OPEN"),
+            job(id="check", title="Implementation Consultant", company="B", visa="CHECK")]
+    by_id = {j["id"]: a for j, a in sb.view(jobs, rules=rules)["assessed"]}
+    assert by_id["open"].klass == APPLY_NOW       # a route is open on the posting
+    assert "assumed" in " ".join(by_id["open"].reasons)
+    assert by_id["check"].klass == REVIEW          # no route shown: never APPLY NOW on an assumption
+    assert any("sponsorship" in q for q in by_id["check"].questions)
+
+
+def test_rows_hide_decided_jobs_and_filter_by_country(rules):
+    jobs = [job(id="a", company="A", visa="OPEN"), job(id="b", company="B", visa="OPEN", country="FR")]
+    v = sb.view(jobs, rules=rules)
+    assert [j["id"] for j, _, _ in sb.rows(v["assessed"], rules, hidden={"a"})] == ["b"]
+    assert [j["id"] for j, _, _ in sb.rows(v["assessed"], rules, country="DE")] == ["a"]

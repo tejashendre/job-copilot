@@ -66,3 +66,22 @@ def test_workflow_keeps_the_working_file_in_the_cache_and_force_pushes_one_orpha
     publish_step = text[text.index("name: Publish"):]
     assert "jobs_live" not in publish_step                       # the full working file never goes to git
     assert "site_jobs.jsonl" in publish_step and "companies.csv" in publish_step
+
+
+def test_europe_reserve_adds_europe_jobs_the_global_list_left_out():
+    us = [_job(i, visa="OPEN", s1_score=0.9, country="US") for i in range(1, 6)]
+    eu = [_job(i, visa="CHECK", s1_score=0.5 - i / 100, country="DE") for i in range(6, 11)]
+    site = publish.SiteSet(3, europe={"DE"}, max_jobs_europe=2)
+    for j in us + eu:
+        site.add(j)
+    out = site.jobs()
+    assert [j.country for j in out] == ["US", "US", "US", "DE", "DE"]      # global three, then the reserve
+    assert [j.external_id for j in out[3:]] == ["6", "7"]                    # the best two Europe jobs
+    assert len({j.id for j in out}) == len(out)                              # no job twice
+
+
+def test_europe_reserve_is_off_without_a_size_and_set_in_preferences():
+    jobs = [_job(1, visa="OPEN", s1_score=0.9, country="US"), _job(2, visa="CHECK", s1_score=0.1, country="DE")]
+    assert [j.external_id for j in publish.site_jobs(jobs, max_jobs=1)] == ["1"]
+    europe, size = publish.europe_from_config()
+    assert "DE" in europe and size == 3000

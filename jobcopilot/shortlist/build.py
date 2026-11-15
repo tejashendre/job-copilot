@@ -79,35 +79,48 @@ def _merge_same_role(pairs: list) -> list:
     return [tuple(r) for r in rows]
 
 
-def build(data_dir: Path, *, today: str = "", rules: Rules | None = None) -> dict:
+def view(jobs: list[dict], *, rules: Rules | None = None) -> dict:
+    """Every Europe job with its assessment. Shared by the daily file and the website page."""
     profile = config.target_profile()
     rules = rules or Rules(profile, config.portfolio())
     owner = config.eligibility_status()
+    assume = config.eligibility_assumption()
     europe = set(config.preferences()["markets"]["europe"])
-    jobs = read_jobs(data_dir / "site_jobs.jsonl")
     pool = europe_jobs(jobs, europe)
+    assessed = []
+    for j in pool:
+        status = owner.get(j["country"], "unknown")
+        assumed = status == "unknown" and assume != "unknown"
+        assessed.append((j, assess(j, rules, assume if assumed else status, assumed=assumed)))
+    return {"rules": rules, "pool": pool, "assessed": assessed, "published": len(jobs),
+            "unplaced": sum(1 for j in jobs if not job_country(j)), "status": profile.get("status", "draft"),
+            "owner": owner, "assume": assume}
 
-    assessed = [(j, assess(j, rules, owner.get(job_country(j), "unknown"), today)) for j in pool]
-    shown = [(j, a) for j, a in assessed
-             if a.klass == APPLY_NOW or (a.klass == REVIEW and a.desired_score >= rules.review_min)]
-    shown.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -p[1].desired_score))
-    shown = _merge_same_role(shown)
-    if rules.max_shown is not None:
-        shown = shown[:rules.max_shown]
 
-    counts = {}
+def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), hidden=frozenset(), country: str = "") -> list:
+    """Rows to show, best first: (job, assessment, extra locations). REVIEW needs the review_min score.
+    No cap unless target_profile.thresholds.max_shown is a number."""
+    picked = [(j, a) for j, a in assessed
+              if a.klass in classes and j.get("id") not in hidden and (not country or j.get("country") == country)
+              and (a.klass != REVIEW or a.desired_score >= rules.review_min)]
+    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -p[1].desired_score))
+    out = _merge_same_role(picked)
+    return out if rules.max_shown is None else out[:rules.max_shown]
+
+
+def build(data_dir: Path, *, today: str = "", rules: Rules | None = None) -> dict:
+    result = view(read_jobs(data_dir / "site_jobs.jsonl"), rules=rules)
+    rules, pool, assessed = result["rules"], result["pool"], result["assessed"]
+    shown = rows(assessed, rules)
+    counts: dict[str, int] = {}
     for _, a in assessed:
         counts[a.klass] = counts.get(a.klass, 0) + 1
-
     # Ranking change against the S1-only order (the published s1_score), same pool, same size.
     before = {j["id"] for j in sorted(pool, key=lambda j: -(j.get("s1_score") or 0))[:len(shown)]}
     after = {j["id"] for j, _, _ in shown}
-
-    labels = _label_check(assessed, data_dir.parent)
-    return {"pool": len(pool), "published": len(jobs), "unplaced": sum(1 for j in jobs if not job_country(j)),
-            "counts": counts, "shown": shown, "before_after_overlap": len(before & after),
-            "labels": labels, "status": profile.get("status", "draft"), "owner": owner,
-            "today": today}
+    result.update(pool=len(pool), counts=counts, shown=shown, before_after_overlap=len(before & after),
+                  labels=_label_check(assessed, data_dir.parent), today=today)
+    return result
 
 
 def _label_check(assessed: list, root: Path) -> dict:
@@ -149,9 +162,13 @@ def render(result: dict) -> str:
         f"Desired-work profile status: **{result['status']}**"
         + (" (not yet approved by Tejas; scores are a draft)" if result["status"] != "approved" else ""),
     ]
-    if unknown and not any(v != "unknown" for v in owner.values()):
-        lines += ["", "**No right to work is confirmed yet, so nothing is APPLY NOW.** Fill "
-                  "`config/eligibility.yaml` for your market; the list then updates on the next run."]
+    if unknown and result.get("assume") == "needs_sponsorship":
+        lines += ["", "**Right to work is not confirmed for: " + ", ".join(unknown) + " and every unlisted market.** "
+                  "For those the list assumes you need a visa route (the cautious reading): APPLY NOW means a strong "
+                  "match where the visa engine found an open route. Edit `config/eligibility.yaml` to change this."]
+    elif unknown:
+        lines += ["", "**No right to work is confirmed for some markets, so nothing there is APPLY NOW.** Fill "
+                  "`config/eligibility.yaml`; the list then updates on the next run."]
     lines += ["",
               "Counts by class: " + "; ".join(f"{k} {v}" for k, v in sorted(c.items(), key=lambda kv: CLASS_ORDER[kv[0]])),
               f"Shown: {len(result['shown'])} (no cap: every job above the relevance thresholds). "

@@ -200,6 +200,55 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
                 payload["tags"] = tags
         store.append_event(store.events_path(), Event(ts=store.now_iso(), type=ACTIONS[action],
                                                       job_id=job_id, payload=payload))
-        return RedirectResponse("/?all=1", status_code=303)
+        back = (form.get("back", [""])[0]).strip()
+        if not back.startswith("/") or back.startswith("//"):   # only redirect within this site
+            back = "/?all=1"
+        return RedirectResponse(back, status_code=303)
+
+    shortlist_cache: dict = {}
+
+    def _shortlist_view() -> dict:
+        """The assessed Europe view, recomputed only when the published file changes."""
+        from jobcopilot import config
+        from jobcopilot.shortlist import build as sl
+
+        folder = data_dir or config.DATA_DIR
+        path = folder / "site_jobs.jsonl"
+        if not path.exists():
+            path = folder / "jobs_live.jsonl"
+        stamp = (str(path), path.stat().st_mtime_ns if path.exists() else 0)
+        if shortlist_cache.get("stamp") != stamp:
+            jobs = [j.to_dict() for j in store.load_jobs(data_dir)
+                    if j.s0_pass and j.status == "live" and j.visa != "CLOSED"]
+            shortlist_cache.update(stamp=stamp, view=sl.view(jobs))
+        return shortlist_cache["view"]
+
+    @app.get("/shortlist")
+    def shortlist(request: Request, show: str = "", country: str = "", _: None = Depends(auth)):
+        from jobcopilot.shortlist import build as sl
+        from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
+
+        view = _shortlist_view()
+        decisions = store.latest_decisions(store.read_events(store.events_path()))
+        labels = store.read_labels(store.labels_path())
+        # Applied and skipped jobs are decided; a job labelled "no" is decided too. Saved jobs stay.
+        hidden = {jid for jid, d in decisions.items() if d in ("applied", "skipped")}
+        hidden |= {jid for jid, row in labels.items() if row["label"] == "no"}
+        classes = {"apply": (APPLY_NOW,), "review": (REVIEW,), "stretch": (STRETCH,)}.get(show, (APPLY_NOW, REVIEW))
+        picked = sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country)
+        counts = {k: len(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country))
+                  for k, c in (("apply", APPLY_NOW), ("review", REVIEW), ("stretch", STRETCH))}
+        counts["both"] = len(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country))
+        items = [{"job": j, "a": a, "extra": extra, "duties": sl.responsibilities(j.get("description") or ""),
+                  "saved": decisions.get(j.get("id")) == "saved"} for j, a, extra in picked]
+        back = "/shortlist" + ("?" + urlencode({k: v for k, v in (("show", show), ("country", country)) if v})
+                                if show or country else "")
+        return TEMPLATES.TemplateResponse(request, "shortlist.html", {
+            "items": items, "counts": counts, "show": show, "country": country, "back": back,
+            "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
+            "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
+            "applied": sum(1 for d in decisions.values() if d == "applied"),
+            "unknown_markets": not any(v != "unknown" for v in view["owner"].values()),
+            "reasons": labelling.REASONS})
 
     return app

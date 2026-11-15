@@ -291,3 +291,50 @@ def test_today_shows_the_ai_triage_and_the_dossier_draft(client, tmp_path):
     body = client.get("/", auth=AUTH).text
     assert "AI: maybe" in body and "BRIDGEABLE (soft): SQL &lt;b&gt;" in body          # escaped, never raw HTML
     assert "Pitch three" in body and "follow up on day 5 and day 12, then stop" in body and "Hiring manager" in body
+
+
+DUTIES = ("You will run customer discovery with stakeholders, scope AI prototypes and demos, integrate them "
+          "with APIs, drive adoption and measure the business value (ROI).")
+
+
+@pytest.fixture
+def shortlist_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBCOPILOT_SITE_USER", "tej")
+    monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "pw")
+    monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
+    def sj(i, visa, title, country, description=DUTIES):
+        return Job(id=i, ats="greenhouse", board="b", external_id=i, company=f"Co {i}", title=title,
+                   url=f"https://x/{i}", visa=visa, s1_score=0.5, s0_pass=True, country=country,
+                   description=description, first_seen="2026-11-10T00:00:00Z")
+
+    jobs = [sj("open", "OPEN", "Implementation Manager", "DE"), sj("check", "CHECK", "Implementation Consultant", "FR"),
+            sj("us", "OPEN", "Implementation Lead", "US"),
+            sj("off", "OPEN", "Accountant", "DE", "Bookkeeping and tax filings.")]
+    (tmp_path / "jobs_live.jsonl").write_text("\n".join(json.dumps(j.to_dict()) for j in jobs), encoding="utf-8")
+    return TestClient(create_app(tmp_path))
+
+
+def test_shortlist_needs_login(shortlist_client):
+    assert shortlist_client.get("/shortlist").status_code == 401
+
+
+def test_shortlist_shows_europe_matches_with_class_and_employer_link(shortlist_client):
+    html = shortlist_client.get("/shortlist", auth=AUTH).text
+    assert "Implementation Manager" in html and "Implementation Consultant" in html
+    assert "Implementation Lead" not in html and "Accountant" not in html   # not Europe; not the desired work
+    assert "APPLY NOW" in html and "REVIEW / CLARIFY" in html
+    assert 'href="https://x/open"' in html
+    assert "not a probability" in html and "\u2014" not in html
+    only_apply = shortlist_client.get("/shortlist?show=apply", auth=AUTH).text
+    assert "Implementation Manager" in only_apply and "Implementation Consultant" not in only_apply
+    assert "Implementation Manager" not in shortlist_client.get("/shortlist?country=FR", auth=AUTH).text
+
+
+def test_marking_applied_removes_the_job_and_returns_to_the_shortlist(shortlist_client):
+    r = shortlist_client.post("/jobs/open/apply", data={"back": "/shortlist"}, auth=AUTH, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/shortlist"
+    assert "Implementation Manager" not in shortlist_client.get("/shortlist", auth=AUTH).text
+    r = shortlist_client.post("/jobs/check/save", data={"back": "//evil.example"}, auth=AUTH, follow_redirects=False)
+    assert r.headers["location"] == "/?all=1"                                # never redirects off the site
+    assert "Implementation Consultant" in shortlist_client.get("/shortlist", auth=AUTH).text   # saved jobs stay

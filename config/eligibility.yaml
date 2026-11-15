@@ -8,6 +8,12 @@
 #   unknown                  not filled in yet (the default)
 #
 # Keys are ISO country codes from config/preferences.yaml. Only Europe is used in this view.
+# What the shortlist assumes for a market still marked `unknown`:
+#   needs_sponsorship  the cautious reading: APPLY NOW only where the visa engine found an open route
+#   unknown            nothing is APPLY NOW until the market is filled in
+# The assumption is printed on every shortlist. It never writes an answer on a form.
+assume_when_unknown: needs_sponsorship
+
 status_by_market:
   DE: unknown
   FR: unknown
