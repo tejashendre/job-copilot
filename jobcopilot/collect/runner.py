@@ -10,6 +10,8 @@ jobs (an id -> offset index, sorted) side by side and writes the new file line b
 
 from __future__ import annotations
 
+import html
+
 import json
 import math
 import os
@@ -39,6 +41,8 @@ RETRIES = 2             # extra attempts after a transient failure (network, 429
 BACKOFF_SECONDS = 2.0   # wait before retry n is BACKOFF_SECONDS * 2 ** (n - 1)
 BREAKER_THRESHOLD = 5   # transient failures on one ATS host before its remaining boards are skipped
 ROTATION_DAYS = 7       # tier-2 boards are read once per this many days
+FAILURE_BACKOFF_AFTER = 5   # consecutive failed reads before a board backs off
+FAILURE_BACKOFF_DAYS = 28   # a backed-off board is retried once in this many days
 # Minimum seconds between request starts per host. Recruitee tripped the breaker on GitHub Actions
 # (run 38408726584, 206 boards failed); its limit is not published, so 1 request/s is a polite guess.
 HOST_PACE_SECONDS = {Ats.RECRUITEE.value: 1.0}
@@ -159,9 +163,14 @@ def assign_tiers(companies: list[Company], jobs, max_tier1: int,
 
 def in_rotation(company: Company, now: datetime) -> bool:
     """Tier 1 every run; tier 2 on one day in ROTATION_DAYS, fixed per slug (crc32 is stable across runs)."""
+    slot = zlib.crc32(company.slug.encode("utf-8"))
+    if company.consecutive_failures >= FAILURE_BACKOFF_AFTER:
+        # A board that keeps failing (removed boards answer 404 for ever) is retried once in FAILURE_BACKOFF_DAYS;
+        # one success resets the count. 618 of 4,422 boards failed on 14 Nov 2026, most of them 404.
+        return slot % FAILURE_BACKOFF_DAYS == now.date().toordinal() % FAILURE_BACKOFF_DAYS
     if company.tier <= 1:
         return True
-    return zlib.crc32(company.slug.encode("utf-8")) % ROTATION_DAYS == now.date().toordinal() % ROTATION_DAYS
+    return slot % ROTATION_DAYS == now.date().toordinal() % ROTATION_DAYS
 
 
 # ---------------------------------------------------------------- fetching
@@ -362,6 +371,10 @@ def _take(r: BoardResult, health: RunHealth, ok_boards: set[tuple[str, str]], in
         _update_company(c, r.jobs, now, demote_after_days)
     for j in r.jobs:
         j.last_seen = stamp
+        if "&" in j.title:
+            j.title = html.unescape(j.title)
+        if "&" in j.company:
+            j.company = html.unescape(j.company)
         if c.ats != Ats.FEED.value:
             j.company = c.name or j.company
         index[j.id] = spill.tell()

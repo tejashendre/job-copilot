@@ -39,7 +39,8 @@ by themselves. Tailored applications come later, on top of the same data.
 | M11 | Website | The job system on Tejas's site: Today page, actions, views |
 | M12 | Operations | Schedules, hosting, secrets, monitoring |
 | M13 | Governance | Claims, privacy, terms of service, human approval |
-| M14 | Shortlist | Europe reading list: desired work (config/target_profile.yaml), eligibility from the owner's own facts with a stated cautious assumption for unknown markets (config/eligibility.yaml), class (APPLY NOW, REVIEW / CLARIFY, TECHNICAL STRETCH, SKIP), interview pick by evidence type (config/portfolio.yaml). Rules only, no AI call, no cap. Shown at `/shortlist` on the website (I applied / Save / Skip write to events.jsonl) and written by `jobcopilot shortlist` to data/shortlist_europe.md. The publish step keeps a Europe reserve (`site.max_jobs_europe`) next to the global `site.max_jobs` so the view is not starved |
+| M14 | Shortlist | Europe reading list. Desired work (config/target_profile.yaml), eligibility from the owner's own facts with a stated cautious assumption for unknown markets (config/eligibility.yaml), class (APPLY NOW, REVIEW / CLARIFY, TECHNICAL STRETCH, SKIP), interview pick by evidence type (config/portfolio.yaml). Rules only, no AI call, no cap. The view holds jobs in a Europe market plus remote roles with no country whose location names an accepted region or no place. Pages `/shortlist` (I applied / Save / Skip, dossier and S2 where they exist, visa-rule staleness warning) and `/applied` (follow-up days, reminder only). `jobcopilot shortlist` writes data/shortlist_europe.md; `jobcopilot eval-shortlist` counts the shortlist against the latest label per job (apply and maybe relevant, no not relevant), always with the sample size. The publish step scores every Europe-view job on desired work and keeps the best `site.max_jobs_europe` next to the global `site.max_jobs`, so a job ranked low by S1 can still reach the shortlist |
+| M15 | Notify | `jobcopilot notify`: the daily digest and a failed-run alert to Tejas's own Telegram chat (preferences notify.telegram, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID). Never to anyone else; a failed send never fails a run |
 
 ## 3. Data flow
 
@@ -336,6 +337,11 @@ the unverified-job expiry and repost detection (an old job purged by `max_job_ag
 preferences change reaches it within one rotation. The published file is
 `site_jobs.jsonl`: live, S0 pass, visa not CLOSED, the best `site.max_jobs` (3,000) by visa then
 S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).
+Next to it the Europe reserve: the best `site.max_jobs_europe` (3,000) Europe-view jobs by desired-work
+score (M14), so at most 6,000 jobs are published. A board with 5 consecutive failed reads backs off to one
+retry in 28 days until a read succeeds (`runner.FAILURE_BACKOFF_*`). A years figure above 15 is read as the
+employer describing itself, not a requirement. Country names and cities outside the markets are mapped
+(`enrich/location.py`) so S0 can drop them: an unknown country still never drops a job.
 The website reads it when present, else `jobs_live.jsonl`. The scheduled run force-pushes one orphan
 commit to the `data` branch, so neither `data` nor `main` grows history.
 

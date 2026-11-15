@@ -270,3 +270,20 @@ def test_collect_workflow_is_a_manual_fallback_and_publishes_only_the_data_branc
                    "ADZUNA_APP_KEY", "FRANCE_TRAVAIL_CLIENT_SECRET"):
         assert f"secrets.{secret}" in text
     assert chr(0x2014) not in text
+
+
+def test_europe_reserve_publishes_a_desired_work_job_the_global_cap_left_out(tmp_path, feeds, monkeypatch):
+    from jobcopilot.collect import publish
+    monkeypatch.setattr(publish, "max_jobs_from_config", lambda: 1)   # a global list of one
+    duties = ("You will run customer discovery with stakeholders, scope AI prototypes and demos, integrate them "
+              "with APIs, drive adoption and measure the business value (ROI).")
+    write_companies(tmp_path / "companies.csv", [_co("acme")])
+    boards = {("greenhouse", "acme"): [
+        _job("greenhouse", "acme", "us1", title="Office Coordinator", description="Front desk.", location_raw="Austin, TX", country="US"),
+        _job("greenhouse", "acme", "us2", title="Office Manager", description="Front desk.", location_raw="Boston, MA", country="US"),
+        _job("greenhouse", "acme", "de", title="Implementation Consultant", description=duties, location_raw="Berlin", country="DE"),
+        _job("greenhouse", "acme", "de2", title="Warehouse Clerk", description="Pick and pack.", location_raw="Berlin", country="DE")]}
+    rep = _collect(tmp_path, boards)
+    site = {j.external_id for j in runner.load_jobs(tmp_path / "site_jobs.jsonl")}
+    assert "de" in site and len(site) <= 2    # the global one, plus the Europe job that matches the desired work
+    assert any("europe reserve: 2 Europe-view jobs scored" in n for n in rep.stage_notes)

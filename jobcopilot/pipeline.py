@@ -343,6 +343,9 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             report.tier1 = runner.assign_tiers(all_companies, (), max_tier1, best=best)
             write_companies(data_dir / "companies.csv", all_companies)
         report.site_jobs = site.write(data_dir)
+        if site.europe_rank is not None:
+            report.stage_notes.append(f"europe reserve: {site.europe_scored} Europe-view jobs scored on desired work, "
+                                      f"best {len(site.picked_europe)} kept (site.max_jobs_europe {site.max_jobs_europe})")
         lap("save")
     finally:
         work_path.unlink(missing_ok=True)

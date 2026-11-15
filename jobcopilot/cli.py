@@ -64,6 +64,12 @@ def main(argv: list[str] | None = None) -> int:
     sl = sub.add_parser("shortlist", help="daily Europe shortlist from data/site_jobs.jsonl; writes data/shortlist_europe.md")
     sl.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
     sl.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-11-15")
+    es = sub.add_parser("eval-shortlist", help="score the shortlist against config/eval_labels.csv (counts with sample sizes)")
+    es.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl or site_jobs.jsonl (default: data/)")
+    nt = sub.add_parser("notify", help="send Tejas the daily digest or a failure alert on Telegram (off unless configured)")
+    nt.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
+    nt.add_argument("--failure", default="", help="send this failure text in place of the digest")
+    nt.add_argument("--dry-run", action="store_true", help="print the message, send nothing")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -200,6 +206,23 @@ def main(argv: list[str] | None = None) -> int:
         counts = ", ".join(f"{k} {v}" for k, v in sorted(res["counts"].items()))
         print(f"europe: {res['pool']} jobs in view ({res['published']} published); classes: {counts or 'none'}")
         print(f"shown: {len(res['shown'])}; written: {res['path']}")
+    elif args.command == "eval-shortlist":
+        from jobcopilot.config import DATA_DIR
+        from jobcopilot.shortlist import evaluate
+        from jobcopilot.site import store
+
+        print(evaluate.run(Path(args.data_dir) if args.data_dir else DATA_DIR, store.read_labels(store.labels_path())))
+    elif args.command == "notify":
+        from datetime import datetime, timezone
+
+        from jobcopilot import notify
+        from jobcopilot.config import DATA_DIR
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        text = (f"Job Copilot {today}: the daily collect FAILED. {args.failure}" if args.failure
+                else notify.digest(Path(args.data_dir) if args.data_dir else DATA_DIR, today))
+        print(text)
+        print("dry run: nothing sent" if args.dry_run else notify.send(text))
     elif args.command == "dossier":
         import os
 

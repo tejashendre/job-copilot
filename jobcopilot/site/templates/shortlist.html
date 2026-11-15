@@ -21,13 +21,14 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
 </head>
 <body>
 <h1>Europe shortlist</h1>
-<p class="meta">{{ pool }} Europe jobs read. You have marked {{ applied }} as applied. <a href="/">Back to Today</a></p>
+<p class="meta">{{ pool }} Europe jobs read. You have marked <a href="/applied">{{ applied }} as applied</a>. <a href="/">Back to Today</a></p>
 <p class="note">
 The class and score are rule results, not a probability of being hired. Nothing is submitted for you:
 "I applied" only records that you applied on the employer's site.
 {% if status != "approved" %}<br>The desired-work profile is a <strong>draft</strong> (config/target_profile.yaml).{% endif %}
 {% if unknown_markets and assume == "needs_sponsorship" %}<br>Your right to work is not confirmed in config/eligibility.yaml, so this page
 assumes you need a visa route: APPLY NOW means a strong match where the visa engine found an open route.{% endif %}
+{% if visa_warning %}<br><strong>{{ visa_warning }}</strong>{% endif %}
 </p>
 <p class="tabs">
   <a href="/shortlist{% if country %}?country={{ country }}{% endif %}"{% if not show %} class="on"{% endif %}>Apply now + review ({{ counts.both }})</a>
@@ -48,7 +49,7 @@ assumes you need a visa route: APPLY NOW means a strong match where the visa eng
   <strong>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
   <div class="meta">
     {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}
-    - first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}
+    - first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}{% if j.last_seen %}, last confirmed open {{ j.last_seen[:10] }}{% endif %}
     - match {{ '%.2f'|format(a.desired_score) }}
     {% if j.salary_eur_year %}- about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}
   </div>
@@ -60,8 +61,19 @@ assumes you need a visa route: APPLY NOW means a strong match where the visa eng
   <p><strong>Talk about:</strong> {{ a.project or 'no matching project; do not claim one' }}
     {% if a.claim_limit %}<br><span class="inf">Claim limit: {{ a.claim_limit }}</span>{% endif %}</p>
   <p class="inf">Why it is here (rule result): {{ a.reasons|join("; ") }}</p>
+  {% if j.id in dossiers %}{% set d = dossiers[j.id] %}
+  <details>
+    <summary>Dossier draft (AI, edit before use)</summary>
+    <p>{{ d.note }}</p>
+    <ol>{% for p in d.pitches %}<li>{{ p }}</li>{% endfor %}</ol>
+    <p>As a question: {{ d.question }}</p>
+    <ul>{% for f in d.fit %}<li>{{ f.status }}: {{ f.requirement }}{% if f.evidence %} - {{ f.evidence }}{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
   <details>
     <summary>Evidence and full description</summary>
+    {% if j.id in s2 %}<p class="inf">AI triage: {{ s2[j.id].verdict }} (soft requirements never count against a job)</p>
+    <ul class="inf">{% for r in s2[j.id].requirements %}<li>{{ r.status }}{% if r.kind == 'soft' %} (soft){% endif %}: {{ r.text }}</li>{% endfor %}</ul>{% endif %}
     <p class="inf">Evidence that covers this job: {{ a.evidence|join("; ") or 'none' }}</p>
     <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
   </details>

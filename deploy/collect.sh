@@ -3,6 +3,8 @@
 # Same steps as .github/workflows/collect.yml, but the working file and caches live on the VPS volume.
 set -euo pipefail
 cd /app
+# A failed run tells Tejas (Telegram, when configured); the alert itself can never fail the run further.
+trap 'python -m jobcopilot notify --failure "See journalctl -u jobcopilot-collect on the VPS." || true' ERR
 mkdir -p data .cache
 
 # Registry rows come from the image (main), run state (tiers, stats) from the volume's last copy.
@@ -27,3 +29,8 @@ python -m jobcopilot collect | tee data/collect_report.txt
 # the jobs wait for tomorrow. Only config/capability_profile.md and posting text go to a provider.
 python -m jobcopilot triage --limit 200 | tee -a data/collect_report.txt || echo "triage skipped" | tee -a data/collect_report.txt
 python -m jobcopilot dossier --limit 30 | tee -a data/collect_report.txt || echo "dossier skipped" | tee -a data/collect_report.txt
+
+# The Europe shortlist as a file next to the data, the label check, then the digest. None may fail the run.
+python -m jobcopilot shortlist --today "$(date -u +%F)" | tee -a data/collect_report.txt || echo "shortlist skipped" | tee -a data/collect_report.txt
+python -m jobcopilot eval-shortlist | tee -a data/collect_report.txt || echo "eval-shortlist skipped" | tee -a data/collect_report.txt
+python -m jobcopilot notify || true
