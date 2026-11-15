@@ -1,0 +1,45 @@
+# Desired work, written as responsibilities. Edited by Tejas, read by code.
+# Nothing here drops a job by itself. Groups add to a score; tech and cold-sales wording
+# change the class (see jobcopilot/shortlist/rules.py). Phrases are language data.
+#
+# STATUS: draft, written from the V4 brief. Tejas approves by changing `status` to approved
+# and filling `approved_on`. Until then the shortlist says so in its header.
+status: draft
+approved_on: null
+
+desired_work:
+  customer_discovery:   {weight: 2, phrases: [customer discovery, discovery, stakeholder, stakeholders, requirements, business problem, customer needs, client needs, use case, use cases, process mapping, understand the business]}
+  solution_design:      {weight: 2, phrases: [solution design, solution architecture, solution architect, solutions consulting, solutioning, scoping, options, recommendation, architecture]}
+  integration:          {weight: 2, phrases: [integration, integrate, integrations, api, apis, webhook, webhooks, workflow automation, n8n, zapier, connect systems, system integration]}
+  prototyping:          {weight: 2, phrases: [prototype, prototypes, prototyping, proof of concept, pilot, pilots, mvp, demo, demos, demonstrate]}
+  ai_adoption:          {weight: 2, phrases: [ai adoption, ai implementation, ai deployment, generative ai, llm, llms, ai solutions, ai transformation, ai-enabled, ai-assisted, adoption]}
+  implementation:       {weight: 2, phrases: [implementation, implement, onboarding, rollout, go-live, go live, enablement, training, deploy for customers]}
+  process_transformation: {weight: 1, phrases: [process improvement, process automation, business process, workflow transformation, change management, operations, transformation]}
+  value_roi:            {weight: 1, phrases: [roi, business value, measurable, value realisation, value realization, kpi, kpis, business case, outcomes]}
+  testing_oversight:    {weight: 1, phrases: [testing, evaluation, human review, human-in-the-loop, human in the loop, quality assurance, validate outputs, accuracy]}
+
+# Technical depth that is the core of the job. Three or more hits make the role TECHNICAL STRETCH:
+# worth a look, never APPLY NOW.
+technical_core:
+  min_hits: 3
+  phrases: [kubernetes, terraform, microservices, distributed systems, cuda, gpu, pytorch, model training, fine-tuning, pre-training, backend services, low-latency, unit tests, code reviews, infrastructure as code]
+  # A title that names research or device engineering is TECHNICAL STRETCH whatever the description says.
+  title_phrases: [scientist, research engineer, researcher, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer]
+
+# Titles from another profession. They matched general words (implementation, process, integration) on the
+# first real run (15 Nov 2026) without being the work you want. SKIP, with the reason recorded. Edit freely.
+other_professions:
+  title_phrases: [hr, human resources, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control]
+
+# Wording that means the job is cold outbound sales. Any hit makes the role SKIP.
+# Consultative sales (discovery, solution scoping) is not in this list.
+cold_sales:
+  phrases: [cold call, cold calling, cold outreach, cold email, outbound prospecting, sdr, bdr, business development representative, sales development representative, appointment setter, quota-carrying]
+
+# Score = sum of min(hits, 2) x weight, divided by the maximum possible. Between 0 and 1.
+# These are design weights, not measured thresholds: change them when the labels say so.
+thresholds:
+  low_match: 0.15        # below this: SKIP (too few of your desired responsibilities)
+  review_min: 0.25       # REVIEW / CLARIFY needs at least this to be shown
+  apply_match: 0.35      # APPLY NOW needs at least this, plus confirmed eligibility
+  max_shown: null        # no cap (Tejas, 15 Nov 2026): every job above the thresholds is shown. Set a number to cap.

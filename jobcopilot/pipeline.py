@@ -305,8 +305,9 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         lap("s1")
 
         if max_site_jobs is None:
-            max_site_jobs = publish.max_jobs_from_config()
-        site = publish.SiteSet(max_site_jobs)
+            site = publish.SiteSet(publish.max_jobs_from_config(), *publish.europe_from_config())
+        else:   # an explicit size (tests, small runs) publishes exactly that many
+            site = publish.SiteSet(max_site_jobs)
         asked = forms.load_rows(data_dir / "forms.jsonl")   # forms read by the S2 run (jobcopilot triage)
         best: dict[tuple[str, str], float] = {}
         tmp = jobs_path.with_suffix(jobs_path.suffix + ".tmp")

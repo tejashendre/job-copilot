@@ -24,9 +24,14 @@ class SiteSet:
     """The best `max_jobs` jobs to publish, gathered while the jobs stream past (slice 4.5); copies with the
     description cut to SITE_DESCRIPTION_LIMIT, so the input jobs are not changed."""
 
-    def __init__(self, max_jobs: int):
+    def __init__(self, max_jobs: int, europe: frozenset[str] | set[str] = frozenset(), max_jobs_europe: int = 0):
         self.max_jobs = max_jobs
         self.picked: list[Job] = []
+        # Europe reserve: the global list is mostly US and unplaced jobs, which starved the Europe shortlist
+        # (995 of 3,000 on 14 Nov 2026). The best `max_jobs_europe` Europe jobs are published as well.
+        self.europe = frozenset(europe)
+        self.max_jobs_europe = max_jobs_europe if self.europe else 0
+        self.picked_europe: list[Job] = []
 
     @staticmethod
     def order(job: Job) -> tuple:
@@ -35,18 +40,24 @@ class SiteSet:
     def add(self, job: Job) -> None:
         if job.status != Status.LIVE.value or not job.s0_pass or job.visa == Visa.CLOSED.value or self.max_jobs <= 0:
             return
-        self.picked.append(replace(job, description=job.description[:SITE_DESCRIPTION_LIMIT]))
-        if len(self.picked) >= 2 * self.max_jobs:
+        slim = replace(job, description=job.description[:SITE_DESCRIPTION_LIMIT])
+        self.picked.append(slim)
+        if self.max_jobs_europe and job.country in self.europe:
+            self.picked_europe.append(slim)
+        if len(self.picked) >= 2 * self.max_jobs or len(self.picked_europe) >= 2 * max(self.max_jobs_europe, 1):
             self._trim()
 
     def _trim(self) -> None:
         self.picked.sort(key=self.order)
         del self.picked[self.max_jobs:]
+        self.picked_europe.sort(key=self.order)
+        del self.picked_europe[self.max_jobs_europe:]
 
     def jobs(self) -> list[Job]:
-        """Best first."""
+        """Best first: the global list, plus the Europe reserve jobs it does not already hold."""
         self._trim()
-        return list(self.picked)
+        have = {j.id for j in self.picked}
+        return sorted(self.picked + [j for j in self.picked_europe if j.id not in have], key=self.order)
 
     def write(self, data_dir: Path) -> int:
         """Writes data/site_jobs.jsonl (best first) and returns the number of jobs in it."""
@@ -71,6 +82,13 @@ def site_jobs(jobs: list[Job], max_jobs: int) -> list[Job]:
 def max_jobs_from_config() -> int:
     from jobcopilot import config
     return int((config.preferences().get("site") or {}).get("max_jobs", DEFAULT_MAX_JOBS))
+
+
+def europe_from_config() -> tuple[frozenset[str], int]:
+    """The Europe market codes and the size of the Europe reserve (preferences.yaml site.max_jobs_europe)."""
+    from jobcopilot import config
+    prefs = config.preferences()
+    return frozenset(prefs["markets"]["europe"]), int((prefs.get("site") or {}).get("max_jobs_europe", 0))
 
 
 def write_site_jobs(data_dir: Path, jobs: list[Job], max_jobs: int) -> int:

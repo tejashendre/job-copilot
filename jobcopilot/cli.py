@@ -61,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
     ds = sub.add_parser("dossier", help="S3 Fit-and-Reach dossiers for the best jobs S2 did not rule out; writes data/dossiers.jsonl")
     ds.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl and s2.jsonl (default: data/)")
     ds.add_argument("--limit", type=int, default=30, help="at most N new dossiers this run (default 30)")
+    sl = sub.add_parser("shortlist", help="daily Europe shortlist from data/site_jobs.jsonl; writes data/shortlist_europe.md")
+    sl.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
+    sl.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-11-15")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -188,6 +191,15 @@ def main(argv: list[str] | None = None) -> int:
             router = Router(provs, client=client, ledger=Ledger(data_dir / "ai_ledger.json"), cache_path=data_dir / "ai_cache.jsonl")
             profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
             print(s2run.run(data_dir, router, profile, limit=args.limit, client=client))
+    elif args.command == "shortlist":
+        from jobcopilot.config import DATA_DIR
+        from jobcopilot.shortlist.build import write
+
+        data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
+        res = write(data_dir, today=args.today)
+        counts = ", ".join(f"{k} {v}" for k, v in sorted(res["counts"].items()))
+        print(f"europe: {res['pool']} jobs in view ({res['published']} published); classes: {counts or 'none'}")
+        print(f"shown: {len(res['shown'])}; written: {res['path']}")
     elif args.command == "dossier":
         import os
 

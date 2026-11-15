@@ -40,3 +40,23 @@ def visa_signals() -> dict[str, list[str]]:
 def knockout_patterns() -> list[str]:
     """Regular expressions for required form questions that act as work-authorisation knockouts."""
     return list(load_yaml("visa_rules.yaml").get("knockout") or [])
+
+
+def target_profile() -> dict:
+    """Desired work, technical core and cold-sales wording, and the thresholds (config/target_profile.yaml)."""
+    return load_yaml("target_profile.yaml")
+
+
+def portfolio() -> list[dict]:
+    """Evidence items for interview picks, each with its evidence type (config/portfolio.yaml)."""
+    return list(load_yaml("portfolio.yaml").get("projects") or [])
+
+
+def eligibility_assumption() -> str:
+    """What to assume for a market still `unknown` (config/eligibility.yaml); `unknown` when not set."""
+    return str(load_yaml("eligibility.yaml").get("assume_when_unknown") or "unknown")
+
+
+def eligibility_status() -> dict[str, str]:
+    """Owner's right to work per market (config/eligibility.yaml). Missing markets are `unknown`."""
+    return {str(k).upper(): str(v) for k, v in (load_yaml("eligibility.yaml").get("status_by_market") or {}).items()}

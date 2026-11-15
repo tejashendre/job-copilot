@@ -57,3 +57,6 @@ applications_v3/
 *.egg-info/
 .cache/
 .venv/
+
+# Daily shortlist output: personal reading list, never committed
+data/shortlist_*.md

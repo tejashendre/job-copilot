@@ -39,6 +39,7 @@ by themselves. Tailored applications come later, on top of the same data.
 | M11 | Website | The job system on Tejas's site: Today page, actions, views |
 | M12 | Operations | Schedules, hosting, secrets, monitoring |
 | M13 | Governance | Claims, privacy, terms of service, human approval |
+| M14 | Shortlist | Europe reading list: desired work (config/target_profile.yaml), eligibility from the owner's own facts with a stated cautious assumption for unknown markets (config/eligibility.yaml), class (APPLY NOW, REVIEW / CLARIFY, TECHNICAL STRETCH, SKIP), interview pick by evidence type (config/portfolio.yaml). Rules only, no AI call, no cap. Shown at `/shortlist` on the website (I applied / Save / Skip write to events.jsonl) and written by `jobcopilot shortlist` to data/shortlist_europe.md. The publish step keeps a Europe reserve (`site.max_jobs_europe`) next to the global `site.max_jobs` so the view is not starved |
 
 ## 3. Data flow
 
