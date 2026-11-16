@@ -55,10 +55,10 @@ ul { margin: .3rem 0; padding-left: 1.25rem; } li { margin: .25rem 0; }
   <h2><span>4</span>What the form asks</h2>
   {% if pack.questions %}
     {% for q in pack.questions %}
-    <div class="q"><b>{{ q.label }}</b>{% if q.required %}<span class="req">required</span>{% endif %}
+    <div class="q"><b>{{ q.label }}</b>{% if q.required %}<span class="req">required</span>{% endif %}{% if q.source == "draft from dossier" %}<span class="req">draft, edit before use</span>{% endif %}
       <div{% if q.source in ("no answer written", "not filled in", "") %} class="none"{% endif %}>{{ q.answer or "Answer this one yourself." }}</div></div>
     {% endfor %}
-    <p class="inf">Answers come only from your own files (config/answers.yaml, config/eligibility.yaml). A question about your right to work is never answered for you unless you confirmed your status for that country.</p>
+    <p class="inf">Answers come from your own files (config/answers.yaml, config/eligibility.yaml); an answer marked as a draft was written by a model from your dossier and profile, and must be checked before use. A question about your right to work is never answered for you unless you confirmed your status for that country.</p>
   {% else %}<p>{{ pack.form_note or "No form questions are known for this job." }}</p>{% endif %}
 </div>
 

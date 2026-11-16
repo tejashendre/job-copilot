@@ -61,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
     ds = sub.add_parser("dossier", help="S3 Fit-and-Reach dossiers for the best jobs S2 did not rule out; writes data/dossiers.jsonl")
     ds.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl and s2.jsonl (default: data/)")
     ds.add_argument("--limit", type=int, default=30, help="at most N new dossiers this run (default 30)")
+    da = sub.add_parser("draft-answers", help="draft long form answers from the dossier for jobs with known form questions; writes data/answer_drafts.jsonl")
+    da.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl, dossiers.jsonl and forms.jsonl (default: data/)")
+    da.add_argument("--limit", type=int, default=30, help="at most N jobs this run (default 30)")
     sl = sub.add_parser("shortlist", help="daily Europe shortlist from data/site_jobs.jsonl; writes data/shortlist_europe.md")
     sl.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
     sl.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-11-15")
@@ -225,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
                 else notify.digest(Path(args.data_dir) if args.data_dir else DATA_DIR, today))
         print(text)
         print("dry run: nothing sent" if args.dry_run else notify.send(text))
-    elif args.command == "dossier":
+    elif args.command in ("dossier", "draft-answers"):
         import os
 
         import httpx
@@ -243,7 +246,11 @@ def main(argv: list[str] | None = None) -> int:
         with httpx.Client(timeout=60) as client:
             router = Router(provs, client=client, ledger=Ledger(data_dir / "ai_ledger.json"), cache_path=data_dir / "ai_cache.jsonl")
             profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
-            print(build.run(data_dir, router, profile, limit=args.limit))
+            if args.command == "dossier":
+                print(build.run(data_dir, router, profile, limit=args.limit))
+            else:
+                from jobcopilot.apply import answers
+                print(answers.run(data_dir, router, profile, limit=args.limit))
     return 0
 
 

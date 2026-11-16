@@ -517,7 +517,8 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         # the confirmed status only: the shortlist's cautious assumption is never written as an answer
         status = config.eligibility_status().get(country, "unknown")
         return job, ap.build(dict(j, country=country or j.get("country", "")), a, view["rules"],
-                             questions=questions, form_note=note, owner_status=status)
+                             questions=questions, form_note=note, owner_status=status,
+                             drafts=(store.load_sidecar("answer_drafts.jsonl", data_dir).get(job_id) or {}).get("answers"))
 
     @app.get("/jobs/{job_id}/pack")
     def pack_page(job_id: str, request: Request, back: str = "/shortlist", _: None = Depends(auth)):
