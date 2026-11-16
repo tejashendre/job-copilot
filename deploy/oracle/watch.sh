@@ -2,6 +2,7 @@
 # Self-healing on the VPS, run every 15 minutes by jobcopilot-watch.timer. Free: it uses no GitHub minutes.
 #   1. The site does not answer /healthz twice in a row: recreate the container.
 #   2. No collect has finished for STALE_HOURS and none is running: start one (at most once in 12 hours).
+#   3. Free disk space is under four times the working file plus 3 GB (what one collect needs): say so, once a day.
 # Each repair tells Tejas on Telegram when that is configured (jobcopilot notify). Never touches data or state.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -39,5 +40,15 @@ if [ -f "$health" ] && ! systemctl is-active --quiet jobcopilot-collect.service;
     systemctl start --no-block jobcopilot-collect.service
     say "No collect finished for ${age} hours, so one was started on the server."
   fi
+fi
+
+# The save at the end of a collect holds three copies of the working file. Two GitHub runs died that way
+# (7 and 10 Nov 2026), so the server warns before its disk gets there. Read-only: it frees nothing itself.
+have=$(df --output=avail -k "$JC_HOME" 2>/dev/null | tail -n 1 | tr -d ' ')
+size=$(du -k "$JC_HOME/data/jobs_live.jsonl" 2>/dev/null | cut -f1)
+need=$(( ${size:-0} * 4 + 3 * 1024 * 1024 ))
+if [ -n "$have" ] && [ "$have" -lt "$need" ] && [ -z "$(find "$MARK" -name disk_low -mmin -1440 2>/dev/null | head -n 1)" ]; then
+  touch "$MARK/disk_low"
+  say "Disk space is low: $(( have / 1024 )) MB free, the next collect needs about $(( need / 1024 )) MB."
 fi
 exit 0
