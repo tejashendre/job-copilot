@@ -299,9 +299,18 @@ Fixed rules: no fact about the employer is written (the draft leaves a marked li
 for that country, and the shortlist's cautious assumption is not one. "I applied" from the pack records the
 evidence used in `events.jsonl`. Nothing is submitted.
 
+Built (slice 6.2): long answers drafted from the dossier, `jobcopilot/apply/answers.py`, run by
+`jobcopilot draft-answers` and written to `data/answer_drafts.jsonl`. Only for a job with an S3 dossier and
+known form questions; only free-text questions that no owner file answers are sent (a right-to-work, visa or
+sponsorship question, a question `config/answers.yaml` matches, a choice field or a file field is never sent).
+What goes to the provider: the capability profile, the posting, the dossier and the question labels. A draft
+that mentions work authorisation, a visa or sponsorship, or holds a number not in the capability profile, is
+thrown away. The pack shows a kept draft only where nothing else answers the question, marked "draft, edit
+before use", and adds a check to verify every claim. Nothing is submitted.
+
 Still later stage:
 
-Form questions pre-read, `config/answers.yaml`, long answers drafted from the dossier,
+Form questions pre-read for more ATSs,
 truthful CV changes as changed LaTeX blocks on `resume/master_resume.tex`, cover note,
 optional Playwright fill that stops before Submit. Records which CV and answers went where.
 
@@ -329,7 +338,7 @@ config/      preferences.yaml  visa_rules.yaml  capability_profile.md  eval_labe
 jobcopilot/  models.py  config.py  cli.py
              registry/ collect/ enrich/ visa/ match/ logger/ ai/ dossier/ site/   (added by slices)
 data/        companies.csv  site_jobs.jsonl  run_health.json   (on the `data` branch; jobs_live.jsonl in the Actions cache)
-             sidecars written by the AI steps, on the VPS only: s2.jsonl  forms.jsonl  dossiers.jsonl  ai_cache.jsonl
+             sidecars written by the AI steps, on the VPS only: s2.jsonl  forms.jsonl  dossiers.jsonl  answer_drafts.jsonl  ai_cache.jsonl
              On the VPS (5.1): /srv/jobcopilot/{data,cache,state,backups}; state/ holds events.jsonl and eval_labels.csv
              GitHub pulls from the VPS (.github/workflows/sync-oracle.yml): state/ to the `state` branch,
              data/ to the `data` branch when newer; the GitHub collect is the fallback after 30 h without a run

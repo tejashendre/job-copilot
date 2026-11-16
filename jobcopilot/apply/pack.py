@@ -122,9 +122,11 @@ def cover_note(job: dict, rules: Rules, matched: dict[str, int], picked: list[di
     return "\n".join(lines).replace("\u2014", "-")
 
 
-def answer_questions(questions: list[dict] | None, country: str, owner_status: str) -> list[dict]:
+def answer_questions(questions: list[dict] | None, country: str, owner_status: str,
+                     drafts: dict[str, str] | None = None) -> list[dict]:
     """Each form question with the owner's own answer where one exists. A right-to-work question is answered
-    only from a confirmed status (config/eligibility.yaml); an assumption is never written as an answer."""
+    only from a confirmed status (config/eligibility.yaml); an assumption is never written as an answer.
+    `drafts` (label -> text, from data/answer_drafts.jsonl) fills only a question nothing else answers."""
     if not questions:
         return []
     knock = [re.compile(p, re.I) for p in config.knockout_patterns()]
@@ -147,12 +149,16 @@ def answer_questions(questions: list[dict] | None, country: str, owner_status: s
                     row["answer"] = answer or "Not filled in: answer yourself (config/answers.yaml, " + ident + ")."
                     row["source"] = "config/answers.yaml" if answer else "not filled in"
                     break
+            if not row["source"] and (drafts or {}).get(label):
+                row["answer"] = drafts[label]
+                row["source"] = "draft from dossier"
         out.append(row)
     return out
 
 
 def build(job: dict, a: Assessment, rules: Rules, *, questions: list[dict] | None = None, form_note: str = "",
-          owner_status: str = "unknown", profile_text: str | None = None) -> Pack:
+          owner_status: str = "unknown", profile_text: str | None = None,
+          drafts: dict[str, str] | None = None) -> Pack:
     """`job` is a shortlist row's job dict, `a` its assessment. `questions` are the form's questions when they
     could be read ([{"label", "required"}]); `owner_status` is the CONFIRMED status for the job's country
     (`unknown` when none is: the shortlist's cautious assumption is not a confirmed status)."""
@@ -161,7 +167,7 @@ def build(job: dict, a: Assessment, rules: Rules, *, questions: list[dict] | Non
     picked = statements(rules, a.groups)
     pack = Pack(job_id=job.get("id", ""), title=job.get("title", ""), company=job.get("company", ""),
                 url=job.get("url", ""), klass=a.klass, cv_points=cv_points(rules, a.groups, text),
-                statements=picked, questions=answer_questions(questions, job.get("country", ""), owner_status),
+                statements=picked, questions=answer_questions(questions, job.get("country", ""), owner_status, drafts),
                 form_note=form_note, gaps=list(a.gaps))
     pack.cover_note = cover_note(job, rules, a.groups, picked, str(applicant.get("name") or ""))
     pack.checks = list(a.questions)
@@ -170,6 +176,9 @@ def build(job: dict, a: Assessment, rules: Rules, *, questions: list[dict] | Non
     if owner_status == "unknown":
         pack.checks.append(f"your right to work in {job.get('country') or 'this country'} is not confirmed: "
                            "the form may ask, and only you can answer")
+    if any(q["source"] == "draft from dossier" for q in pack.questions):
+        pack.checks.append("form answers marked as drafts were written by a model from your dossier: "
+                           "check every claim before you use them")
     pack.checks.append("replace the bracketed line in the cover note with your own sentence about this employer")
     return pack
 
@@ -185,7 +194,8 @@ def as_text(pack: Pack) -> str:
     if pack.questions:
         out += ["FORM QUESTIONS"]
         for q in pack.questions:
-            out += [f"- {q['label']}{' (required)' if q['required'] else ''}", f"  {q['answer'] or 'Answer yourself.'}"]
+            tag = " [draft, edit before use]" if q["source"] == "draft from dossier" else ""
+            out += [f"- {q['label']}{' (required)' if q['required'] else ''}{tag}", f"  {q['answer'] or 'Answer yourself.'}"]
     elif pack.form_note:
         out += ["FORM QUESTIONS", pack.form_note]
     if pack.gaps:
