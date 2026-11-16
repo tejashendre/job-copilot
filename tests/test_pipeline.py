@@ -292,3 +292,30 @@ def test_europe_reserve_publishes_a_desired_work_job_the_global_cap_left_out(tmp
     import json as _json
     watch = _json.loads((tmp_path / "watchlist.json").read_text(encoding="utf-8"))
     assert watch["greenhouse:acme"]["title"] == "Implementation Consultant" and watch["greenhouse:acme"]["matches"] == 1
+
+
+def test_self_pruning_keeps_wanted_ranked_and_chosen_jobs_and_shrinks_the_rest(tmp_path, feeds, monkeypatch):
+    from jobcopilot.models import Event
+    from jobcopilot.site import store
+    monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
+    write_companies(tmp_path / "companies.csv", [_co("acme")])
+    ranked = _job("greenhouse", "acme", "ranked", title="Depot planner", description="Partner onboarding for customers.")
+    wanted = _job("greenhouse", "acme", "wanted", title="Customer Onboarding Manager", description="Hello.")
+    saved = _job("greenhouse", "acme", "saved", title="Forklift driver", description="Night shift in a warehouse.")
+    noise = _job("greenhouse", "acme", "noise", title="Warehouse operative", description="Night shift in a warehouse.")
+    store.append_event(tmp_path / "events.jsonl", Event(ts="2026-10-12T00:00:00Z", type="saved", job_id=saved.id))
+    boards = {("greenhouse", "acme"): [ranked, wanted, saved, noise], ("feed", "remotive"): [], ("feed", "jobicy"): []}
+    kw = dict(profile="# P\n\n## Proven\n\n- Partner onboarding for customers.\n", keep_ranked=1)
+    rep = _collect(tmp_path, boards, **kw)
+    by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    # best pre-rank, desired work in the title, and the owner's own saved job stay in full
+    assert all(by_ext[e].s0_pass and by_ext[e].description for e in ("ranked", "wanted", "saved"))
+    assert not by_ext["noise"].s0_pass and by_ext["noise"].s0_reason == pipeline.LOW_RANK
+    assert by_ext["noise"].description == "" and by_ext["noise"].first_seen   # a minimal record
+    assert "low_rank 1" in "\n".join(rep.lines()) and rep.s0_pass == 3
+    assert "noise" not in [j.external_id for j in runner.load_jobs(tmp_path / "site_jobs.jsonl")]
+    # The next read of the board judges the job afresh; with pruning off it is a full record again.
+    _collect(tmp_path, boards, **{**kw, "keep_ranked": 0})
+    again = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    assert again["noise"].s0_pass and again["noise"].description and again["noise"].first_seen == by_ext["noise"].first_seen

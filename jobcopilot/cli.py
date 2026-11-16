@@ -155,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         from jobcopilot.site.app import create_app
 
         data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
-        uvicorn.run(create_app(data_dir, require_login=not args.local_no_login), host=args.host, port=args.port)
+        uvicorn.run(create_app(data_dir, require_login=not args.local_no_login, warm=True), host=args.host, port=args.port)
     elif args.command == "eval-triage":
         import os
 

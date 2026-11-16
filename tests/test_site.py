@@ -359,3 +359,30 @@ def test_shortlist_shows_the_dossier_and_ai_triage_when_they_exist(shortlist_cli
     html = shortlist_client.get("/shortlist", auth=AUTH).text
     assert "Dossier draft" in html and "Pitch one" in html and "AI triage: apply" in html
     assert "last confirmed open" not in html or "2026" in html
+
+
+def test_all_jobs_is_never_blank_and_sorts_jobs_by_kind_of_relevance(client):
+    cold = client.get("/?all=1", auth=AUTH).text     # a cold start never waits for the assessment
+    assert "Role a" in cold
+    client.app.state.warm_once()                     # what the background thread does on the server
+    client.get("/", auth=AUTH)                       # the first visit moves the "new since" marker
+    again = client.get("/", auth=AUTH).text          # nothing is new now: the page used to be empty
+    assert "Nothing new since your last visit" in again and "Role a" in again and "every undecided job" in again
+    assert "Everything (" in again and "Apply now (" in again and "Outside your markets (" in again
+    assert "All jobs</a>" in again and "All new jobs" not in again
+    none = client.get("/?all=1&fit=apply", auth=AUTH).text   # the fixture jobs match none of the desired work
+    assert "No job matches these filters" in none and "Role a" not in none
+    assert "Role a" in client.get("/?all=1&fit=nonsense", auth=AUTH).text   # an unknown kind is ignored
+
+
+def test_pages_are_compressed_and_files_are_parsed_once_until_they_change(client, monkeypatch):
+    r = client.get("/?all=1", auth=AUTH, headers={"accept-encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip" and "Role a" in r.text
+    calls = []
+    real = store._parse_jobs
+    monkeypatch.setattr(store, "_parse_jobs", lambda path: calls.append(path) or real(path))
+    for _ in range(3):
+        client.get("/?all=1", auth=AUTH)
+    assert calls == []                               # served from memory: the file did not change
+    client.post("/jobs/a/save", auth=AUTH)           # a decision changes events.jsonl, and is seen at once
+    assert "Role a" not in client.get("/?all=1", auth=AUTH).text

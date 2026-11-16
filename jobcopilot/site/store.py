@@ -26,18 +26,41 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def load_jobs(data_dir: Path | None = None) -> list[Job]:
+# Parsed files, kept until the file changes (path -> (modified time, size, parsed)). Every page used to read
+# and parse the 16 MB site file again: about 0.4 s a page on 5,799 jobs (16 Nov 2026). Callers get the same
+# Job objects each time and must not change them; lists and dicts handed out are copies.
+_parsed: dict[str, tuple[int, int, object]] = {}
+
+
+def _cached(path: Path, parse):
+    try:
+        st = path.stat()
+    except OSError:
+        _parsed.pop(str(path), None)
+        return None
+    hit = _parsed.get(str(path))
+    if hit is None or hit[:2] != (st.st_mtime_ns, st.st_size):
+        hit = (st.st_mtime_ns, st.st_size, parse(path))
+        _parsed[str(path)] = hit
+    return hit[2]
+
+
+def jobs_file(data_dir: Path | None = None) -> Path:
     folder = data_dir or config.DATA_DIR
     path = folder / "site_jobs.jsonl"
-    if not path.exists():
-        path = folder / "jobs_live.jsonl"
-    if not path.exists():
-        return []
+    return path if path.exists() else folder / "jobs_live.jsonl"
+
+
+def _parse_jobs(path: Path) -> list[Job]:
     jobs = []
     for line in path.read_text(encoding="utf-8").split("\n"):  # not splitlines(): it also splits on U+2028 inside JSON strings
         if line.strip():
             jobs.append(Job.from_dict(json.loads(line)))
     return jobs
+
+
+def load_jobs(data_dir: Path | None = None) -> list[Job]:
+    return list(_cached(jobs_file(data_dir), _parse_jobs) or [])
 
 
 def load_sidecar(name: str, data_dir: Path | None = None) -> dict[str, dict]:
@@ -46,8 +69,10 @@ def load_sidecar(name: str, data_dir: Path | None = None) -> dict[str, dict]:
 
 
 def read_events(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
+    return list(_cached(path, _parse_events) or [])
+
+
+def _parse_events(path: Path) -> list[dict]:
     out = []
     for line in path.read_text(encoding="utf-8").split("\n"):  # not splitlines(): it also splits on U+2028 inside JSON strings
         if line.strip():
@@ -123,7 +148,8 @@ def group_jobs(jobs: list[Job]) -> list[Group]:
 
 
 def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = False, country: str = "",
-               visa: str = "", remote: str = "", page: int = 1, hidden: frozenset[str] | set[str] = frozenset()) -> dict:
+               visa: str = "", remote: str = "", page: int = 1, hidden: frozenset[str] | set[str] = frozenset(),
+               segment_of: dict[str, str] | None = None, segment: str = "") -> dict:
     """One page of grouped rows, plus the option lists for the filters.
 
     A group is hidden once any of its members has a decision, so applying to one city does not
@@ -139,16 +165,23 @@ def today_page(jobs: list[Job], events: list[dict], *, include_seen: bool = Fals
     new = [j for j in eligible if include_seen or ((not since or j.first_seen > since) and j.id not in hidden)]
     options = {"countries": sorted({j.country for j in new if j.country}),
                "remotes": sorted({j.remote for j in new if j.remote})}
+    # `segment_of` (job id -> segment name, from the shortlist's assessment) sorts the list into kinds of
+    # relevance; a job it does not know is "outside". The counts are of this view before the other filters.
+    seg = (lambda j: segment_of.get(j.id, "outside")) if segment_of is not None else (lambda j: "")
+    segments: dict[str, int] = {}
+    for j in new:
+        segments[seg(j)] = segments.get(seg(j), 0) + 1
     picked = [j for j in new
               if (not country or j.country == country)
               and (not visa or (j.visa or "unknown") == visa)
-              and (not remote or j.remote == remote)]
+              and (not remote or j.remote == remote)
+              and (not segment or seg(j) == segment)]
     rows = [g for g in group_jobs(picked)
             if (" ".join(g.job.company.lower().split()), " ".join(g.job.title.lower().split())) not in done]
     pages = max(1, -(-len(rows) // PAGE_SIZE))
     page = min(max(page, 1), pages)
     return {"rows": rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], "total": len(rows),
-            "page": page, "pages": pages, **options}
+            "page": page, "pages": pages, "segments": segments, "jobs_in_view": len(new), **options}
 
 
 # ---------------------------------------------------------------- evaluation labels (phase 3, slice 3.2)
@@ -164,8 +197,10 @@ def labels_path() -> Path:
 def read_labels(path: Path) -> dict[str, dict]:
     """Latest label per job id (a later row replaces an earlier one). Rows without a job_id
     (hand-written, or the old header comment) are skipped."""
-    if not path.exists():
-        return {}
+    return dict(_cached(path, _parse_labels) or {})
+
+
+def _parse_labels(path: Path) -> dict[str, dict]:
     out: dict[str, dict] = {}
     with path.open(newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
