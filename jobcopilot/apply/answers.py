@@ -116,7 +116,7 @@ def draft(router: Router, profile: str, job: Job, dossier: dict, labels: list[st
         if reason:
             refused.append(f"{label}: {reason}")
             continue
-        kept[label] = text.replace("—", "-")
+        kept[label] = text.replace("\u2014", "-")
     return kept, refused
 
 

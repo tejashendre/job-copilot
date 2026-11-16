@@ -83,7 +83,7 @@ def test_a_draft_that_breaks_a_rule_is_thrown_away(text, why):
 def test_an_unasked_question_or_an_empty_answer_is_not_kept():
     reply = {"answers": [{"question": LONG[0], "answer": ""},
                          {"question": "Are you legally authorized to work here?", "answer": "Yes"},
-                         {"question": LONG[1], "answer": "I listened, then fixed the case — fast."}]}
+                         {"question": LONG[1], "answer": "I listened, then fixed the case \u2014 fast."}]}
     kept, _ = answers.draft(router(reply), PROFILE, mk(), DOSSIER, LONG)
     assert kept == {LONG[1]: "I listened, then fixed the case - fast."}   # and the em dash is replaced
 
