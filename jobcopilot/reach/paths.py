@@ -183,7 +183,7 @@ def ask_draft(job: dict, contact: Contact | None, statement: str, owner_name: st
     lines += ["Would you be open to a short call about the team and what it needs? If someone else is the right "
               "person to talk to, a pointer would help just as much. No problem at all if now is a bad time.", "",
               "Thank you,", owner_name.strip() or "[Your name]"]
-    return "\n".join(lines).replace("—", "-")
+    return "\n".join(lines).replace(chr(0x2014), "-")
 
 
 def build(job: dict, contacts_by_company: dict[str, list[Contact]], backgrounds: list[dict], *,
