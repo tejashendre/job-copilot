@@ -272,6 +272,20 @@ blocked on a soft requirement.
    find them; angle per person; one proof-of-work idea; warm paths first (ESCP,
    Zalando, PitchBook alumni); new jobs first; follow-ups at day 5 and 12, then stop.
 
+Built (slice V4.9): the referral and warm-path finder, `jobcopilot/reach/paths.py`, shown on the Network page
+(`/network`), as step 5 of each application pack and as a badge on shortlist cards. Rules only: no AI call,
+no network request. Sources: the owner's own connections export, pasted on the Network page and stored as
+`contacts.csv` next to `events.jsonl` (name, company, position, profile link, connection date; e-mail
+addresses are dropped), and the shared backgrounds in `config/network.yaml`. Output per employer: the
+contacts whose company is that employer (legal forms and punctuation ignored; a name that only starts the
+same is shown as "possibly related"), people-search links for the owner to open (employer with each shared
+background, and its recruiters), and a draft of the ask built from his own evidence statement with a marked
+line he writes. Fixed rules: no person is named who is not in the owner's own export; the system never
+opens or reads a profile or a search result; the contacts file is never in git, never copied to GitHub by
+sync-oracle and never sent to an AI provider; a recorded outreach is a `contacted` event with the kind of
+path (direct, background, cold) and no name; nothing is sent. Follow-ups on day 5 and 12 are listed on the
+Network page.
+
 ## 8. Application kit (M8)
 
 Built (slice V4.6): the application pack, `jobcopilot/apply/pack.py`, shown at `/jobs/{id}/pack` and saved as

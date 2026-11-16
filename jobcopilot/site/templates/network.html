@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network - Job Copilot</title>
+<style>
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
+h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+.job { border: 1px solid #ccc; border-radius: 6px; padding: .6rem 1rem; margin: .6rem 0; }
+.meta { color: #555; font-size: .9rem; } .due { font-weight: 600; }
+.note { background: #fdeebc; border-radius: 6px; padding: .45rem .7rem; } .ok { background: #cfeed6; border-radius: 6px; padding: .45rem .7rem; }
+textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, monospace; padding: .5rem; border: 1px solid #999; border-radius: 6px; }
+button { font: inherit; padding: .35rem .9rem; border-radius: 6px; border: 1px solid #999; background: #fff; cursor: pointer; }
+ul { margin: .3rem 0; padding-left: 1.25rem; } details { margin: .6rem 0; } summary { cursor: pointer; color: #345; }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<h1>Network</h1>
+<p class="meta">Warm paths first: who you already know at the employers on your shortlist. This page only reads your own
+contacts export and your own notes. Nothing is sent, no profile is opened or read for you, and no name leaves this server.</p>
+{% if saved == "none" %}<p class="note">No contact was found in what you pasted. Paste the whole file, including the line that starts with "First Name".</p>
+{% elif saved == "removed" %}<p class="ok">Your contacts were removed from this server.</p>
+{% elif saved %}<p class="ok">{{ saved }} contacts saved.</p>{% endif %}
+
+<h2>Employers on your shortlist where you know someone</h2>
+{% if not contacts %}
+<p class="note">Your contacts are not loaded yet, so no warm path can be shown. Add them below.</p>
+{% else %}
+<p class="meta">{{ contacts }} contacts at {{ companies }} companies loaded. {{ employers|length }} of those companies have a job on your shortlist (apply now or review, any market).</p>
+{% for e in employers %}
+<div class="job">
+  <strong>{{ e.company }}</strong>
+  {% if e.direct %}<span class="meta">- you know {{ e.direct|length }} {{ 'person' if e.direct|length == 1 else 'people' }} here</span>{% else %}<span class="meta">- possibly related company, check first</span>{% endif %}
+  <ul>{% for c in (e.direct or e.related)[:6] %}<li>{% if c.url.startswith("https://") %}<a href="{{ c.url }}" rel="noopener noreferrer" target="_blank">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.position %} - {{ c.position }}{% endif %}{% if not e.direct %} at {{ c.company }}{% endif %}</li>{% endfor %}</ul>
+  {% if (e.direct or e.related)|length > 6 %}<div class="meta">and {{ (e.direct or e.related)|length - 6 }} more</div>{% endif %}
+  <div class="meta">Jobs: {% for j in e.jobs %}<a href="/jobs/{{ j.id }}/pack?back=/network#reach">{{ j.title }}</a> ({{ j.klass }}){% if not loop.last %}; {% endif %}{% endfor %}</div>
+</div>
+{% else %}
+<p>No employer on your shortlist matches a company in your contacts today. Each job's pack still gives you searches by shared school and employer.</p>
+{% endfor %}
+{% endif %}
+
+<h2 id="log">Outreach you recorded</h2>
+<p class="meta">Follow up on day {{ follow_up_days|join(" and day ") }}, then stop. Record an outreach from a job's pack, step 5.</p>
+{% for r in log %}
+<div class="job">
+  <strong><a href="/jobs/{{ r.id }}/pack?back=/network">{{ r.title }}</a></strong> at {{ r.company }}
+  <div class="meta">reached out {{ r.on }} ({{ r.days }} days ago){% if r.path %} - {{ {"direct": "through someone you know", "background": "through a shared school or employer", "cold": "cold message"}.get(r.path, r.path) }}{% endif %}</div>
+  <div class="due">{{ r.next }}</div>
+</div>
+{% else %}
+<p>No outreach recorded yet.</p>
+{% endfor %}
+
+<h2>Your contacts</h2>
+<details{% if not contacts %} open{% endif %}>
+  <summary>{% if contacts %}Replace or remove your contacts{% else %}Add your contacts{% endif %}</summary>
+  <ol>
+    <li>On LinkedIn: Settings, Data privacy, Get a copy of your data, choose Connections, request the archive.</li>
+    <li>Open the file Connections.csv from the archive in a text editor, select everything, copy.</li>
+    <li>Paste it here and save. Only name, company, position, profile link and connection date are kept; e-mail addresses are dropped.</li>
+  </ol>
+  <form method="post" action="/network/contacts">
+    <textarea name="export" rows="8" placeholder="First Name,Last Name,URL,Email Address,Company,Position,Connected On"></textarea>
+    <p><button>Save contacts</button></p>
+  </form>
+  {% if contacts %}<form method="post" action="/network/contacts"><input type="hidden" name="remove" value="1"><button>Remove my contacts from this server</button></form>{% endif %}
+  <p class="meta">The file stays on this server next to your decisions. It is not in the code repository, is not copied to GitHub, and is never sent to an AI provider.</p>
+</details>
+
+<h2>Shared backgrounds</h2>
+<p class="meta">From config/network.yaml. Each job's pack links a people search for its employer with each of these:
+{% for b in backgrounds %}{{ b.name }} ({{ b.kind }}){% if not loop.last %}, {% endif %}{% else %}none set{% endfor %}.</p>
+</body>
+</html>

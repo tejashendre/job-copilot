@@ -227,6 +227,59 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             back = "/?all=1"
         return RedirectResponse(f"{back}#job-{job_id}", status_code=303)
 
+    def _reach(job: dict, statement: str = ""):
+        """Warm paths to one job's employer, from the owner's contacts file and config/network.yaml."""
+        from jobcopilot import config
+        from jobcopilot.reach import paths
+
+        owner = str((config.answers().get("applicant") or {}).get("name") or "")
+        return paths.build(job, store.contacts_by_company(), list(config.network().get("shared_backgrounds") or []),
+                           statement=statement, owner_name=owner)
+
+    @app.post("/network/contacts")
+    async def save_contacts(request: Request, _: None = Depends(auth)):
+        """Store the pasted connections export. Only name, company, position, profile link and connection
+        date are kept (no e-mail address). An empty paste with remove=1 deletes the file."""
+        from jobcopilot.reach import paths
+
+        raw = await request.body()
+        if len(raw) > 5_000_000:
+            raise HTTPException(413, "The export is too large (limit 5 MB)")
+        form = parse_qs(raw.decode("utf-8", errors="replace"))
+        path = store.contacts_path()
+        if form.get("remove", [""])[0] == "1":
+            path.unlink(missing_ok=True)
+            return RedirectResponse("/network?saved=removed", status_code=303)
+        found = paths.parse_contacts(form.get("export", [""])[0])
+        if not found:
+            return RedirectResponse("/network?saved=none", status_code=303)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".csv.tmp")
+        tmp.write_text(paths.to_csv(found), encoding="utf-8")
+        os.replace(tmp, path)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        return RedirectResponse(f"/network?saved={len(found)}", status_code=303)
+
+    @app.post("/jobs/{job_id}/reached")
+    async def reached(job_id: str, request: Request, _: None = Depends(auth)):
+        """Record that the owner reached out about this job, and by which kind of path. No name is stored:
+        events.jsonl is copied to GitHub, and another person's name does not belong there."""
+        from jobcopilot.reach import paths
+
+        job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
+        if job is None:
+            raise HTTPException(404)
+        form = parse_qs((await request.body()).decode("utf-8"))
+        kind = form.get("path", [""])[0]
+        if kind not in paths.KINDS:
+            raise HTTPException(422, "path must be direct, background or cold")
+        store.append_event(store.events_path(), Event(ts=store.now_iso(), type="contacted", job_id=job_id,
+                                                      payload={"title": job.title, "company": job.company, "path": kind}))
+        return RedirectResponse("/network#log", status_code=303)
+
     @app.post("/jobs/{job_id}/{action}")
     async def decide(job_id: str, action: str, request: Request, _: None = Depends(auth)):
         if action not in ACTIONS:
@@ -376,6 +429,12 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         counts = {k: len(wanted(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country)))
                   for k, c in (("apply", APPLY_NOW), ("review", REVIEW), ("stretch", STRETCH))}
         counts["both"] = len(wanted(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country)))
+        from jobcopilot.reach import paths as reach_paths
+        by_company = store.contacts_by_company()
+
+        def known(company: str) -> tuple:   # your own contacts at this employer
+            return reach_paths.find(company, by_company) if by_company else ([], [])
+
         today = store.now_iso()[:10]
         counts["new"] = sum(1 for j, _, _ in picked if str(j.get("first_seen") or "")[:10] == today)
         total = len(picked)
@@ -384,7 +443,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         shown = picked[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
         items = [{"job": j, "a": a, "extra": extra, "duties": sl.responsibilities(j.get("description") or ""),
                   "saved": decisions.get(j.get("id")) == "saved", "boost": boost.get(j.get("id"), 0.0),
-                  "new": str(j.get("first_seen") or "")[:10] == today}
+                  "new": str(j.get("first_seen") or "")[:10] == today, "warm": len(known(j.get("company") or "")[0])}
                  for j, a, extra in shown]
         base = {k: v for k, v in (("market", market if market != "europe" else ""), ("show", show), ("country", country),
                                   ("q", q.strip()[:80]), ("sort", sort if sort == "new" else "")) if v}
@@ -466,7 +525,9 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         if not back.startswith("/") or back.startswith("//"):
             back = "/shortlist"
         decision = store.latest_decisions(store.read_events(store.events_path())).get(job_id, "")
-        return TEMPLATES.TemplateResponse(request, "pack.html", {"job": job, "pack": pack, "back": back,
+        reach = _reach(job.to_dict(), pack.statements[0]["text"] if pack.statements else "")
+        return TEMPLATES.TemplateResponse(request, "pack.html", {"job": job, "pack": pack, "back": back, "reach": reach,
+                                                                  "has_contacts": bool(store.contacts_by_company()),
                                                                   "decision": decision, "active": "shortlist"})
 
     @app.get("/jobs/{job_id}/pack.txt")
@@ -494,6 +555,56 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         return TEMPLATES.TemplateResponse(request, "market.html", {
             **summary, "total": len(shown), "pool": len(view["pool"]), "active": "market",
             "watch_total": len(watch), "watch_open": sum(1 for r in watch.values() if r.get("matches"))})
+
+    @app.get("/network")
+    def network_page(request: Request, saved: str = "", _: None = Depends(auth)):
+        """Warm paths first: employers with a job worth applying to where the owner already knows someone,
+        and the record of who was reached out to (by kind of path, never by name). Nothing is sent."""
+        from datetime import date
+
+        from jobcopilot import config
+        from jobcopilot.dossier.build import FOLLOW_UP_DAYS
+        from jobcopilot.reach import paths
+        from jobcopilot.shortlist import build as sl
+
+        by_company = store.contacts_by_company()
+        view = _shortlist_view("all")
+        hidden, boost, _decisions, _labels = _hidden_and_boost(view)
+        employers: dict[str, dict] = {}
+        if by_company:
+            for j, a, _extra in sl.rows(view["assessed"], view["rules"], hidden=hidden, boost=boost):
+                key = paths.company_key(j.get("company") or "")
+                row = employers.get(key)
+                if row is None:
+                    direct, related = paths.find(j.get("company") or "", by_company, j.get("title") or "")
+                    if not direct and not related:
+                        continue
+                    row = employers[key] = {"company": j.get("company"), "direct": direct, "related": related, "jobs": []}
+                if len(row["jobs"]) < 5:
+                    row["jobs"].append({"id": j.get("id"), "title": j.get("title"), "klass": a.klass})
+        ordered = sorted(employers.values(), key=lambda r: (not r["direct"], -len(r["direct"]), str(r["company"]).lower()))
+        events = store.read_events(store.events_path())
+        today = date.fromisoformat(store.now_iso()[:10])
+        log = []
+        for e in events:
+            if e.get("type") != "contacted" or not e.get("job_id"):
+                continue
+            on = str(e.get("ts") or "")[:10]
+            try:
+                days = (today - date.fromisoformat(on)).days
+            except ValueError:
+                continue
+            due = next((d for d in FOLLOW_UP_DAYS if days <= d), None)
+            payload = e.get("payload") or {}
+            log.append({"id": e["job_id"], "title": payload.get("title", ""), "company": payload.get("company", ""),
+                        "path": payload.get("path", ""), "on": on, "days": days,
+                        "next": (f"follow up on day {due} (in {due - days} days)" if due and due > days
+                                 else "follow up today" if due == days else "both follow-ups are past: stop")})
+        log.sort(key=lambda r: r["days"])
+        return TEMPLATES.TemplateResponse(request, "network.html", {
+            "active": "network", "contacts": sum(len(v) for v in by_company.values()), "companies": len(by_company),
+            "employers": ordered, "log": log, "saved": saved[:12], "follow_up_days": list(FOLLOW_UP_DAYS),
+            "backgrounds": list(config.network().get("shared_backgrounds") or [])})
 
     @app.get("/applied")
     def applied(request: Request, _: None = Depends(auth)):

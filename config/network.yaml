@@ -1,0 +1,17 @@
+# Your network, for the referral and warm-path finder (jobcopilot/reach/paths.py, the Network page).
+# Nothing here is sent to an AI provider.
+#
+# shared_backgrounds: schools and employers you share with other people. For every employer the finder
+# writes a people-search link "this employer + this background" for you to open yourself.
+# The three below are the warm paths named in ARCHITECTURE section 7. Add or remove freely.
+#   kind: school | employer
+shared_backgrounds:
+  - name: ESCP
+    kind: school
+  - name: Zalando
+    kind: employer
+  - name: PitchBook
+    kind: employer
+
+# Your own contacts are NOT kept here. Paste your connections export on the Network page of the site; it is
+# stored next to events.jsonl on the server (contacts.csv), outside git.

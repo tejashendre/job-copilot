@@ -22,6 +22,19 @@ def events_path() -> Path:
     return Path(os.environ.get("JOBCOPILOT_EVENTS_PATH", "events.jsonl"))
 
 
+def contacts_path() -> Path:
+    """The owner's own contacts export (warm-path finder). Next to events.jsonl: on the server that is the
+    state folder, which is backed up there and never copied to GitHub or sent to an AI provider."""
+    return Path(os.environ.get("JOBCOPILOT_CONTACTS_PATH", str(events_path().parent / "contacts.csv")))
+
+
+def contacts_by_company() -> dict:
+    """Contacts by company key, parsed once until the file changes; {} when there is no file."""
+    from jobcopilot.reach import paths
+
+    return _cached(contacts_path(), lambda p: paths.index(paths.load_contacts(p))) or {}
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

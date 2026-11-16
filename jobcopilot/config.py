@@ -50,6 +50,12 @@ def answers() -> dict:
         return {}
 
 
+def network() -> dict:
+    """config/network.yaml: shared backgrounds for the warm-path finder. Absent file: no backgrounds."""
+    path = CONFIG_DIR / "network.yaml"
+    return (load_yaml("network.yaml") or {}) if path.exists() else {}
+
+
 def target_profile() -> dict:
     """Desired work, technical core and cold-sales wording, and the thresholds (config/target_profile.yaml)."""
     return load_yaml("target_profile.yaml")
