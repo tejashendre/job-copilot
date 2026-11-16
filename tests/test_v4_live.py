@@ -137,3 +137,21 @@ def test_every_page_carries_the_same_navigation(client):
             assert target in html, (path, target)
     assert 'href="/shortlist" class="here"' in client.get("/shortlist", auth=AUTH).text
     assert 'href="/market" class="here"' in client.get("/market", auth=AUTH).text
+
+
+def test_collect_workflow_guards_disk_space_and_runs_current_actions():
+    # Runs 42369459863 and 42824949182 died after about 105 minutes with "No space left on device".
+    text = (ROOT / ".github/workflows/collect.yml").read_text(encoding="utf-8")
+    wf = yaml.safe_load(text)
+    names = [s.get("name", "") for s in wf["jobs"]["collect"]["steps"]]
+    assert names.index("Free disk space") < names.index("Check free disk space") < names.index("Collect")
+    assert "fallocate" not in text and "swapoff" not in text        # no swap file on the disk the save needs
+    assert "/opt/hostedtoolcache/CodeQL" in text and "/opt/hostedtoolcache/Python" not in text
+    assert "rm -f .cache/jobs_live.jsonl.gz" in text
+    assert wf["jobs"]["collect"]["timeout-minutes"] >= 150          # a run takes about 105 minutes
+    for f in (ROOT / ".github/workflows").glob("*.yml"):            # Node 20 actions are deprecated on the runners
+        body = f.read_text(encoding="utf-8")
+        for old in ("actions/checkout@v4", "actions/setup-python@v5", "@v4\n"):
+            assert old not in body, (f.name, old)
+    watch = (ROOT / "deploy/oracle/watch.sh").read_text(encoding="utf-8")
+    assert "disk_low" in watch and "-mmin -1440" in watch

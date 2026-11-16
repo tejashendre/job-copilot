@@ -213,6 +213,20 @@ job. Like every S0 drop it is kept as a minimal record, so it does not come back
 posting date is judged old only in the pipeline pass (first seen is set in the merge), not when its board is
 read, so its board's pass count still includes it.
 
+**Self-pruning (slice V4.8):** at the save, a live S0-pass job is turned into a minimal record with the
+reason `low_rank` when it has none of the desired work (`fit_score` 0), was not embedded, and is outside the
+best `freshness.keep_ranked` (100000) jobs by pre-rank. Such a job cannot reach the site: the site lists are
+the best by S1, by fit and by fit within Europe. A job Tejas saved, applied to or labelled apply or maybe is
+never pruned. Like every minimal record it is judged afresh when its board is next read, so a change of
+profile or preferences reaches it within one rotation. `keep_ranked: 0` turns pruning off. The collect
+report counts these under `s0: ... low_rank N`.
+
+**Website speed (slice V4.8):** the site keeps each file it reads (jobs, decisions, labels, sidecars) parsed
+in memory until the file changes; a background thread assesses the four market views at start and whenever
+the published file changes; pages are sent compressed. The All jobs page (`/`) shows the jobs new since the
+last visit, or every undecided job when nothing is new, sorted into the shortlist's kinds of relevance
+(`?fit=apply|review|stretch|low|outside`).
+
 **S2 run (slice 3.2, `jobcopilot triage`):** takes the best `--limit` (default 200) S0-pass jobs by
 `s1_score` whose visa is not CLOSED, streamed from `jobs_live.jsonl`, and writes sidecar files so the
 working file is never rewritten: `data/s2.jsonl` (id, requirement map, verdict) and `data/forms.jsonl`
@@ -257,6 +271,20 @@ blocked on a soft requirement.
 4. **Reach plan**: hiring manager, 2-3 team members, recruiter; legitimate places to
    find them; angle per person; one proof-of-work idea; warm paths first (ESCP,
    Zalando, PitchBook alumni); new jobs first; follow-ups at day 5 and 12, then stop.
+
+Built (slice V4.9): the referral and warm-path finder, `jobcopilot/reach/paths.py`, shown on the Network page
+(`/network`), as step 5 of each application pack and as a badge on shortlist cards. Rules only: no AI call,
+no network request. Sources: the owner's own connections export, pasted on the Network page and stored as
+`contacts.csv` next to `events.jsonl` (name, company, position, profile link, connection date; e-mail
+addresses are dropped), and the shared backgrounds in `config/network.yaml`. Output per employer: the
+contacts whose company is that employer (legal forms and punctuation ignored; a name that only starts the
+same is shown as "possibly related"), people-search links for the owner to open (employer with each shared
+background, and its recruiters), and a draft of the ask built from his own evidence statement with a marked
+line he writes. Fixed rules: no person is named who is not in the owner's own export; the system never
+opens or reads a profile or a search result; the contacts file is never in git, never copied to GitHub by
+sync-oracle and never sent to an AI provider; a recorded outreach is a `contacted` event with the kind of
+path (direct, background, cold) and no name; nothing is sent. Follow-ups on day 5 and 12 are listed on the
+Network page.
 
 ## 8. Application kit (M8)
 

@@ -62,8 +62,31 @@ ul { margin: .3rem 0; padding-left: 1.25rem; } li { margin: .25rem 0; }
   {% else %}<p>{{ pack.form_note or "No form questions are known for this job." }}</p>{% endif %}
 </div>
 
+<div class="step" id="reach">
+  <h2><span>5</span>Find a warm path first</h2>
+  <p class="inf">A referral or a conversation before you apply is worth more than the application itself. Nothing here is sent for you.</p>
+  {% if reach.direct %}
+    <p><strong>You know {{ reach.direct|length }} {{ 'person' if reach.direct|length == 1 else 'people' }} at {{ reach.company }}</strong> (from your own contacts export; the company is what they had written when you exported it, so check it is still current):</p>
+    <ul>{% for c in reach.direct[:8] %}<li>{% if c.url.startswith("https://") %}<a href="{{ c.url }}" rel="noopener noreferrer" target="_blank">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.position %} - {{ c.position }}{% endif %}{% if c.connected_on %} <span class="inf">(connected {{ c.connected_on }})</span>{% endif %}</li>{% endfor %}</ul>
+    {% if reach.direct|length > 8 %}<p class="inf">and {{ reach.direct|length - 8 }} more on the Network page.</p>{% endif %}
+  {% elif has_contacts %}<p>None of your contacts lists {{ reach.company }} as their company.</p>
+  {% else %}<p class="warn">Your contacts are not loaded yet. <a href="/network">Paste your connections export on the Network page</a> and this step will name the people you already know here.</p>{% endif %}
+  {% if reach.related %}<p class="inf">Possibly related (the company name starts the same, check before relying on it): {% for c in reach.related[:5] %}{{ c.name }} at {{ c.company }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  <p>Searches to open yourself:</p>
+  <ul>{% for s in reach.searches %}<li><a href="{{ s.url }}" rel="noopener noreferrer" target="_blank">{{ s.label }}</a></li>{% endfor %}</ul>
+  <p>Draft of the ask (edit it; the marked line is yours to write):</p>
+  <textarea id="ask" rows="12">{{ reach.ask }}</textarea>
+  <div class="row"><button type="button" data-copy="ask">Copy the draft</button><span class="inf" id="ask-said"></span></div>
+  <form method="post" action="/jobs/{{ job.id }}/reached" class="row">
+    <label>I reached out through
+      <select name="path"><option value="direct">someone I know</option><option value="background">a shared school or employer</option><option value="cold">a cold message</option></select></label>
+    <button>Record it</button>
+    <span class="inf">Records the date and the kind of path (no name) and starts the day 5 and day 12 reminders on the Network page.</span>
+  </form>
+</div>
+
 <div class="step">
-  <h2><span>5</span>Apply, then record it</h2>
+  <h2><span>6</span>Apply, then record it</h2>
   <div class="row">
     {% if job.url.startswith(("http://", "https://")) %}<a class="btn go" href="{{ job.url }}" rel="noopener noreferrer" target="_blank">Open the employer's application page</a>{% endif %}
     <a class="btn" href="/jobs/{{ job.id }}/pack.txt">Save this pack as a text file</a>

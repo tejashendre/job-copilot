@@ -2,8 +2,8 @@ name: collect
 
 # Fallback collect: collect, enrich, visa, S0, S1. Publishes a slim data/ to the `data` branch only; `main` keeps code history.
 # The daily collect runs on the Oracle VPS (docs/ORACLE_DEPLOY.md) and sync-oracle.yml copies its result to the
-# `data` branch. sync-oracle starts this workflow only when no collect has finished for 30 hours (VPS down or
-# failing), so it no longer has a schedule: a run takes about 105 minutes (11 Nov 2026) and a daily schedule
+# `data` branch. sync-oracle starts this workflow only when no collect has finished for its STALE_HOURS (VPS
+# down or failing; the VPS watchdog acts first, at 30 hours), so it no longer has a schedule: a run takes about 105 minutes (11 Nov 2026) and a daily schedule
 # would use more than the free 2,000 Actions minutes a month.
 # The full working file (data/jobs_live.jsonl, about 330 MB) never goes to git: it lives gzipped in the Actions cache.
 # Triggers are manual (or sync-oracle) only, never pull requests, so repository secrets never reach PR code.
@@ -21,13 +21,15 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # About 105 minutes on 10 and 11 Nov 2026, and the registry grows. A run cut off at the limit loses its
+    # working file, so the limit leaves room. Only the fallback runs here, so the minutes are rarely spent.
+    timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -35,22 +37,24 @@ jobs:
 
       - run: pip install -e ".[enrich,match]"   # enrich: langdetect, called for every job
 
-      # The runner has about 7 GB of RAM; with ~570,000 live jobs plus the embedding model the
-      # collect step was killed for running out of memory (exit code 137) on 22-26 Oct 2026.
-      # Swap turns a kill into a slower step. Free memory is printed before and after.
-      - name: Add swap and show memory
+      # Disk, not memory, is what fails now. Runs 42369459863 (7 Nov 2026) and 42824949182 (10 Nov 2026) both
+      # died at the final save with "No space left on device" after about 105 minutes. The save needs three
+      # copies of the working file at once (jobs_live.jsonl, jobs_work.tmp, jobs_live.jsonl.tmp) plus the
+      # gzipped cache copy, and an 8 GB swap file from the memory failures of October sat on the same disk.
+      # Since slice 4.5 the peak is about 5 GB on a 7.7 GB runner, so the big swap file is gone: the runner's
+      # own swap stays, and toolchains this job never uses are removed. Space is printed before and after.
+      - name: Free disk space
         run: |
-          free -h
-          sudo swapoff -a || true
-          sudo fallocate -l 8G /swapfile_jc
-          sudo chmod 600 /swapfile_jc
-          sudo mkswap /swapfile_jc
-          sudo swapon /swapfile_jc
+          df -h / /mnt 2>/dev/null || df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+                      /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h / /mnt 2>/dev/null || df -h /
           free -h
 
       # Model (about 0.22 GB) and ESCO skills are downloaded once, then restored from the cache.
       - name: Restore model and ESCO cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             .cache/fastembed
@@ -60,7 +64,7 @@ jobs:
       # Embeddings by job hash: unchanged jobs are not embedded again. Each run saves a new copy; the newest restores.
       # Saved right after Collect (below), so a failed publish does not throw the run's embeddings away.
       - name: Restore embedding cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .cache/embeddings.npz
           key: collect-vectors-${{ github.run_id }}-${{ github.run_attempt }}
@@ -68,7 +72,7 @@ jobs:
 
       # Enrichment by job hash: unchanged jobs are not enriched again (same save/restore pattern as embeddings).
       - name: Restore enrichment cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .cache/enrich.json
           key: collect-enrich-${{ github.run_id }}-${{ github.run_attempt }}
@@ -76,7 +80,7 @@ jobs:
 
       # The working file from the previous run (newest cache entry). Absent on the first run: collect starts empty.
       - name: Restore working jobs file
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .cache/jobs_live.jsonl.gz
           key: collect-jobs-${{ github.run_id }}-${{ github.run_attempt }}
@@ -101,9 +105,23 @@ jobs:
           fi
           if [ -f .cache/jobs_live.jsonl.gz ]; then
             gunzip -c .cache/jobs_live.jsonl.gz > data/jobs_live.jsonl
+            rm -f .cache/jobs_live.jsonl.gz   # packed again after Collect; until then it only takes space
             echo "working file: $(wc -l < data/jobs_live.jsonl) jobs from the cache"
           else
             echo "working file: none cached, starting empty"
+          fi
+
+      # Fail in seconds, not after 105 minutes: the save holds three copies of the working file, and the
+      # file grows during the run, so four times its size plus 3 GB must be free before the collect starts.
+      - name: Check free disk space
+        run: |
+          have=$(df --output=avail -k . | tail -n 1)
+          size=$(du -k data/jobs_live.jsonl 2>/dev/null | cut -f1 || true)
+          need=$(( ${size:-0} * 4 + 3 * 1024 * 1024 ))
+          echo "working file: $(( ${size:-0} / 1024 )) MB, free: $(( have / 1024 )) MB, needed: $(( need / 1024 )) MB"
+          if [ "$have" -lt "$need" ]; then
+            echo "::error::not enough free disk space for the collect (free $(( have / 1024 )) MB, needed $(( need / 1024 )) MB)"
+            exit 1
           fi
 
       - name: Collect
@@ -121,6 +139,7 @@ jobs:
         run: |
           set -o pipefail   # without it the step takes tee's exit code and a crashed collect looks green
           python -m jobcopilot collect | tee collect_report.txt
+          df -h . | tail -n 1
 
       - name: Pack the working file
         run: |
@@ -129,21 +148,21 @@ jobs:
           ls -l data/jobs_live.jsonl .cache/jobs_live.jsonl.gz
 
       - name: Save working jobs file
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .cache/jobs_live.jsonl.gz
           key: collect-jobs-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save embedding cache
         if: always()   # keep checkpointed work even when Collect is cut off
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .cache/embeddings.npz
           key: collect-vectors-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save enrichment cache
         if: always()   # keep checkpointed work even when Collect is cut off
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .cache/enrich.json
           key: collect-enrich-${{ github.run_id }}-${{ github.run_attempt }}

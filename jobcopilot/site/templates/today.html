@@ -19,21 +19,32 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 .lab { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; background: #dde7f7; }
 .lab-apply { background: #cfeed6; } .lab-no { background: #f6d5d5; } .lab-maybe { background: #fdeebc; }
 .progress { font-weight: 600; }
+.segments { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
+.segments a { padding: .1rem .55rem; border: 1px solid #1b1b1b; border-radius: 999px; color: #1b1b1b; text-decoration: none; font-size: .9rem; }
+.segments a.here { background: #1b1b1b; color: #fff; }
 @media (max-width: 600px) { body { font-size: 15px; margin: .5rem auto; } input[name=reason] { width: 7rem; } }
 </style>
 </head>
 <body>
 {% set active = active or "today" %}{% include "_nav.html" %}
-<h1>Today</h1>
+<h1>All jobs</h1>
 <p class="meta">
-{% if show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}
+{% if nothing_new %}Nothing new since your last visit ({{ since }}), so this is every undecided job{% elif show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}
 - {{ total }} roles{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.
-{% if show_all %}<a href="/">Back to new</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
+{% if nothing_new %}{% elif show_all %}<a href="/">Only new since the last visit</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
 </p>
+{% if kinds is none %}<p class="meta">The kinds of relevance (apply now, review, stretch) are being worked out after a restart or a new collect. Reload in a few seconds to sort the list by them.</p>{% else %}
+<p class="segments">
+  <a href="{{ link(fit='') }}"{% if not fit %} class="here"{% endif %}>Everything ({{ jobs_in_view }})</a>
+  {% for key, name in segment_names %}<a href="{{ link(fit=key) }}"{% if fit == key %} class="here"{% endif %}>{{ name }} ({{ segments.get(key, 0) }})</a>
+  {% endfor %}
+</p>
+{% endif %}
 <p class="progress"><a href="/shortlist">Europe shortlist: what to apply to today</a></p>
 <p class="progress">Labelled: {{ labels|length }} of 30 - <a href="/label">Fast label mode (one job at a time, one-click reasons)</a></p>
 <form method="get" action="/" class="filters">
   {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+  {% if fit %}<input type="hidden" name="fit" value="{{ fit }}">{% endif %}
   <label>Country <select name="country"><option value="">any</option>
     {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
   <label>Visa <select name="visa"><option value="">any</option>
@@ -45,6 +56,7 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 {% for g in rows %}{% set j = g.job %}
 <div class="job" id="job-{{ j.id }}">
   <span class="badge {{ j.visa or 'none' }}">visa {{ j.visa or 'unknown' }}</span>
+  {% if kinds is not none %}<span class="lab">{{ dict(segment_names)[kinds.get(j.id, 'outside')] }}</span>{% endif %}
   {% if j.id in s2 %}<span class="lab lab-{{ s2[j.id].verdict }}">AI: {{ s2[j.id].verdict }}</span>{% endif %}
   {% if j.id in dossiers %}<span class="lab">dossier</span>{% endif %}
   {% if j.id in labels %}<span class="lab lab-{{ labels[j.id].label }}">labelled: {{ labels[j.id].label }}</span>{% endif %}
@@ -96,7 +108,7 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
   </form>
 </div>
 {% else %}
-<p>Nothing new.</p>
+<p>{% if fit or country or visa or remote %}No job matches these filters. <a href="{{ '/?all=1' if show_all else '/' }}">Clear them</a>{% else %}Nothing new.{% endif %}</p>
 {% endfor %}
 {% if pages > 1 %}
 <p class="pager">

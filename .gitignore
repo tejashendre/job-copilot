@@ -60,3 +60,7 @@ applications_v3/
 
 # Daily shortlist output: personal reading list, never committed
 data/shortlist_*.md
+
+# The owner's own contacts export (warm-path finder): other people's names, never committed
+contacts.csv
+Connections.csv

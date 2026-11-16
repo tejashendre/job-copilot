@@ -52,6 +52,12 @@ log = logging.getLogger(__name__)
 MAX_REFETCH = 6000  # SmartRecruiters posting requests per run; the rest wait for the next run
 REFETCH_SECONDS = 900  # time budget of the refetch stage, so a backlog drains over runs without stretching one
 S1_EMBED_SECONDS = 1200  # new S1 vectors per run (the model embeds ~16 texts/s on a laptop); newest jobs first
+LOW_RANK = "low_rank: none of the desired work and outside the best pre-ranked jobs kept in full"
+
+
+def keep_ranked_from_config() -> int:
+    """freshness.keep_ranked: S0-pass jobs kept in full whatever their fit, best pre-rank first. 0 = keep all."""
+    return int((config.preferences().get("freshness") or {}).get("keep_ranked") or 0)
 REFETCH_STOP_AFTER = 5  # consecutive refetch failures before the stage stops; the rest wait for the next run
 
 
@@ -153,7 +159,8 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             visa: VisaEngine | None = None, embed: EmbedFn | None = None, use_embeddings: bool = True, embed_cache: Path | None = None,
             enrich_cache: Path | None = None,
             profile: str | None = None, max_tier1: int | None = None, max_site_jobs: int | None = None,
-            max_embed_candidates: int | None = None, learned: learn.Learned | None = None) -> PipelineReport:
+            max_embed_candidates: int | None = None, learned: learn.Learned | None = None,
+            keep_ranked: int | None = None) -> PipelineReport:
     now = now or datetime.now(timezone.utc)
     jobs_path = data_dir / "jobs_live.jsonl"
     work_path = data_dir / "jobs_work.tmp"
@@ -314,11 +321,26 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             site = publish.SiteSet(max_site_jobs)
         asked = forms.load_rows(data_dir / "forms.jsonl")   # forms read by the S2 run (jobcopilot triage)
         best: dict[tuple[str, str], float] = {}
+        keep_ranked = keep_ranked if keep_ranked is not None else keep_ranked_from_config()
+        keep_cut = None   # the pre-rank score of the last job kept whatever its fit; None = nothing is pruned
+        if 0 < keep_ranked < len(pre):
+            keep_cut = heapq.nlargest(keep_ranked, pre.values())[-1]
+        from jobcopilot.site import store as site_store   # the owner's own choices are never pruned
+        protected = {i for i, d in site_store.latest_decisions(site_store.read_events(site_store.events_path())).items()
+                     if d in ("applied", "saved")}
+        protected |= {i for i, row in site_store.read_labels(site_store.labels_path()).items() if row["label"] != "no"}
         tmp = jobs_path.with_suffix(jobs_path.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as out:
             for j in _stream(work_path, held):
                 others = reposts[signature(j)] - 1   # distinct other ids: live ids and closed ids never overlap
                 report.reposts += others > 0
+                if (j.s0_pass and keep_cut is not None and j.id not in s1 and j.id not in protected
+                        and pre.get(j.id, 0.0) < keep_cut and (j.status != "live" or fit(j.title, j.description) == 0)):
+                    # Self-pruning: none of the desired work and outside the best `keep_ranked` by pre-rank,
+                    # so it cannot reach the site. From here it is an S0 drop: a minimal record (absent =
+                    # closed and repost detection still work), judged afresh when its board is next read.
+                    j.s0_pass, j.s0_reason = False, LOW_RANK
+                    j.visa = j.visa_reason = ""
                 if j.s0_pass:
                     j.repost_count = others
                     if embed is None:

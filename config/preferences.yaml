@@ -45,6 +45,12 @@ freshness:
 
   max_job_age_days: 90           # purge: a job posted longer ago than this (first seen, when the source gives
                                  # no date) is dropped in S0 and kept only as a minimal record. 0 = keep all
+  keep_ranked: 100000            # self-pruning: a live S0-pass job with none of your desired work
+                                 # (config/target_profile.yaml) that is also outside the best this many by
+                                 # pre-rank is kept only as a minimal record (reason low_rank) and judged
+                                 # again when its board is next read. Jobs you saved, applied to or labelled
+                                 # apply or maybe are never pruned. A design setting, not a measured one:
+                                 # the site shows at most 9,000 jobs and S1 embeds 15,000. 0 = keep all
 
 learning:
   # Ranking learned from the labels and the Apply / Save / Skip decisions (match/learn.py). It only

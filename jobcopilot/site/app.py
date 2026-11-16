@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
@@ -27,7 +28,7 @@ SESSION_SECONDS = 30 * 24 * 3600
 ACTIONS = {"apply": "applied", "save": "saved", "skip": "skipped"}
 
 
-def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> FastAPI:
+def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm: bool = False) -> FastAPI:
     """`require_login=False` is for `serve --local-no-login` only, which binds to 127.0.0.1:
     on one's own machine a login adds nothing. Any other host always needs the login."""
     app = FastAPI(title="Job Copilot", docs_url=None, redoc_url=None, openapi_url=None)
@@ -75,6 +76,9 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
     def _safe_next(value: str) -> str:   # only redirect within this site
         return value if value.startswith("/") and not value.startswith("//") and not value.startswith("/login") else "/"
 
+    # Pages are 200 KB and more of repeated markup: compressed, they travel as a fraction of that.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
+
     @app.get("/login")
     def login_page(request: Request, next: str = "", error: int = 0):
         return TEMPLATES.TemplateResponse(request, "login.html", {"next": _safe_next(next), "error": bool(error)},
@@ -104,24 +108,67 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         """Liveness for the container healthcheck; no login and no job or personal data."""
         return {"ok": True}
 
+    # The All jobs page sorted by kind of relevance: the shortlist's own classes, over every market.
+    SEGMENTS = (("apply", "Apply now"), ("review", "Review"), ("stretch", "Technical stretch"),
+                ("low", "Low match"), ("outside", "Outside your markets"))
+
+    preparing: list = []   # the one background assessment started by a page that could not wait for it
+
+    def _segment_of(wait: bool) -> dict[str, str] | None:
+        """Job id -> kind of relevance, from the every-market view. Assessing that view takes seconds on a
+        cold start, so unless a kind was asked for (`wait`) the page does not wait: it starts the work in
+        the background and shows the list without the kinds this once."""
+        import threading
+
+        from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
+
+        ready = (warm_views.get("views") or {}).get("all") if warm or warm_views.get("stamp") == _stamp() else None
+        if ready is None and shortlist_cache.get("stamp") == _stamp():
+            ready = shortlist_cache.get("all")
+        if ready is None and not wait:
+            if not any(th.is_alive() for th in preparing):
+                preparing[:] = [threading.Thread(target=_warm_once, name="shortlist-prepare", daemon=True)]
+                preparing[0].start()
+            return None
+        names = {APPLY_NOW: "apply", REVIEW: "review", STRETCH: "stretch"}
+        return {j.get("id"): names.get(a.klass, "low") for j, a in (ready or _shortlist_view("all"))["assessed"]}
+
     @app.get("/")
     def index(request: Request, all: int = 0, page: int = 1, country: str = "", visa: str = "",
-              remote: str = "", _: None = Depends(auth)):
+              remote: str = "", fit: str = "", _: None = Depends(auth)):
         jobs = store.load_jobs(data_dir)
         path = store.events_path()
         events = store.read_events(path)
         labels = store.read_labels(store.labels_path())
+        fit = fit if fit in dict(SEGMENTS) else ""
         # A job labelled "no" has been decided: it leaves the new-jobs view, and stays under "all" so the label can be changed.
         refused = {jid for jid, row in labels.items() if row["label"] == "no"}
-        view = store.today_page(jobs, events, include_seen=bool(all), country=country, visa=visa,
-                                remote=remote, page=page, hidden=refused)
+        kinds = _segment_of(wait=bool(fit))
+
+        def page_of(everything: bool) -> dict:
+            return store.today_page(jobs, events, include_seen=everything, country=country, visa=visa, remote=remote,
+                                    page=page, hidden=refused, segment_of=kinds, segment=fit)
+
+        view = page_of(bool(all))
         since = store.last_visit(events)
-        query = {k: v for k, v in (("all", "1" if all else ""), ("country", country), ("visa", visa),
-                                   ("remote", remote)) if v}
+        # Nothing arrived since the last visit: the page used to be empty. It now shows every undecided job
+        # and says so; the visit marker below still moves, so tomorrow's new jobs come first again.
+        nothing_new = not all and bool(since) and view["jobs_in_view"] == 0
+        if nothing_new:
+            view = page_of(True)
+        listing_all = bool(all) or nothing_new
+        query = {k: v for k, v in (("all", "1" if listing_all else ""), ("country", country), ("visa", visa),
+                                   ("remote", remote), ("fit", fit)) if v}
         back = "/?" + urlencode({**query, **({"page": str(view["page"])} if view["page"] > 1 else {})})
+
+        def link(**change) -> str:   # this view with some parameters changed; an empty value removes one
+            params = {k: v for k, v in {**query, **change}.items() if v}
+            return "/" + ("?" + urlencode(params) if params else "")
+
         response = TEMPLATES.TemplateResponse(request, "today.html", {
-            **view, "since": since, "show_all": bool(all), "country": country, "visa": visa,
-            "remote": remote, "query": urlencode(query), "labels": labels, "back": back,
+            **view, "since": since, "show_all": listing_all, "nothing_new": nothing_new, "country": country, "visa": visa,
+            "remote": remote, "fit": fit, "segment_names": SEGMENTS, "kinds": kinds, "link": link,
+            "query": urlencode(query), "labels": labels, "back": back,
             "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
             "dossiers": store.load_sidecar("dossiers.jsonl", data_dir)})
         # Opening the page counts as a visit: the next one shows only what arrives after this.
@@ -180,6 +227,59 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
             back = "/?all=1"
         return RedirectResponse(f"{back}#job-{job_id}", status_code=303)
 
+    def _reach(job: dict, statement: str = ""):
+        """Warm paths to one job's employer, from the owner's contacts file and config/network.yaml."""
+        from jobcopilot import config
+        from jobcopilot.reach import paths
+
+        owner = str((config.answers().get("applicant") or {}).get("name") or "")
+        return paths.build(job, store.contacts_by_company(), list(config.network().get("shared_backgrounds") or []),
+                           statement=statement, owner_name=owner)
+
+    @app.post("/network/contacts")
+    async def save_contacts(request: Request, _: None = Depends(auth)):
+        """Store the pasted connections export. Only name, company, position, profile link and connection
+        date are kept (no e-mail address). An empty paste with remove=1 deletes the file."""
+        from jobcopilot.reach import paths
+
+        raw = await request.body()
+        if len(raw) > 5_000_000:
+            raise HTTPException(413, "The export is too large (limit 5 MB)")
+        form = parse_qs(raw.decode("utf-8", errors="replace"))
+        path = store.contacts_path()
+        if form.get("remove", [""])[0] == "1":
+            path.unlink(missing_ok=True)
+            return RedirectResponse("/network?saved=removed", status_code=303)
+        found = paths.parse_contacts(form.get("export", [""])[0])
+        if not found:
+            return RedirectResponse("/network?saved=none", status_code=303)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".csv.tmp")
+        tmp.write_text(paths.to_csv(found), encoding="utf-8")
+        os.replace(tmp, path)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        return RedirectResponse(f"/network?saved={len(found)}", status_code=303)
+
+    @app.post("/jobs/{job_id}/reached")
+    async def reached(job_id: str, request: Request, _: None = Depends(auth)):
+        """Record that the owner reached out about this job, and by which kind of path. No name is stored:
+        events.jsonl is copied to GitHub, and another person's name does not belong there."""
+        from jobcopilot.reach import paths
+
+        job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
+        if job is None:
+            raise HTTPException(404)
+        form = parse_qs((await request.body()).decode("utf-8"))
+        kind = form.get("path", [""])[0]
+        if kind not in paths.KINDS:
+            raise HTTPException(422, "path must be direct, background or cold")
+        store.append_event(store.events_path(), Event(ts=store.now_iso(), type="contacted", job_id=job_id,
+                                                      payload={"title": job.title, "company": job.company, "path": kind}))
+        return RedirectResponse("/network#log", status_code=303)
+
     @app.post("/jobs/{job_id}/{action}")
     async def decide(job_id: str, action: str, request: Request, _: None = Depends(auth)):
         if action not in ACTIONS:
@@ -215,24 +315,78 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         from jobcopilot import config
         from jobcopilot.shortlist import build as sl
 
-        folder = data_dir or config.DATA_DIR
-        path = folder / "site_jobs.jsonl"
-        if not path.exists():
-            path = folder / "jobs_live.jsonl"
-        stamp = (str(path), path.stat().st_mtime_ns if path.exists() else 0)
+        stamp = _stamp()
+        ready = warm_views.get("views")
+        # Assessed in the background (below). With `warm` the thread keeps it current, so the previous file's
+        # view is served for the seconds a new one takes; without it, only a view of the current file counts.
+        if ready and market in ready and (warm or warm_views.get("stamp") == stamp):
+            return ready[market]
         if shortlist_cache.get("stamp") != stamp:
             shortlist_cache.clear()
-            shortlist_cache.update(stamp=stamp, jobs=[j.to_dict() for j in store.load_jobs(data_dir)
-                                                      if j.s0_pass and j.status == "live" and j.visa != "CLOSED"])
+            shortlist_cache.update(stamp=stamp, jobs=_live_dicts())
         if market not in shortlist_cache:
             shortlist_cache[market] = sl.view(shortlist_cache["jobs"], market=market)
         return shortlist_cache[market]
+
+    def _stamp() -> tuple:
+        path = store.jobs_file(data_dir)
+        return (str(path), path.stat().st_mtime_ns if path.exists() else 0)
+
+    def _live_dicts() -> list[dict]:
+        return [j.to_dict() for j in store.load_jobs(data_dir) if j.s0_pass and j.status == "live" and j.visa != "CLOSED"]
+
+    # Assessing one market view takes about 4 s on 5,799 jobs (16 Nov 2026), and there are four views. The
+    # first page after each collect or restart used to pay that. With `warm`, a background thread assesses
+    # every view at start and again whenever the published file changes, then swaps the result in whole:
+    # a request always gets a finished view, at worst the previous file's for a few seconds.
+    warm_views: dict = {}
+
+    def _warm_once() -> bool:
+        from jobcopilot.shortlist import build as sl
+
+        stamp = _stamp()
+        if warm_views.get("stamp") == stamp:
+            return False
+        jobs = _live_dicts()
+        views = {m: sl.view(jobs, market=m) for m in sl.MARKETS}
+        warm_views.update(stamp=stamp, views=views)
+        return True
+
+    if warm:
+        import logging
+        import threading
+
+        def _warm_loop() -> None:
+            while True:
+                try:
+                    _warm_once()
+                except Exception:   # a half-written file or a bad config must not end the loop
+                    logging.getLogger(__name__).exception("shortlist warm-up failed; trying again")
+                time.sleep(20)
+
+        threading.Thread(target=_warm_loop, name="shortlist-warm", daemon=True).start()
+    app.state.warm_once = _warm_once
+
+    boost_cache: dict = {}
 
     def _hidden_and_boost(view: dict) -> tuple[set, dict, dict, dict]:
         """Decided jobs to hide, and what Tejas's own decisions and labels add to each job's place in the list."""
         from jobcopilot.match import learn
         from jobcopilot.models import Job
 
+        # About 0.26 s of a 0.35 s shortlist page went here (16 Nov 2026), on every request. The answer only
+        # changes when the view, the decisions file or the labels file changes, so it is kept until then.
+        def _mark(path: Path) -> tuple:
+            try:
+                st = path.stat()
+                return (st.st_mtime_ns, st.st_size)
+            except OSError:
+                return ()
+
+        key = (id(view["assessed"]), _mark(store.events_path()), str(store.events_path()),
+               _mark(store.labels_path()), str(store.labels_path()))
+        if key in boost_cache:
+            return boost_cache[key][:4]
         decisions = store.latest_decisions(store.read_events(store.events_path()))
         labels = store.read_labels(store.labels_path())
         # Applied and skipped jobs are decided; a job labelled "no" is decided too. Saved jobs stay.
@@ -246,7 +400,10 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
                     d = learned.delta(Job.from_dict(j))
                     if d:
                         boost[j["id"]] = d
-        return hidden, boost, decisions, labels
+        if len(boost_cache) >= 8:
+            boost_cache.clear()
+        boost_cache[key] = (hidden, boost, decisions, labels, view["assessed"])   # the view is held so its id stays its own
+        return boost_cache[key][:4]
 
     PAGE_SIZE = 40
 
@@ -272,6 +429,12 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         counts = {k: len(wanted(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country)))
                   for k, c in (("apply", APPLY_NOW), ("review", REVIEW), ("stretch", STRETCH))}
         counts["both"] = len(wanted(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country)))
+        from jobcopilot.reach import paths as reach_paths
+        by_company = store.contacts_by_company()
+
+        def known(company: str) -> tuple:   # your own contacts at this employer
+            return reach_paths.find(company, by_company) if by_company else ([], [])
+
         today = store.now_iso()[:10]
         counts["new"] = sum(1 for j, _, _ in picked if str(j.get("first_seen") or "")[:10] == today)
         total = len(picked)
@@ -280,7 +443,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         shown = picked[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
         items = [{"job": j, "a": a, "extra": extra, "duties": sl.responsibilities(j.get("description") or ""),
                   "saved": decisions.get(j.get("id")) == "saved", "boost": boost.get(j.get("id"), 0.0),
-                  "new": str(j.get("first_seen") or "")[:10] == today}
+                  "new": str(j.get("first_seen") or "")[:10] == today, "warm": len(known(j.get("company") or "")[0])}
                  for j, a, extra in shown]
         base = {k: v for k, v in (("market", market if market != "europe" else ""), ("show", show), ("country", country),
                                   ("q", q.strip()[:80]), ("sort", sort if sort == "new" else "")) if v}
@@ -362,7 +525,9 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         if not back.startswith("/") or back.startswith("//"):
             back = "/shortlist"
         decision = store.latest_decisions(store.read_events(store.events_path())).get(job_id, "")
-        return TEMPLATES.TemplateResponse(request, "pack.html", {"job": job, "pack": pack, "back": back,
+        reach = _reach(job.to_dict(), pack.statements[0]["text"] if pack.statements else "")
+        return TEMPLATES.TemplateResponse(request, "pack.html", {"job": job, "pack": pack, "back": back, "reach": reach,
+                                                                  "has_contacts": bool(store.contacts_by_company()),
                                                                   "decision": decision, "active": "shortlist"})
 
     @app.get("/jobs/{job_id}/pack.txt")
@@ -390,6 +555,56 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True) -> F
         return TEMPLATES.TemplateResponse(request, "market.html", {
             **summary, "total": len(shown), "pool": len(view["pool"]), "active": "market",
             "watch_total": len(watch), "watch_open": sum(1 for r in watch.values() if r.get("matches"))})
+
+    @app.get("/network")
+    def network_page(request: Request, saved: str = "", _: None = Depends(auth)):
+        """Warm paths first: employers with a job worth applying to where the owner already knows someone,
+        and the record of who was reached out to (by kind of path, never by name). Nothing is sent."""
+        from datetime import date
+
+        from jobcopilot import config
+        from jobcopilot.dossier.build import FOLLOW_UP_DAYS
+        from jobcopilot.reach import paths
+        from jobcopilot.shortlist import build as sl
+
+        by_company = store.contacts_by_company()
+        view = _shortlist_view("all")
+        hidden, boost, _decisions, _labels = _hidden_and_boost(view)
+        employers: dict[str, dict] = {}
+        if by_company:
+            for j, a, _extra in sl.rows(view["assessed"], view["rules"], hidden=hidden, boost=boost):
+                key = paths.company_key(j.get("company") or "")
+                row = employers.get(key)
+                if row is None:
+                    direct, related = paths.find(j.get("company") or "", by_company, j.get("title") or "")
+                    if not direct and not related:
+                        continue
+                    row = employers[key] = {"company": j.get("company"), "direct": direct, "related": related, "jobs": []}
+                if len(row["jobs"]) < 5:
+                    row["jobs"].append({"id": j.get("id"), "title": j.get("title"), "klass": a.klass})
+        ordered = sorted(employers.values(), key=lambda r: (not r["direct"], -len(r["direct"]), str(r["company"]).lower()))
+        events = store.read_events(store.events_path())
+        today = date.fromisoformat(store.now_iso()[:10])
+        log = []
+        for e in events:
+            if e.get("type") != "contacted" or not e.get("job_id"):
+                continue
+            on = str(e.get("ts") or "")[:10]
+            try:
+                days = (today - date.fromisoformat(on)).days
+            except ValueError:
+                continue
+            due = next((d for d in FOLLOW_UP_DAYS if days <= d), None)
+            payload = e.get("payload") or {}
+            log.append({"id": e["job_id"], "title": payload.get("title", ""), "company": payload.get("company", ""),
+                        "path": payload.get("path", ""), "on": on, "days": days,
+                        "next": (f"follow up on day {due} (in {due - days} days)" if due and due > days
+                                 else "follow up today" if due == days else "both follow-ups are past: stop")})
+        log.sort(key=lambda r: r["days"])
+        return TEMPLATES.TemplateResponse(request, "network.html", {
+            "active": "network", "contacts": sum(len(v) for v in by_company.values()), "companies": len(by_company),
+            "employers": ordered, "log": log, "saved": saved[:12], "follow_up_days": list(FOLLOW_UP_DAYS),
+            "backgrounds": list(config.network().get("shared_backgrounds") or [])})
 
     @app.get("/applied")
     def applied(request: Request, _: None = Depends(auth)):

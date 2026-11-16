@@ -72,6 +72,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
   <span class="badge {{ 'apply' if a.klass == 'APPLY NOW' else ('stretch' if a.klass == 'TECHNICAL STRETCH' else 'review') }}">{{ a.klass }}</span>
   {% if it.new %}<span class="badge newb">new today</span>{% endif %}
   {% if it.saved %}<span class="badge review">saved</span>{% endif %}
+  {% if it.warm %}<a class="badge apply" href="/jobs/{{ j.id }}/pack#reach">you know {{ it.warm }} {{ 'person' if it.warm == 1 else 'people' }} here</a>{% endif %}
   {% if it.boost > 0 %}<span class="badge apply">like roles you chose</span>{% elif it.boost < 0 %}<span class="badge stretch">like roles you refused</span>{% endif %}
   <h2>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</h2>
   <div class="meta"><strong>{{ j.company }}</strong> - {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}
