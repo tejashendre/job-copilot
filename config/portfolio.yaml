@@ -71,21 +71,21 @@ projects:
 
   # Listed on the V2 portfolio branch (tejashendre/portfolio, v2-2027) with public proof, but not yet in
   # config/capability_profile.md. Move an item to independent_system, with a statement, only after its
-  # facts are added to the profile.
+  # facts are added to the profile. Working status: owner statement, 17 Nov 2026 (docs/CAREER_DIRECTION.md).
   - id: spendsignal_ai
     name: SpendSignal AI (procurement risk-briefing prototype)
     evidence_type: unverified
     covers: [prototyping, integration]
     link: https://github.com/tejashendre/spendsignal-ai
-    claim_limit: Personal risk-briefing prototype (Gemini API). Not in the approved capability profile yet; not a customer deployment.
+    claim_limit: Personal risk-briefing prototype (Gemini API), working per owner. Not in the approved capability profile yet; not a customer deployment.
     statement: ""   # unverified: nothing may be written from it
 
   - id: telegram_gemini_bot
-    name: Telegram Gemini Bot (web-grounded market briefings)
+    name: Telegram Gemini Bot (n8n Telegram financial-analyst automation, renamed)
     evidence_type: unverified
     covers: [integration, prototyping]
     link: https://github.com/tejashendre/telegram-gemini-bot
-    claim_limit: Personal integration. Not in the approved capability profile yet.
+    claim_limit: Personal integration, working per owner; same project as the V1 site's "Serverless AI Financial Analyst". Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
 
   - id: agentic_voice_crm
@@ -93,7 +93,7 @@ projects:
     evidence_type: unverified
     covers: [integration, solution_design, prototyping]
     link: null
-    claim_limit: Demo build on free-tier infrastructure (n8n, PostgreSQL, Caddy, Docker). Not in the approved capability profile yet; not a customer deployment.
+    claim_limit: NOT WORKING and not completed (owner, 17 Nov 2026); needs activation. Never describe it as working or deployed.
     statement: ""   # unverified: nothing may be written from it
 
   - id: n8n_automations
@@ -101,13 +101,13 @@ projects:
     evidence_type: unverified
     covers: [integration, process_transformation]
     link: null
-    claim_limit: Personal workflows with demo videos on the V2 portfolio branch; reconciliation is a local MVP and the capital pipeline is work in progress. Not in the approved capability profile yet.
+    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Capital pipeline status open (site says work in progress). Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
 
   - id: ai_video_pipeline
-    name: AI Video Pipeline
+    name: AI Video Pipeline (script to finished video, with a local MCP server)
     evidence_type: unverified
     covers: [prototyping, integration]
     link: null
-    claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.
+    claim_limit: Tejas's own personal production system, working per owner. Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
