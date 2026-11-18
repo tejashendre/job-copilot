@@ -58,7 +58,7 @@ projects:
     evidence_type: independent_system
     covers: [prototyping, testing_oversight]
     link: https://github.com/tejashendre/focuslock
-    claim_limit: Personal system built with AI coding assistance. Not a customer deployment. The repository is private (portfolio audit, 18 Nov 2026), so outreach must not link it until a public README or build log exists.
+    claim_limit: Personal system built with AI coding assistance. Not a customer deployment.
     statement: "I built FocusLock, a personal system, with extensive AI coding assistance, acting as problem owner, tester and decision-maker."
 
   - id: ai_paper_trading
