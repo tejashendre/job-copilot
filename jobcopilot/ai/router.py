@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Callable
 
 CallFn = Callable[..., str]  # (client, system, user) -> text
+BATCH_REPLY = '\n\nReply with one JSON object {"items": [...]} holding one entry per input id, and nothing else.'
 
 
 class ProviderError(Exception):
@@ -87,6 +88,7 @@ class Router:
                  cache_path: Path | None = None, reserve: float = 0.05):
         self.providers, self.client, self.ledger = providers, client, ledger or Ledger(None)
         self.reserve, self.cache_path, self.cache = reserve, cache_path, {}
+        self.errors: dict[str, str] = {}  # provider -> last failure this run, so a run that answers nothing says why
         if cache_path and cache_path.exists():
             for line in cache_path.read_text(encoding="utf-8").splitlines():
                 try:
@@ -116,11 +118,13 @@ class Router:
             for _attempt in range(2):  # one retry on invalid JSON, then the next provider
                 try:
                     text = p.call(self.client, system, prompt)
-                except RateLimited:
+                except RateLimited as e:
                     self.ledger.add(p.name, p.daily_limit)  # provider says it is out: stop using it today
+                    self.errors[p.name] = f"rate limited: {e}"
                     break
-                except ProviderError:
+                except ProviderError as e:
                     self.ledger.add(p.name)
+                    self.errors[p.name] = str(e)
                     break
                 self.ledger.add(p.name)
                 try:
@@ -132,6 +136,8 @@ class Router:
                         self._remember(key, obj)
                     return obj
                 prompt = user + "\n\nYour last reply was not valid JSON for the schema. Reply with JSON only."
+            else:
+                self.errors[p.name] = "two replies that did not match the schema"
         raise AllQuotasSpent(f"rung {rung}")
 
     def ask_batch(self, system: str, items: list[tuple[str, str]], item_schema: dict, *, rung: int, batch_size: int = 8):
@@ -143,12 +149,14 @@ class Router:
                 results[h] = self.cache[h]
             else:
                 pending.append((h, text))
-        schema = {"type": "array", "items": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}}
+        # JSON mode (Groq, OpenRouter) can only return an object, so a batch reply is {"items": [...]}.
+        row_schema = {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}
+        schema = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": row_schema}}}
         for i in range(0, len(pending), batch_size):
             chunk = pending[i:i + batch_size]
-            user = json.dumps([{"id": h, "text": t} for h, t in chunk])
+            user = json.dumps([{"id": h, "text": t} for h, t in chunk]) + BATCH_REPLY
             try:
-                out = self.ask(system, user, schema, rung=rung)
+                out = self.ask(system, user, schema, rung=rung)["items"]
             except AllQuotasSpent:
                 break
             wanted = {h for h, _ in chunk}

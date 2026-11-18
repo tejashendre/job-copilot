@@ -3,6 +3,7 @@
 import json
 
 from jobcopilot.ai import Provider, Router
+from jobcopilot.ai.router import BATCH_REPLY
 from jobcopilot.match import triage
 from jobcopilot.models import Job
 
@@ -20,8 +21,8 @@ def fake_router(by_title, calls=None):
     def call(client, system, user):
         if calls is not None:
             calls.append((system, user))
-        items = json.loads(user)
-        return json.dumps([{"id": it["id"], "requirements": by_title[it["text"].split("\n")[0]]} for it in items])
+        items = json.loads(user.removesuffix(BATCH_REPLY))
+        return json.dumps({"items": [{"id": it["id"], "requirements": by_title[it["text"].split("\n")[0]]} for it in items]})
     return Router([Provider("fake", 1, 1000, call)])
 
 

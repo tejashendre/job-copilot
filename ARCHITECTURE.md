@@ -170,15 +170,17 @@ Free capacity (October 2026, community-measured, changes without notice):
 | Rung | Provider | Approx. free capacity | Use |
 |---|---|---|---|
 | 0 | Rules, ESCO, local embeddings | Unlimited | S0, S1 |
-| 1 | Groq Llama 3.1 8B | ~14,400 req/day | S2 |
+| 1 | Groq gpt-oss-120b (Llama models retired; measured 18 Nov 2026) | 1,000 req/day, 8,000 tokens/min | S2 |
 | 1 | Gemini Flash-Lite | ~500 req/day | S2 |
 | 1 | Cloudflare Workers AI | 10,000 neurons/day | S2 overflow |
 | 1 | OpenRouter free models | 50 req/day | S2 overflow |
 | 2 | Gemini 3.x Flash | ~20 req/day | S3 |
-| 2 | Groq Llama 3.3 70B | ~1,000 req/day | S3 |
+| 2 | Groq qwen3.8-27b (measured 18 Nov 2026) | 1,000 req/day, 1,000 output tokens/min | S3 |
 | 3 | A paid subscription, if Tejas chooses one later | - | Application kit |
 
-Router: per-provider daily quota ledger; failover before a limit; batching; send
+Router: per-provider daily quota ledger; failover before a limit; batching (4 postings per call, replied as
+{"items": [...]} because JSON mode returns an object); a 429 asking for a wait of a minute or less is waited out
+with growing waits, a longer one ends the provider for the day; each provider's last failure is printed; send
 extracted requirements, not full postings; schema-validated JSON, one retry, then
 the next rung; results cached by job hash forever; if all quotas are spent, jobs wait
 for the next run. Only the public-safe capability profile is sent to any provider.

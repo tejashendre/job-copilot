@@ -22,6 +22,12 @@ def _registry_logging() -> None:
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
+def _print_provider_errors(router) -> None:
+    """Why providers failed this run: without it a run with dead keys or retired models reports zero and no reason."""
+    for name, why in sorted(router.errors.items()):
+        print(f"provider {name} failed: {why}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jobcopilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -189,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
         profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
         results = triage.triage(router, profile, jobs)
         print(triage.evaluate(labels, results, conflicted), f"| labelled jobs found in data: {len(jobs)} of {len(labels)}")
+        _print_provider_errors(router)
     elif args.command == "triage":
         import os
 
@@ -208,6 +215,7 @@ def main(argv: list[str] | None = None) -> int:
             router = Router(provs, client=client, ledger=Ledger(data_dir / "ai_ledger.json"), cache_path=data_dir / "ai_cache.jsonl")
             profile = (config.CONFIG_DIR / "capability_profile.md").read_text(encoding="utf-8")
             print(s2run.run(data_dir, router, profile, limit=args.limit, client=client))
+            _print_provider_errors(router)
     elif args.command == "shortlist":
         from jobcopilot.config import DATA_DIR
         from jobcopilot.shortlist.build import write
@@ -257,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 from jobcopilot.apply import answers
                 print(answers.run(data_dir, router, profile, limit=args.limit))
+            _print_provider_errors(router)
     elif args.command == "resume":
         from jobcopilot import config
         from jobcopilot.apply import resume as rs
