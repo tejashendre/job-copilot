@@ -649,27 +649,14 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         nothing is sent."""
         from datetime import date
 
+        from jobcopilot.apply import followup
         from jobcopilot.dossier.build import FOLLOW_UP_DAYS
 
         events = store.read_events(store.events_path())
         latest = store.latest_decisions(events)
         urls = {j.id: j.url for j in store.load_jobs(data_dir)}
         today = date.fromisoformat(store.now_iso()[:10])
-        rows: dict[str, dict] = {}
-        for e in events:
-            jid = e.get("job_id")
-            if e.get("type") == "applied" and jid and latest.get(jid) == "applied":
-                on = str(e.get("ts") or "")[:10]
-                try:
-                    days = (today - date.fromisoformat(on)).days
-                except ValueError:
-                    continue
-                due = next((d for d in FOLLOW_UP_DAYS if days <= d), None)
-                rows[jid] = {"title": (e.get("payload") or {}).get("title", ""), "company": (e.get("payload") or {}).get("company", ""),
-                             "on": on, "days": days, "url": urls.get(jid, ""), "open": jid in urls,
-                             "next": (f"follow up on day {due} (in {due - days} days)" if due and due > days
-                                      else "follow up today" if due == days else "both follow-ups are past: stop")}
-        ordered = sorted(rows.values(), key=lambda r: r["days"])
+        ordered = followup.rows(events, latest, today, urls)
         return TEMPLATES.TemplateResponse(request, "applied.html", {"rows": ordered, "follow_up_days": list(FOLLOW_UP_DAYS),
                                                                     "active": "applied"})
 
