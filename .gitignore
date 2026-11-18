@@ -19,6 +19,7 @@ __pycache__/
 *.fdb_latexmk
 *.pdf
 applications/**/Resume.pdf
+applications/**/Resume.tex
 applications/**/Cover_Letter.pdf
 Job_Copilot/applications/**/*.pdf
 archive/old_v2/secrets_inventory_private.md

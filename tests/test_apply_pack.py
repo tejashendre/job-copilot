@@ -179,3 +179,12 @@ def test_pack_downloads_as_text(client):
     r = client.get("/jobs/gh/pack.txt", auth=AUTH)
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
     assert "COVER NOTE DRAFT" in r.text and "FORM QUESTIONS" in r.text
+
+
+def test_pack_page_offers_a_resume_tailored_to_the_job(client):
+    html = client.get("/jobs/gh/pack", auth=AUTH).text
+    assert "Resume for this job:" in html and "/jobs/gh/resume.tex" in html
+    r = client.get("/jobs/gh/resume.tex", auth=AUTH)
+    assert r.status_code == 200 and r.text.startswith("%") and r"\begin{document}" in r.text
+    assert "Solutions & Implementation Consulting" in r.text.replace(r"\&", "&")   # "Onboarding Specialist"
+    assert client.get("/jobs/gh/resume.tex").status_code == 401

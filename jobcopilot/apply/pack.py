@@ -43,6 +43,7 @@ class Pack:
     questions: list[dict] = field(default_factory=list)     # {"label", "required", "answer", "source"}
     form_note: str = ""
     checks: list[str] = field(default_factory=list)         # what to settle before sending
+    matched: dict[str, int] = field(default_factory=dict)   # desired-work groups the posting matched (resume tailoring)
     gaps: list[str] = field(default_factory=list)
 
 
@@ -168,7 +169,7 @@ def build(job: dict, a: Assessment, rules: Rules, *, questions: list[dict] | Non
     pack = Pack(job_id=job.get("id", ""), title=job.get("title", ""), company=job.get("company", ""),
                 url=job.get("url", ""), klass=a.klass, cv_points=cv_points(rules, a.groups, text),
                 statements=picked, questions=answer_questions(questions, job.get("country", ""), owner_status, drafts),
-                form_note=form_note, gaps=list(a.gaps))
+                form_note=form_note, gaps=list(a.gaps), matched=dict(a.groups))
     pack.cover_note = cover_note(job, rules, a.groups, picked, str(applicant.get("name") or ""))
     pack.checks = list(a.questions)
     if not picked:

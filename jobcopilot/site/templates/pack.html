@@ -40,6 +40,9 @@ ul { margin: .3rem 0; padding-left: 1.25rem; } li { margin: .25rem 0; }
   <h2><span>2</span>Lead your CV with these points</h2>
   <p class="inf">From your approved profile, in its own words, closest match first. Chosen and ordered, never reworded.</p>
   <ul>{% for p in pack.cv_points %}<li>{{ p }}</li>{% else %}<li class="none">No profile point matches this posting closely. Use your standard CV.</li>{% endfor %}</ul>
+  {% if cv %}<p><strong>Resume for this job:</strong> {{ cv.label }}. Headline: {{ cv.headline }}.
+  {{ cv.kept|length }} bullets chosen from config/resume.yaml, closest match first; nothing reworded.</p>
+  <p><a href="/jobs/{{ job.id }}/resume.tex">Download Resume.tex</a>{% if cv_pdf %} | <a href="/jobs/{{ job.id }}/resume.pdf">Download Resume.pdf (one page)</a>{% else %} <span class="inf">(PDF: compile the .tex with LaTeX, or run <code>jobcopilot resume --job {{ job.id }}</code> on your computer)</span>{% endif %}</p>{% endif %}
 </div>
 
 <div class="step">

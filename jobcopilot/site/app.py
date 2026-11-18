@@ -527,7 +527,13 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             back = "/shortlist"
         decision = store.latest_decisions(store.read_events(store.events_path())).get(job_id, "")
         reach = _reach(job.to_dict(), pack.statements[0]["text"] if pack.statements else "")
+        from jobcopilot.apply import resume as rs
+        try:
+            cv, _ = rs.tailor(job.to_dict(), pack.matched)
+        except (OSError, ValueError, KeyError):   # resume.yaml or the master layout missing: the pack still works
+            cv = None
         return TEMPLATES.TemplateResponse(request, "pack.html", {"job": job, "pack": pack, "back": back, "reach": reach,
+                                                                  "cv": cv, "cv_pdf": rs.can_compile(),
                                                                   "has_contacts": bool(store.contacts_by_company()),
                                                                   "decision": decision, "active": "shortlist"})
 
@@ -540,6 +546,36 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         job, pack = _pack(job_id)
         return PlainTextResponse(ap.as_text(pack), headers={
             "Content-Disposition": f'attachment; filename="application-pack-{job_id}.txt"'})
+
+    @app.get("/jobs/{job_id}/resume.tex")
+    def resume_tex(job_id: str, _: None = Depends(auth)):
+        from fastapi.responses import PlainTextResponse
+
+        from jobcopilot.apply import resume as rs
+
+        job, pack = _pack(job_id)
+        _, source = rs.tailor(job.to_dict(), pack.matched)
+        return PlainTextResponse(source, headers={"Content-Disposition": f'attachment; filename="Resume-{job_id}.tex"'})
+
+    @app.get("/jobs/{job_id}/resume.pdf")
+    def resume_pdf(job_id: str, _: None = Depends(auth)):
+        import tempfile
+
+        from fastapi.responses import Response
+
+        from jobcopilot.apply import resume as rs
+
+        if not rs.can_compile():
+            raise HTTPException(404, "LaTeX is not installed on this server: download the .tex instead")
+        job, pack = _pack(job_id)
+        with tempfile.TemporaryDirectory() as tmp:
+            t, _ = rs.tailor(job.to_dict(), pack.matched, out_dir=Path(tmp))
+            pdf = Path(tmp) / "Resume.pdf"
+            if not pdf.exists():
+                raise HTTPException(500, t.note or "the resume could not be built")
+            data = pdf.read_bytes()
+        return Response(data, media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="Resume-{job_id}.pdf"'})
 
     @app.get("/market")
     def market_page(request: Request, _: None = Depends(auth)):
