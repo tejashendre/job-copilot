@@ -8,7 +8,7 @@ import respx
 
 from jobcopilot.ai import AllQuotasSpent, Provider, Router
 from jobcopilot.ai import providers
-from jobcopilot.ai.router import Ledger, ProviderError, RateLimited, validate
+from jobcopilot.ai.router import BATCH_REPLY, Ledger, ProviderError, RateLimited, validate
 
 SCHEMA = {"type": "object", "required": ["verdict"], "properties": {"verdict": {"type": "string", "enum": ["PROVEN", "HARD-MISSING"]}}}
 OK = json.dumps({"verdict": "PROVEN"})
@@ -102,9 +102,9 @@ def test_batching_and_cache():
     seen = []
 
     def call(client, system, user):
-        rows = json.loads(user)
+        rows = json.loads(user.removesuffix(BATCH_REPLY))
         seen.append(len(rows))
-        return json.dumps([{"id": x["id"], "verdict": "PROVEN"} for x in rows])
+        return json.dumps({"items": [{"id": x["id"], "verdict": "PROVEN"} for x in rows]})
     r = Router([Provider("a", 1, 100, call)])
     items = [(f"h{i}", "req") for i in range(10)]
     out = r.ask_batch("s", items, SCHEMA, rung=1, batch_size=4)
@@ -121,7 +121,7 @@ def test_batch_leaves_unanswered_jobs_for_next_run():
 def test_providers_from_env_skips_missing_keys():
     assert providers.from_env({}) == []
     names = [p.name for p in providers.from_env({"GROQ_API_KEY": "k"})]
-    assert names == ["groq-8b", "groq-70b"]
+    assert names == ["groq-oss", "groq-qwen"]
     full = {"GROQ_API_KEY": "k", "GEMINI_API_KEY": "k", "OPENROUTER_API_KEY": "k", "CLOUDFLARE_ACCOUNT_ID": "a", "CLOUDFLARE_API_TOKEN": "t"}
     assert len(providers.from_env(full)) == 6
     assert not any("mistral" in p.name for p in providers.from_env(full))
@@ -139,7 +139,7 @@ def test_adapters_parse_responses_and_map_429():
     env = {"GROQ_API_KEY": "k", "GEMINI_API_KEY": "k", "OPENROUTER_API_KEY": "k", "CLOUDFLARE_ACCOUNT_ID": "a", "CLOUDFLARE_API_TOKEN": "t"}
     by = {p.name: p for p in providers.from_env(env)}
     with httpx.Client() as c:
-        for name in ("groq-8b", "gemini-flash-lite", "cloudflare"):
+        for name in ("groq-oss", "gemini-flash-lite", "cloudflare"):
             assert by[name].call(c, "s", "u") == OK
         try:
             by["openrouter"].call(c, "s", "u")
@@ -148,3 +148,45 @@ def test_adapters_parse_responses_and_map_429():
             pass
     assert groq.called and gem.called and cf.called and orr.called
     assert groq.calls[0].request.headers["authorization"] == "Bearer k"
+
+
+@respx.mock
+def test_short_429_waits_and_retries_long_429_is_spent(monkeypatch):
+    """A per-minute limit (short retry-after) is waited out; a long one means the day is spent."""
+    waits = []
+    monkeypatch.setattr(providers, "_sleep", waits.append)
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    route = respx.post(url).mock(side_effect=[
+        httpx.Response(429, headers={"retry-after": "7"}),
+        httpx.Response(200, json={"choices": [{"message": {"content": OK}}]}),
+        httpx.Response(429, headers={"retry-after": "3600"}),
+    ])
+    call = providers.from_env({"GROQ_API_KEY": "k"})[0].call
+    with httpx.Client() as c:
+        assert call(c, "s", "u") == OK
+        try:
+            call(c, "s", "u")
+            assert False
+        except RateLimited:
+            pass
+    assert waits == [15] and route.call_count == 3
+
+
+def test_router_records_why_each_provider_failed():
+    r = Router([Provider("a", 1, 100, fake([ProviderError("HTTP 401: User not found")], [])),
+                Provider("b", 1, 100, fake(["no", "still no"], []))])
+    try:
+        r.ask("s", "u", SCHEMA, rung=1)
+        assert False
+    except AllQuotasSpent:
+        pass
+    assert r.errors == {"a": "HTTP 401: User not found", "b": "two replies that did not match the schema"}
+
+
+def test_batch_reply_must_be_an_items_object():
+    """JSON mode returns an object, so a batch asks for {"items": [...]}; a bare item is retried, not accepted."""
+    calls = []
+    r = Router([Provider("a", 1, 100, fake(['{"id": "h1", "verdict": "PROVEN"}',
+                                            '{"items": [{"id": "h1", "verdict": "PROVEN"}]}'], calls))])
+    assert r.ask_batch("s", [("h1", "t")], SCHEMA, rung=1) == {"h1": {"id": "h1", "verdict": "PROVEN"}}
+    assert calls[0].endswith(BATCH_REPLY) and len(calls) == 2

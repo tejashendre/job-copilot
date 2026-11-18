@@ -42,7 +42,7 @@ SYSTEM_TEMPLATE = """You triage job postings against a candidate profile.
 Input is a JSON list of {{"id", "text"}}. For each posting list its requirements and, for each, give:
 - kind: "hard" only for a legal, language or licence need or a core skill without which the work cannot be done; "soft" for years of experience, degree, preferred or nice-to-have items and tools.
 - status: PROVEN (profile shows it), TRANSFERABLE (adjacent proof), BRIDGEABLE (learnable in 90 days), HARD-MISSING (absent and not learnable soon).
-Use only the profile as evidence. Never invent experience. Reply with a JSON array of {{"id", "requirements": [{{"text", "kind", "status"}}]}} and nothing else.
+Use only the profile as evidence. Never invent experience. Reply with a JSON object {{"items": [{{"id", "requirements": [{{"text", "kind", "status"}}]}}]}} and nothing else.
 
 CANDIDATE PROFILE:
 {profile}
@@ -64,7 +64,8 @@ def triage_key(job: Job, profile: str) -> str:
     return job_hash("s2", job.id, job.title, job.description[:TEXT_LIMIT], job_hash(profile))
 
 
-def triage(router: Router, profile: str, jobs: list[Job], *, rung: int = 1, batch_size: int = 8) -> dict[str, dict]:
+def triage(router: Router, profile: str, jobs: list[Job], *, rung: int = 1, batch_size: int = 4) -> dict[str, dict]:
+    # 4 per call: measured on Groq 18 Nov 2026, 8 postings exceed its output-tokens-per-minute limit in one request.
     """Return {job.id: {"requirements": [...], "verdict": str}} for jobs the router could answer.
     Jobs left out (quotas spent) wait for the next run."""
     system = SYSTEM_TEMPLATE.format(profile=profile)

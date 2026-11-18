@@ -6,6 +6,7 @@ import httpx
 import respx
 
 from jobcopilot.ai import Provider, Router
+from jobcopilot.ai.router import BATCH_REPLY
 from jobcopilot.match import forms, s2run
 from jobcopilot.models import Job
 
@@ -21,8 +22,8 @@ def mk(i, score, **kw):
 
 def router():
     def call(client, system, user):
-        return json.dumps([{"id": it["id"], "requirements": [{"text": "x", "kind": "hard", "status": "PROVEN"}]}
-                           for it in json.loads(user)])
+        return json.dumps({"items": [{"id": it["id"], "requirements": [{"text": "x", "kind": "hard", "status": "PROVEN"}]}
+                                     for it in json.loads(user.removesuffix(BATCH_REPLY))]})
     return Router([Provider("fake", 1, 1000, call)])
 
 
