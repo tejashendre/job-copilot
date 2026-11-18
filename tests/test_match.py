@@ -107,6 +107,9 @@ def test_language_rule_drops_only_fluent_requirements_above_own_level():
     "Full-Stack Developer", "Data Engineer", "iOS Developer", "Softwareentwickler (m/w/d)", "Développeur Python",
     "Site Reliability Engineer", "DevOps Engineer", "AI Engineer", "Banking Sector | Senior .NET Developer",
     "Senior Salesforce Developer - Paris", "Software Engineer, Model Deployment- ChatGPT Engineering",
+    # a consulting company or a client platform in the title is still a build role (live titles, 18 Nov 2026)
+    "Senior Java Backend Developer - Tieto Tech Consulting (m/f/d)", "Senior Client Platform Engineer",
+    "Software Engineer, Backend (Continuous Delivery)", "Field Service Engineer - Software",
 ])
 def test_engineering_build_roles_are_dropped(title):
     job = _s0(_job(title=title))
@@ -122,6 +125,11 @@ def test_engineering_build_roles_are_dropped(title):
     "Applied AI Engineer - Startups", "Forward Deployed Engineer - Software Engineer - United Kingdom",
     "Applied AI, Forward Deployed Machine Learning Engineer - London", "Implementation Engineer, AI",
     "Forward Deployed AI Engineer", "Deployment Engineer - London",
+    # consultant, presales, field-application and AI-consulting titles (live boards, 18 Nov 2026)
+    "AI Engineer / Consultant", "Senior Data Engineer Consultant", "Pre Sales Engineer - Data",
+    "Senior Principal Presales Systems Engineer, Cloud and AI Networking", "Field Application Engineer - AI Software & Hardware",
+    "Lead AI Engineer (w/m/d) IT-Consulting", "Early Career Consult Program - Associate AI Engineer",
+    "Deals Advisory - AI Engineer - Senior Associate",
 ])
 def test_unclear_or_non_coding_titles_are_kept(title):
     assert engineering_build_role(title) == "", title
