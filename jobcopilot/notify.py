@@ -68,9 +68,24 @@ def digest(data_dir: Path, today: str) -> str:
     for j, a in new[:12]:
         mark = " [watched employer]" if f"{j.get('ats')}:{j.get('board')}".lower() in watch else ""
         lines.append(f"- {a.klass}{mark}: {j.get('title')} at {j.get('company')} ({j.get('country')}) {j.get('url')}")
+    # follow-ups due today from the reach plan (day 5 and day 12): a reminder to Tejas, nothing is sent
+    from datetime import date
+
+    from jobcopilot.apply import followup
+
+    events = store.read_events(store.events_path())
+    try:
+        due = followup.due_today(events, store.latest_decisions(events), date.fromisoformat(today))
+    except ValueError:
+        due = []
+    if due:
+        lines.append(f"Follow-ups due today ({len(due)}), drafts only, you send them:")
+        lines += [f"- {r['title']} at {r['company']} (applied {r['on']}, day {r['days']})" for r in due[:12]]
     site = os.environ.get("JOBCOPILOT_SITE_URL", "").rstrip("/")
     if site:
         lines.append(f"{site}/shortlist")
+        if due:
+            lines.append(f"{site}/applied")
     stale = sb.visa_rules_status(today)
     if stale["warning"]:
         lines.append(stale["warning"])
