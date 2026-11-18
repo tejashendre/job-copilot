@@ -8,15 +8,17 @@ markets:
            SM, UA, XK]
   # Priority 2: English-speaking markets with realistic work routes.
   english_speaking: [US, CA, AU, NZ, SG]
-  # Off by default. Add a code here to switch a market on.
-  switched_off: [IN]
+  # Priority 3: India, switched on by Tejas on 18 Nov 2026 for AI deployment and solutions roles.
+  india: [IN]
+  # Off by default. Add a code here to switch a market off.
+  switched_off: []
   # Gulf states are an income stop, not a destination (Career OS 2.1). Off unless added above.
 
 remote:
   # A remote job is kept when its hiring region includes a priority market,
   # or when it states "anywhere" / "worldwide".
   accept_worldwide: true
-  accept_region_terms: ["europe", "emea", "eu", "uk", "worldwide", "anywhere", "global"]
+  accept_region_terms: ["europe", "emea", "eu", "uk", "india", "worldwide", "anywhere", "global"]
 
 hard_exclusions:
   # The ONLY things that drop a job in S0. Soft requirements never appear here.

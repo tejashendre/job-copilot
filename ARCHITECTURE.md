@@ -84,7 +84,7 @@ collect has finished for 30 hours. Whether the VPS collect succeeds daily is not
 | C. Discovery | Common Crawl index of ATS hosts, yc-oss (~5,700 YC companies), UK sponsor register (~126,000), Dutch IND register, Built In / Station F / WTTJ / LinkedIn (via Apify free credit) as hints | Adds companies to M1, never jobs |
 
 Country priority: all of Europe; then English-speaking markets with realistic work
-routes (UK, Ireland, Canada, Australia, New Zealand, US, Singapore). India off by default.
+routes (UK, Ireland, Canada, Australia, New Zealand, US, Singapore); then India (switched on 18 Nov 2026).
 
 Robustness: tiered reading (tier 1 every run, the rest in a weekly rotation, so a run reads
 tier 1 plus a seventh of the rest). Tiers move with results: after S1, tier 1 is the boards whose

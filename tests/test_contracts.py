@@ -16,7 +16,7 @@ def test_job_round_trips_and_ignores_unknown_fields():
 
 def test_config_loads_and_every_visa_rule_is_complete():
     prefs = config.preferences()
-    assert "IN" in prefs["markets"]["switched_off"]
+    assert "IN" not in prefs["markets"]["switched_off"] and "IN" in prefs["markets"]["india"]
     assert "FR" in prefs["markets"]["europe"]
     for rule in config.visa_rules():
         assert rule["status"] in {"verified", "verify", "unverified"}

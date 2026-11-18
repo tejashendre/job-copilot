@@ -22,11 +22,12 @@ ATS_FIX = FIX / "ats"
 YC = json.loads((FIX / "registry" / "yc_sample.json").read_text(encoding="utf-8"))
 
 
-def test_seed_file_lists_the_v3_france_boards():
+def test_seed_file_lists_the_v3_france_boards_and_the_ai_deployment_employers():
     seed = seed_mod.load_seed()
     slugs = {c.slug for c in seed}
-    assert len(seed) == 20 and len(slugs) == 20
+    assert len(seed) == 38 and len(slugs) == 38
     assert {"ashby:mistral.ai", "greenhouse:datadog", "lever:malt", "smartrecruiters:lesaffre"} <= slugs
+    assert {"ashby:openai", "greenhouse:anthropic", "greenhouse:celonis", "lever:palantir"} <= slugs
     assert all(c.ats in ADAPTERS and c.tier == 1 and c.found_via == "manual" for c in seed)
 
 
