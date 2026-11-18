@@ -101,7 +101,7 @@ projects:
     evidence_type: unverified
     covers: [integration, process_transformation]
     link: null
-    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Capital pipeline status open (site says work in progress). Not in the approved capability profile yet.
+    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Private-capital pipeline live and working (owner, 18 Nov 2026; the site's work-in-progress label is out of date). Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
 
   - id: ai_video_pipeline
@@ -110,4 +110,12 @@ projects:
     covers: [prototyping, integration]
     link: null
     claim_limit: Tejas's own personal production system, working per owner. Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: medical_startup_pilot
+    name: Medical startup explainer videos (pilot designed for a medical startup)
+    evidence_type: unverified
+    covers: [customer_discovery, solution_design, prototyping]
+    link: null
+    claim_limit: A pilot Tejas designed for a medical startup (owner, 18 Nov 2026). Whether it ran and any result are not stated. Never describe it as a deployment or a paid engagement. Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it

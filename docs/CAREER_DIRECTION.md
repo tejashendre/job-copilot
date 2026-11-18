@@ -61,13 +61,14 @@ Remaining gaps: coding without AI help (interview rounds test it); one deploymen
 | Shopify OS 2.0 theme | Working | Implementation work sample |
 | Agentic Voice CRM | Not working, not completed | Needs to be activated and finished |
 | Supply Chain Reconciliation | Not working, not completed | Needs to be activated and finished |
+| Private Capital Pipeline | Working, live (owner, 18 Nov 2026) | n8n workflow; V2 site label out of date |
+| Medical Startup Explainer Videos | Pilot designed for a medical startup (owner, 18 Nov 2026) | Outcome not stated |
 | Careers with TJ | Tejas's YouTube channel | |
 
-Open questions for Tejas (not settled in the session):
-- Private Capital Pipeline: the V2 site calls it "Work in progress"; the owner statement says
-  everything except the two above works. Which is true?
-- Medical Startup Explainer Videos: is this client work for a medical startup? If so, it is the only
-  item delivered for an outside party and belongs in the evidence file.
+Settled on 18 Nov 2026 (owner statement):
+- Private Capital Pipeline: live and working. The V2 site's "Work in progress" label is out of date.
+- Medical Startup Explainer Videos: a pilot Tejas designed for a medical startup. It is the only item
+  designed for an outside party. Whether the pilot ran, and any result, is not stated yet: unknown stays empty.
 
 To let the system write about these projects, add their facts to `config/capability_profile.md`
 (Tejas edits it; it is the only file sent to AI providers), then move the items in
@@ -110,3 +111,31 @@ from the home network.
 4. Update `config/capability_profile.md` from the Career OS with the working projects in section 3.
 5. Then open the slices for the JobPosting reader and SuccessFactors, one per session.
 6. Separately: finish and activate the Agentic Voice CRM.
+
+## 7. What job descriptions ask for (18 Nov 2026)
+
+Sample: 31 distinct non-senior-titled roles posted since 1 Aug 2026 at 39 AI employers' own boards
+(deployment strategist, forward deployed engineer and strategist, applied AI, solutions and value
+consultant) in Europe and India. AI-native employers only: consultancies and Indian companies were not
+in the sample. Counts are keyword counts, read by hand for the key roles.
+
+Bottlenecks, largest first:
+1. Hands-on technical proof, tested live. Python in about 25 of 31, LLM work (agents, RAG, evaluation)
+   in about 30. Mistral's Associate AI Deployment Strategist asks for hands-on proof-of-concept
+   prototyping (Python, JavaScript) and runs a 60-minute technical deep dive on LLMs.
+2. Seniority. About 4 of 31 are open at Tejas's level. Mistral's associate role asks for 1 to 2 years in
+   a client-facing strategic role (fits). OpenAI FDE asks for 5+ years and production-grade code;
+   Cursor Forward Deployed Strategist asks for 6+ years.
+3. Degree screen. Mistral and Celonis ask for a scientific or STEM degree; Tejas's degrees are business
+   and digital project management. A referral or a portfolio link on page one is the way around it.
+4. Language. Celonis DACH roles (including the Associate Applied AI Value Engineer) and OpenAI Codex
+   Munich require German at business or native level; Tejas is A2. Paris and London roles at AI
+   employers mostly run in English.
+5. Location. Associate roles cluster in Paris and London. India roles at AI labs in the sample are
+   senior (Anthropic Applied AI Architect, Bangalore: about 10 years); junior India roles are mostly at
+   consultancies and Indian companies.
+
+Implication: the business profile is not the bottleneck. Showing and defending technical work live is.
+Two actions: finish the Agentic Voice CRM and be able to explain every design decision without notes;
+practise for LLM deep dives (RAG, agents, evaluation, cost and latency) and small Python tasks without AI help.
+
