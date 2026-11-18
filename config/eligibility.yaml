@@ -14,18 +14,19 @@
 # The assumption is printed on every shortlist. It never writes an answer on a form.
 assume_when_unknown: needs_sponsorship
 
+# Owner statement, 18 Nov 2026: every market except India needs visa sponsorship.
 status_by_market:
-  DE: unknown
-  FR: unknown
-  GB: unknown
-  NL: unknown
-  IE: unknown
-  ES: unknown
-  IT: unknown
-  BE: unknown
-  CH: unknown
-  SE: unknown
-  PL: unknown
-  AT: unknown
-  PT: unknown
+  DE: needs_sponsorship
+  FR: needs_sponsorship
+  GB: needs_sponsorship
+  NL: needs_sponsorship
+  IE: needs_sponsorship
+  ES: needs_sponsorship
+  IT: needs_sponsorship
+  BE: needs_sponsorship
+  CH: needs_sponsorship
+  SE: needs_sponsorship
+  PL: needs_sponsorship
+  AT: needs_sponsorship
+  PT: needs_sponsorship
   IN: confirmed_right_to_work   # Indian citizen: owner statement, 18 Nov 2026
