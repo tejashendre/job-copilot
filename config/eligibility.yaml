@@ -28,4 +28,4 @@ status_by_market:
   PL: unknown
   AT: unknown
   PT: unknown
-  IN: unknown        # market switched on 18 Nov 2026; Tejas fills this in, it is never inferred
+  IN: confirmed_right_to_work   # Indian citizen: owner statement, 18 Nov 2026
