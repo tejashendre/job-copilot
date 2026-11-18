@@ -2,21 +2,33 @@
 # Nothing here drops a job by itself. Groups add to a score; tech and cold-sales wording
 # change the class (see jobcopilot/shortlist/rules.py). Phrases are language data.
 #
-# STATUS: draft, written from the V4 brief. Tejas approves by changing `status` to approved
-# and filling `approved_on`. Until then the shortlist says so in its header.
-status: draft
-approved_on: null
+# STATUS: approved by Tejas on 17 Nov 2026 with this brief (his words, condensed):
+#   Target: early-career, business-facing roles that identify operational or commercial problems,
+#   evaluate where AI creates value, design practical solutions, and build or coordinate AI-enabled
+#   workflows. Direct work in stakeholder discovery, business analysis, solution design, AI-assisted
+#   prototyping, testing, demos, implementation and adoption. Any employer type: AI product companies,
+#   enterprise software, startups, consultancies, internal transformation teams, any industry.
+#   "AI" is not required in the title. Judge on responsibilities, verified fit, mandatory
+#   qualifications and work eligibility, not titles.
+#   Deprioritise: pure software engineering, model research, repetitive AI annotation, generic content
+#   production, cold outbound sales, roles without real problem-solving or implementation work.
+status: approved
+approved_on: 2026-11-17
+
+# Levels Tejas targets. Not read by code yet: senior and executive titles are already listed as a
+# soft gap by the shortlist (never a block), and config/preferences.yaml penalises levels his labels reject.
+target_levels: [analyst, associate, junior consultant]
 
 # label: the group in plain words, used in the application pack's cover note draft.
 desired_work:
-  customer_discovery:   {weight: 2, label: "customer discovery and understanding the business problem", phrases: [customer discovery, discovery, stakeholder, stakeholders, requirements, business problem, customer needs, client needs, use case, use cases, process mapping, understand the business, client-facing, customer-facing, work with clients, work with customers, business problems]}
+  customer_discovery:   {weight: 2, label: "customer discovery and understanding the business problem", phrases: [customer discovery, discovery, stakeholder, stakeholders, requirements, business problem, customer needs, client needs, use case, use cases, process mapping, understand the business, business analysis, business analyst, pain points, gap analysis, root cause, client-facing, customer-facing, work with clients, work with customers, business problems]}
   solution_design:      {weight: 2, label: "designing and scoping the solution", phrases: [solution design, solution architecture, solution architect, solutions consulting, solutioning, scoping, options, recommendation, architecture]}
   integration:          {weight: 2, label: "integrating systems and automating workflows", phrases: [integration, integrate, integrations, api, apis, webhook, webhooks, workflow automation, n8n, zapier, connect systems, system integration]}
-  prototyping:          {weight: 2, label: "prototypes and demos", phrases: [prototype, prototypes, prototyping, proof of concept, pilot, pilots, mvp, demo, demos, demonstrate]}
+  prototyping:          {weight: 2, label: "prototypes and demos", phrases: [prototype, prototypes, prototyping, proof of concept, pilot, pilots, mvp, demo, demos, demonstrate, demonstration, demonstrations]}
   ai_adoption:          {weight: 2, label: "AI deployment and adoption", phrases: [ai adoption, ai implementation, ai deployment, generative ai, llm, llms, ai solutions, ai transformation, ai-enabled, ai-assisted, adoption, agentic, agentic ai, agentic workflows, ai agents, ai workflows, forward deployed, forward-deployed, deployment strategist, applied ai]}
   implementation:       {weight: 2, label: "implementation and onboarding", phrases: [implementation, implement, onboarding, rollout, go-live, go live, enablement, training, deploy for customers]}
   process_transformation: {weight: 1, label: "process improvement and change", phrases: [process improvement, process automation, business process, workflow transformation, change management, operations, transformation]}
-  value_roi:            {weight: 1, label: "measuring business value", phrases: [roi, business value, measurable, value realisation, value realization, kpi, kpis, business case, outcomes, business outcomes]}
+  value_roi:            {weight: 1, label: "measuring business value", phrases: [roi, business value, measurable, value realisation, value realization, kpi, kpis, business case, outcomes, customer outcomes, business outcomes]}
   testing_oversight:    {weight: 1, label: "testing and human review", phrases: [testing, evaluation, human review, human-in-the-loop, human in the loop, quality assurance, validate outputs, accuracy]}
 
 # Technical depth that is the core of the job. Three or more hits make the role TECHNICAL STRETCH:
@@ -24,13 +36,16 @@ desired_work:
 technical_core:
   min_hits: 3
   phrases: [kubernetes, terraform, microservices, distributed systems, cuda, gpu, pytorch, model training, fine-tuning, pre-training, backend services, low-latency, unit tests, code reviews, infrastructure as code]
-  # A title that names research or device engineering is TECHNICAL STRETCH whatever the description says.
-  title_phrases: [scientist, research engineer, researcher, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer]
+  # A title that names research, device engineering or pure software engineering is TECHNICAL STRETCH
+  # whatever the description says. Solutions, forward-deployed and AI engineer titles are not listed:
+  # they can be the hands-on solution work Tejas wants, so the description decides.
+  title_phrases: [scientist, research engineer, researcher, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer, software engineer, backend engineer, frontend engineer, full stack engineer, full-stack engineer, machine learning engineer, ml engineer, data engineer, devops engineer]
 
 # Titles from another profession. They matched general words (implementation, process, integration) on the
 # first real run (15 Nov 2026) without being the work you want. SKIP, with the reason recorded. Edit freely.
+# Repetitive AI annotation and generic content production titles were added on 17 Nov 2026 (approved brief).
 other_professions:
-  title_phrases: [hr, human resources, human resource, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control]
+  title_phrases: [hr, human resources, human resource, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control, annotator, data annotation, data labeling, data labelling, data labeler, ai trainer, ai tutor, content writer, copywriter, content creator, content producer]
 
 # Wording that means the job is cold outbound sales. Any hit makes the role SKIP.
 # Consultative sales (discovery, solution scoping) is not in this list.
