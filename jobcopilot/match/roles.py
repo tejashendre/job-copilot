@@ -39,14 +39,23 @@ _NOT_CODING = re.compile(
 # Customer-facing engineering: the title says the engineer works with clients (Forward Deployed Engineer,
 # Applied AI Engineer, Implementation Engineer, Value Engineer). Kept for S1 and the shortlist, where heavy
 # technical depth makes it TECHNICAL STRETCH instead of a drop. "Model Deployment" alone is not customer-facing.
+# Consultant, presales and field-application titles work with clients too (measured on live titles 18 Nov 2026:
+# about 250 jobs such as "AI Engineer / Consultant" and "Field Application Engineer - AI"). "Consulting" alone is
+# not: it is mostly a company or unit name ("Senior Java Developer - Tieto Tech Consulting"), and so are
+# "client" and "delivery" ("Client Platform Engineer", "Continuous Delivery").
 _CUSTOMER_FACING = re.compile(
     r"\bforward[- ]deployed\b|\bapplied ai\b|\bimplementation\b|\bsolutions?\b|\bcustomer\b|\bonboarding\b|"
-    r"\bvalue engineer|\bdeployment (?:engineer|strateg|specialist|consultant)")
+    r"\bvalue engineer|\bdeployment (?:engineer|strateg|specialist|consultant)|\bconsultants?\b|\bpre[- ]?sales\b|"
+    r"\bfield (?:applications?|software|ai|ml|solutions?) engineer")
+# An AI title in a consulting or advisory unit ("Lead AI Engineer, IT-Consulting", "Deals Advisory - AI Engineer"):
+# the AI work is delivered to clients, the consulting path Tejas chose on 18 Nov 2026.
+_AI_CONSULTING = re.compile(r"^(?=.*\b(?:ai|genai|gen ai|generative ai|llm)\b).*\b(?:consulting|consult|advisory)\b")
 
 
 def engineering_build_role(title: str) -> str:
     """The matched title words, or "" when the title is not clearly a coding role."""
-    if _CUSTOMER_FACING.search((title or "").lower()):
+    low = (title or "").lower()
+    if _CUSTOMER_FACING.search(low) or _AI_CONSULTING.search(low):
         return ""
     t = _NOT_CODING.sub(" ", (title or "").lower())
     for rule in _RULES:
