@@ -641,7 +641,7 @@ ashby:coframe,Coframe,ashby,coframe,,,2,commoncrawl,false,false,,20,0,0,0
 ashby:cogent-security,Cogent Security,ashby,cogent-security,,,2,commoncrawl,false,false,,45,0,0,0
 ashby:cognita-imaging,Cognita Imaging Inc.,ashby,cognita-Imaging,,,2,commoncrawl,false,false,,1,0,0,0
 ashby:cognition,Cognition,ashby,cognition,,,2,commoncrawl,false,false,,103,0,0,0
-ashby:cohere,Cohere,ashby,cohere,,,2,commoncrawl,false,false,,118,0,0,0
+ashby:cohere,Cohere,ashby,cohere,,,1,manual,false,false,,118,0,0,0
 ashby:coinflow,Coinflow,ashby,coinflow,,,2,commoncrawl,false,false,,14,0,0,0
 ashby:coinhako,Coinhako,ashby,Coinhako,,,2,commoncrawl,false,false,,9,0,0,0
 ashby:collective,Collective,ashby,collective,,,2,commoncrawl,false,false,,20,0,0,0
@@ -737,7 +737,7 @@ ashby:cuesta-partners,Cuesta Partners,ashby,cuesta-partners,,,2,commoncrawl,fals
 ashby:current-advisors,Current,ashby,current-advisors,,,2,commoncrawl,false,false,,101,0,0,0
 ashby:currentsurgical,Current Surgical Inc.,ashby,currentsurgical,,,2,commoncrawl,false,false,,7,0,0,0
 ashby:curri,Curri,ashby,curri,curri.com,US,2,yc,false,false,,20,0,0,0
-ashby:cursor,cursor,ashby,cursor,,,2,commoncrawl,false,false,,135,0,0,0
+ashby:cursor,cursor,ashby,cursor,,,1,manual,false,false,,135,0,0,0
 ashby:curvionblue,Curvion Blue,ashby,curvionblue,,,2,commoncrawl,false,false,,16,0,0,0
 ashby:cuspai,CuspAI,ashby,cuspai,,,2,commoncrawl,false,false,,15,0,0,0
 ashby:customuse,Customuse,ashby,customuse,,,2,commoncrawl,false,false,,1,0,0,0
@@ -777,7 +777,7 @@ ashby:davistechnologymanagement,Davis Technology Management,ashby,davistechnolog
 ashby:daydream,DayDream,ashby,daydream,,,2,commoncrawl,false,false,,8,0,0,0
 ashby:ddn,DDN,ashby,ddn,,,2,commoncrawl,false,false,,101,0,0,0
 ashby:dealops,Dealops,ashby,dealops,,,2,commoncrawl,false,false,,4,0,0,0
-ashby:decagon,Decagon,ashby,decagon,,,2,commoncrawl,false,false,,142,0,0,0
+ashby:decagon,Decagon,ashby,decagon,,,1,manual,false,false,,142,0,0,0
 ashby:decimal,Decimal,ashby,decimal,,,2,commoncrawl,false,false,,9,0,0,0
 ashby:decodahealth,Decoda Health,ashby,decodahealth,decodahealth.com,CA,2,yc,false,false,,2,0,0,0
 ashby:dedale-intelligence,Dedale Intelligence,ashby,dedale-intelligence,,,2,commoncrawl,false,false,,32,0,0,0
@@ -889,7 +889,7 @@ ashby:electricplant,The Electric Plant,ashby,electricplant,,,2,commoncrawl,false
 ashby:element451,Element451,ashby,element451,,,2,commoncrawl,false,false,,7,0,0,0
 ashby:element84,Element 84,ashby,element84,,,2,commoncrawl,false,false,,4,0,0,0
 ashby:eleos,Eleos AI Research,ashby,eleos,,,2,commoncrawl,false,false,,1,0,0,0
-ashby:elevenlabs,ElevenLabs,ashby,elevenlabs,,,2,commoncrawl,false,false,,135,0,0,0
+ashby:elevenlabs,ElevenLabs,ashby,elevenlabs,,,1,manual,false,false,,135,0,0,0
 ashby:eli,Eli Health,ashby,eli,,,2,commoncrawl,false,false,,5,0,0,0
 ashby:elicit,Elicit,ashby,elicit,,,2,commoncrawl,false,false,,10,0,0,0
 ashby:eliseai,EliseAI,ashby,EliseAI,,,2,commoncrawl,false,false,,127,0,0,0
@@ -1267,7 +1267,7 @@ ashby:harmony,Harmony,ashby,harmony,,,2,commoncrawl,false,false,,14,0,0,0
 ashby:harperinsure,Harper,ashby,harperinsure,harperinsure.com,US,2,yc,false,false,,37,0,0,0
 ashby:harrison.ai,Harrison.ai,ashby,Harrison.ai,,,2,commoncrawl,false,false,,7,0,0,0
 ashby:hartbeat,Hartbeat,ashby,Hartbeat,,,2,commoncrawl,false,false,,1,0,0,0
-ashby:harvey,Harvey,ashby,harvey,,,2,commoncrawl,false,false,,348,0,0,0
+ashby:harvey,Harvey,ashby,harvey,,,1,manual,false,false,,348,0,0,0
 ashby:hatch,Hatch,ashby,hatch,,,2,commoncrawl,false,false,,6,0,0,0
 ashby:hauler-hero,Hauler Hero Inc.,ashby,hauler-hero,,,2,commoncrawl,false,false,,17,0,0,0
 ashby:haus,Haus Analytics,ashby,haus,,,2,commoncrawl,false,false,,8,0,0,0
@@ -1891,7 +1891,7 @@ ashby:myriad-ai,Myriad AI,ashby,myriad-ai,,,2,commoncrawl,false,false,,4,0,0,0
 ashby:mystenlabs,Mysten Labs,ashby,mystenlabs,,,2,commoncrawl,false,false,,7,0,0,0
 ashby:mytomorrows,myTomorrows,ashby,myTomorrows,,,2,commoncrawl,false,false,,5,0,0,0
 ashby:n1,N1,ashby,n1,,,2,commoncrawl,false,false,,10,0,0,0
-ashby:n8n,n8n,ashby,n8n,,,2,commoncrawl,false,false,,41,0,0,0
+ashby:n8n,n8n,ashby,n8n,,,1,manual,false,false,,41,0,0,0
 ashby:nabihealth,Nabi,ashby,nabihealth,,,2,commoncrawl,false,false,,25,0,0,0
 ashby:nabla,Nabla,ashby,nabla,,,2,commoncrawl,false,false,,10,0,0,0
 ashby:nabucasa,Nabu Casa,ashby,nabucasa,,,2,commoncrawl,false,false,,1,0,0,0
@@ -2066,7 +2066,7 @@ ashby:ontra,Ontra,ashby,ontra,,,2,commoncrawl,false,false,,7,0,0,0
 ashby:onyx,Onyx,ashby,onyx,,,2,commoncrawl,false,false,,4,0,0,0
 ashby:opal,Opal Security,ashby,opal,,,2,commoncrawl,false,false,,20,0,0,0
 ashby:opal-os,Opal,ashby,Opal-OS,,,2,commoncrawl,false,false,,3,0,0,0
-ashby:openai,OpenAI,ashby,openai,,,2,commoncrawl,false,false,,808,0,0,0
+ashby:openai,OpenAI,ashby,openai,,,1,manual,false,false,,808,0,0,0
 ashby:openai-deployment-company,OpenAI Deployment Company,ashby,openai-deployment-company,,,2,commoncrawl,false,false,,17,0,0,0
 ashby:openart,OpenArt AI,ashby,openart,,,2,commoncrawl,false,false,,26,0,0,0
 ashby:opencall,Opencall,ashby,opencall,opencall.ai,,2,yc,false,false,,4,0,0,0
@@ -2472,7 +2472,7 @@ ashby:reonic,Reonic,ashby,reonic,,,2,commoncrawl,false,false,,29,0,0,0
 ashby:repeatbuilders,Repeat Builders,ashby,repeatbuilders,,,2,commoncrawl,false,false,,4,0,0,0
 ashby:replicant,Replicant,ashby,Replicant,,,2,commoncrawl,false,false,,10,0,0,0
 ashby:replimune,Replimune,ashby,replimune,,,2,commoncrawl,false,false,,46,0,0,0
-ashby:replit,Replit,ashby,replit,replit.com,US,2,yc,false,false,,69,0,0,0
+ashby:replit,Replit,ashby,replit,replit.com,US,1,manual,false,false,,69,0,0,0
 ashby:replo,Replo,ashby,replo,replo.app,US,2,yc,false,false,,2,0,0,0
 ashby:reprally,RepRally,ashby,reprally,,,2,commoncrawl,false,false,,43,0,0,0
 ashby:reprise,Reprise,ashby,reprise,,,2,commoncrawl,false,false,,1,0,0,0
@@ -2594,7 +2594,7 @@ ashby:sardine,Sardine,ashby,sardine,,,2,commoncrawl,false,false,,35,0,0,0
 ashby:saris-ai,Saris,ashby,saris-ai,,,2,commoncrawl,false,false,,3,0,0,0
 ashby:sarjai,Sarj.ai,ashby,sarjai,,,2,commoncrawl,false,false,,15,0,0,0
 ashby:saronic,Saronic Technologies,ashby,saronic,,,2,commoncrawl,false,false,,210,0,0,0
-ashby:sarvam,Sarvam,ashby,sarvam,,,2,commoncrawl,false,false,,42,0,0,0
+ashby:sarvam,Sarvam,ashby,sarvam,,,1,manual,false,false,,42,0,0,0
 ashby:sash,Singapore AI Safety Hub,ashby,SASH,,,2,commoncrawl,false,false,,7,0,0,0
 ashby:satispay,Satispay,ashby,satispay,,,2,commoncrawl,false,false,,102,0,0,0
 ashby:satoshilabs,SatoshiLabs,ashby,satoshilabs,,,2,commoncrawl,false,false,,8,0,0,0
@@ -2917,7 +2917,7 @@ ashby:symbiotic,Symbiotic,ashby,symbiotic,,,2,commoncrawl,false,false,,3,0,0,0
 ashby:symmetry,Symmetry AI,ashby,Symmetry,,,2,commoncrawl,false,false,,3,0,0,0
 ashby:syndica,Syndica,ashby,syndica,,,2,commoncrawl,false,false,,4,0,0,0
 ashby:synquery,Synquery,ashby,synquery,,,2,commoncrawl,false,false,,6,0,0,0
-ashby:synthesia,Synthesia,ashby,synthesia,,,2,commoncrawl,false,false,,46,0,0,0
+ashby:synthesia,Synthesia,ashby,synthesia,,,1,manual,false,false,,46,0,0,0
 ashby:syntro,Syntro Inc,ashby,syntro,,,2,commoncrawl,false,false,,3,0,0,0
 ashby:t1energy,T1 Energy,ashby,t1energy,,,2,commoncrawl,false,false,,50,0,0,0
 ashby:taaraconnect,Taara,ashby,taaraconnect,,,2,commoncrawl,false,false,,22,0,0,0
@@ -3322,7 +3322,7 @@ ashby:worldly,Worldly,ashby,worldly,,,2,commoncrawl,false,false,,8,0,0,0
 ashby:wormholelabs,Wormhole Labs,ashby,wormholelabs,,,2,commoncrawl,false,false,,6,0,0,0
 ashby:wraithwatch,Wraithwatch Corporation,ashby,wraithwatch,,,2,commoncrawl,false,false,,6,0,0,0
 ashby:wrapbook,Wrapbook,ashby,wrapbook,,,2,commoncrawl,false,false,,13,0,0,0
-ashby:writer,WRITER,ashby,WRITER,,,2,commoncrawl,false,false,,48,0,0,0
+ashby:writer,WRITER,ashby,WRITER,,,1,manual,false,false,,48,0,0,0
 ashby:wundergraph,"WunderGraph, Inc.",ashby,WunderGraph,,,2,commoncrawl,false,false,,4,0,0,0
 ashby:wursta,Wursta,ashby,wursta,,,2,commoncrawl,false,false,,6,0,0,0
 ashby:wynd-labs,Wynd Labs,ashby,wynd-labs,,,2,commoncrawl,false,false,,7,0,0,0
@@ -5812,7 +5812,7 @@ greenhouse:antenna,Antenna,greenhouse,antenna,,,2,commoncrawl,false,false,,7,0,0
 greenhouse:anteriad,Anteriad ,greenhouse,anteriad,,,2,commoncrawl,false,false,,7,0,0,0
 greenhouse:anteristech,Anteris Technologies,greenhouse,anteristech,,,2,commoncrawl,false,false,,25,0,0,0
 greenhouse:antheia,Antheia,greenhouse,antheia,,,2,commoncrawl,false,false,,4,0,0,0
-greenhouse:anthropic,Anthropic,greenhouse,anthropic,,,2,commoncrawl,false,false,,644,0,0,0
+greenhouse:anthropic,Anthropic,greenhouse,anthropic,,,1,manual,false,false,,644,0,0,0
 greenhouse:antora,Antora Energy,greenhouse,antora,,,2,commoncrawl,false,false,,41,0,0,0
 greenhouse:aon3d,AON3D,greenhouse,aon3d,aon3d.com,CA,2,yc,false,false,,2,0,0,0
 greenhouse:aoti,AOTI,greenhouse,aoti,,,2,commoncrawl,false,false,,12,0,0,0
@@ -6402,7 +6402,7 @@ greenhouse:celigo,Celigo,greenhouse,celigo,,,2,commoncrawl,false,false,,25,0,0,0
 greenhouse:cellanome,Cellanome,greenhouse,cellanome,,,2,commoncrawl,false,false,,12,0,0,0
 greenhouse:cellarity,Cellarity,greenhouse,cellarity,,,2,commoncrawl,false,false,,2,0,0,0
 greenhouse:cellsignalingtechnology79,Cell Signaling Technology,greenhouse,cellsignalingtechnology79,,,2,commoncrawl,false,false,,6,0,0,0
-greenhouse:celonis,Celonis,greenhouse,celonis,,,2,commoncrawl,false,false,,215,0,0,0
+greenhouse:celonis,Celonis,greenhouse,celonis,,,1,manual,false,false,,215,0,0,0
 greenhouse:cemd,The Center for Education Market Dynamics,greenhouse,cemd,,,2,commoncrawl,false,false,,1,0,0,0
 greenhouse:censys,Censys,greenhouse,censys,,,2,commoncrawl,false,false,,27,0,0,0
 greenhouse:centerforartificialintelligencesafetyinc,Center for AI Safety (CAIS),greenhouse,centerforartificialintelligencesafetyinc,,,2,commoncrawl,false,false,,12,0,0,0
@@ -6666,7 +6666,7 @@ greenhouse:creditunionofcolorado,Credit Union of Colorado,greenhouse,creditunion
 greenhouse:crescendohealth,Crescendo Health,greenhouse,crescendohealth,,,2,commoncrawl,false,false,,3,0,0,0
 greenhouse:crescent,Crescent,greenhouse,crescent,,,2,commoncrawl,false,false,,26,0,0,0
 greenhouse:crescolabs,Cresco Labs,greenhouse,crescolabs,,,2,commoncrawl,false,false,,77,0,0,0
-greenhouse:cresta,Cresta,greenhouse,cresta,,,2,commoncrawl,false,false,,86,0,0,0
+greenhouse:cresta,Cresta,greenhouse,cresta,,,1,manual,false,false,,86,0,0,0
 greenhouse:crestwoodcareers,Crestwood Behavioral Health,greenhouse,crestwoodcareers,,,2,commoncrawl,false,false,,87,0,0,0
 greenhouse:crestwoodziprecruiterjobs,"Crestwood Behavioral Health, Inc.",greenhouse,crestwoodziprecruiterjobs,,,2,commoncrawl,false,false,,18,0,0,0
 greenhouse:crexi,Crexi,greenhouse,crexi,,,2,commoncrawl,false,false,,16,0,0,0
@@ -6714,7 +6714,7 @@ greenhouse:darkhorseviz,Darkhorse Visualization,greenhouse,darkhorseviz,,,2,comm
 greenhouse:darkwolfsolutions,Dark Wolf Solutions,greenhouse,darkwolfsolutions,,,2,commoncrawl,false,false,,67,0,0,0
 greenhouse:dashlane,Dashlane,greenhouse,dashlane,,,2,commoncrawl,false,false,,14,0,0,0
 greenhouse:databento,Databento,greenhouse,databento,,,2,commoncrawl,false,false,,14,0,0,0
-greenhouse:databricks,Databricks,greenhouse,databricks,,,2,commoncrawl,false,false,,896,0,0,0
+greenhouse:databricks,Databricks,greenhouse,databricks,,,1,manual,false,false,,896,0,0,0
 greenhouse:datacamp,DataCamp,greenhouse,datacamp,,,2,commoncrawl,false,false,,39,0,0,0
 greenhouse:datacor,Datacor,greenhouse,datacor,,,2,commoncrawl,false,false,,16,0,0,0
 greenhouse:datadog,Datadog,greenhouse,datadog,,US,1,manual,false,false,,434,0,0,0
@@ -7332,7 +7332,7 @@ greenhouse:givedirectly,GiveDirectly,greenhouse,givedirectly,,,2,commoncrawl,fal
 greenhouse:givewell,GiveWell,greenhouse,givewell,,,2,commoncrawl,false,false,,17,0,0,0
 greenhouse:glance,Glance,greenhouse,glance,,,2,commoncrawl,false,false,,36,0,0,0
 greenhouse:glcadvisors,"GLC Advisors & Co., LLC",greenhouse,glcadvisors,,,2,commoncrawl,false,false,,6,0,0,0
-greenhouse:gleanwork,Glean,greenhouse,gleanwork,,,2,commoncrawl,false,false,,134,0,0,0
+greenhouse:gleanwork,Glean,greenhouse,gleanwork,,,1,manual,false,false,,134,0,0,0
 greenhouse:glenechogroup,Glen Echo Group,greenhouse,glenechogroup,,,2,commoncrawl,false,false,,3,0,0,0
 greenhouse:glide,Glide,greenhouse,glide,,,2,commoncrawl,false,false,,1,0,0,0
 greenhouse:globalaccelerator,Global Accelerator,greenhouse,globalaccelerator,,,2,commoncrawl,false,false,,6,0,0,0
@@ -7723,7 +7723,7 @@ greenhouse:intellishoredk,Intellishore,greenhouse,intellishoredk,,,2,commoncrawl
 greenhouse:intelluminc,"Intellum, Inc.",greenhouse,intelluminc,,,2,commoncrawl,false,false,,3,0,0,0
 greenhouse:inter,Inter Carreiras,greenhouse,inter,,,2,commoncrawl,false,false,,162,0,0,0
 greenhouse:interbrand,Interbrand,greenhouse,interbrand,,,2,commoncrawl,false,false,,17,0,0,0
-greenhouse:intercom,Fin,greenhouse,intercom,,,2,commoncrawl,false,false,,107,0,0,0
+greenhouse:intercom,Fin,greenhouse,intercom,,,1,manual,false,false,,107,0,0,0
 greenhouse:interdependence,Interdependence,greenhouse,interdependence,,,2,commoncrawl,false,false,,32,0,0,0
 greenhouse:internaljobsatlush,Internal Job Board,greenhouse,internaljobsatlush,,,2,commoncrawl,false,false,,95,0,0,0
 greenhouse:internationalbusinessuniversity,International Business University,greenhouse,internationalbusinessuniversity,,,2,commoncrawl,false,false,,11,0,0,0
@@ -10398,6 +10398,7 @@ lever:multiplylabs,Multiply Labs,lever,multiplylabs,multiplylabs.com,US,2,yc,fal
 lever:mytos,Mytos,lever,mytos,mytos.bio,GB,2,yc,false,false,,13,0,0,0
 lever:netomi,Netomi,lever,netomi,netomi.com,US,2,yc,false,false,,20,0,0,0
 lever:novaspace,Novaspace,lever,novaspace,,,2,commoncrawl,false,false,,25,0,0,0
+lever:palantir,Palantir,lever,palantir,,,1,manual,false,false,,0,0,0,0
 lever:paytm,Paytm,lever,paytm,,,2,commoncrawl,false,false,,178,0,0,0
 lever:pendulum,Pendulum™,lever,pendulum,,,2,commoncrawl,false,false,,7,0,0,0
 lever:people-ai,People.ai,lever,people-ai,people.ai,US,2,yc,false,false,,8,0,0,0

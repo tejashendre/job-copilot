@@ -36,8 +36,18 @@ _NOT_CODING = re.compile(
     r"program|productivity|support|engagement)\b")
 
 
+# Customer-facing engineering: the title says the engineer works with clients (Forward Deployed Engineer,
+# Applied AI Engineer, Implementation Engineer, Value Engineer). Kept for S1 and the shortlist, where heavy
+# technical depth makes it TECHNICAL STRETCH instead of a drop. "Model Deployment" alone is not customer-facing.
+_CUSTOMER_FACING = re.compile(
+    r"\bforward[- ]deployed\b|\bapplied ai\b|\bimplementation\b|\bsolutions?\b|\bcustomer\b|\bonboarding\b|"
+    r"\bvalue engineer|\bdeployment (?:engineer|strateg|specialist|consultant)")
+
+
 def engineering_build_role(title: str) -> str:
     """The matched title words, or "" when the title is not clearly a coding role."""
+    if _CUSTOMER_FACING.search((title or "").lower()):
+        return ""
     t = _NOT_CODING.sub(" ", (title or "").lower())
     for rule in _RULES:
         m = rule.search(t)

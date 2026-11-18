@@ -25,7 +25,7 @@ projects:
     name: Dictate Local (offline speech-to-text)
     evidence_type: independent_system
     covers: [prototyping, testing_oversight]
-    link: null
+    link: https://github.com/tejashendre/dictate-local
     claim_limit: Personal system with 20 regression suites and measured quantisation choices. Not a customer deployment.
     statement: "I built and measured Dictate Local, an offline speech-to-text system with 20 regression suites, acting as problem owner, tester and decision-maker."
 
@@ -53,18 +53,69 @@ projects:
     claim_limit: Research and source-quality work, 99 to 100% QA-rated. Not a sales or presales role.
     statement: "At PitchBook (March 2023 to August 2024) I researched more than 3,000 companies, resolved conflicting sources and held 99 to 100% QA-rated quality, and cut my own profile processing from about 25-30 to 5-8 minutes with AI-assisted source discovery and human verification."
 
+  - id: focuslock
+    name: FocusLock (focus-session browser extension)
+    evidence_type: independent_system
+    covers: [prototyping, testing_oversight]
+    link: https://github.com/tejashendre/focuslock
+    claim_limit: Personal system built with AI coding assistance. Not a customer deployment.
+    statement: "I built FocusLock, a personal system, with extensive AI coding assistance, acting as problem owner, tester and decision-maker."
+
+  - id: ai_paper_trading
+    name: AI paper-trading simulator
+    evidence_type: independent_system
+    covers: [prototyping, testing_oversight]
+    link: https://github.com/tejashendre/AI-paper-trading-agent
+    claim_limit: Simulation prototype with a deploy-blocking audit; simulated orders only, no real trading. Not a customer deployment.
+    statement: "I built an AI paper-trading simulator with a deploy-blocking audit, with extensive AI coding assistance, acting as problem owner, tester and decision-maker."
+
+  # Listed on the V2 portfolio branch (tejashendre/portfolio, v2-2027) with public proof, but not yet in
+  # config/capability_profile.md. Move an item to independent_system, with a statement, only after its
+  # facts are added to the profile. Working status: owner statement, 17 Nov 2026 (docs/CAREER_DIRECTION.md).
+  - id: spendsignal_ai
+    name: SpendSignal AI (procurement risk-briefing prototype)
+    evidence_type: unverified
+    covers: [prototyping, integration]
+    link: https://github.com/tejashendre/spendsignal-ai
+    claim_limit: Personal risk-briefing prototype (Gemini API), working per owner. Not in the approved capability profile yet; not a customer deployment.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: telegram_gemini_bot
+    name: Telegram Gemini Bot (n8n Telegram financial-analyst automation, renamed)
+    evidence_type: unverified
+    covers: [integration, prototyping]
+    link: https://github.com/tejashendre/telegram-gemini-bot
+    claim_limit: Personal integration, working per owner; same project as the V1 site's "Serverless AI Financial Analyst". Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: agentic_voice_crm
+    name: Agentic Voice CRM (field-engineer workflow connected to Salesforce)
+    evidence_type: unverified
+    covers: [integration, solution_design, prototyping]
+    link: null
+    claim_limit: NOT WORKING and not completed (owner, 17 Nov 2026); needs activation. Never describe it as working or deployed.
+    statement: ""   # unverified: nothing may be written from it
+
   - id: n8n_automations
-    name: n8n automations
+    name: n8n automations (self-hosted n8n platform; supply-chain reconciliation, private-capital pipeline, competitor, markets, content and application-tracker workflows)
     evidence_type: unverified
     covers: [integration, process_transformation]
     link: null
-    claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.
+    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Private-capital pipeline live and working (owner, 18 Nov 2026; the site's work-in-progress label is out of date). Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
 
   - id: ai_video_pipeline
-    name: AI Video Pipeline
+    name: AI Video Pipeline (script to finished video, with a local MCP server)
     evidence_type: unverified
     covers: [prototyping, integration]
     link: null
-    claim_limit: Listed in the brief only. Do not use in an application until it is in the approved capability profile with proof.
+    claim_limit: Tejas's own personal production system, working per owner. Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: medical_startup_pilot
+    name: Medical startup explainer videos (pilot designed for a medical startup)
+    evidence_type: unverified
+    covers: [customer_discovery, solution_design, prototyping]
+    link: null
+    claim_limit: A pilot Tejas designed for a medical startup (owner, 18 Nov 2026). Whether it ran and any result are not stated. Never describe it as a deployment or a paid engagement. Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it

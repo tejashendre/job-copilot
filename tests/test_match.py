@@ -106,7 +106,7 @@ def test_language_rule_drops_only_fluent_requirements_above_own_level():
     "Senior Software Engineer", "Backend Engineer (Go)", "Machine Learning Engineer", "Software Engineer, Backend",
     "Full-Stack Developer", "Data Engineer", "iOS Developer", "Softwareentwickler (m/w/d)", "Développeur Python",
     "Site Reliability Engineer", "DevOps Engineer", "AI Engineer", "Banking Sector | Senior .NET Developer",
-    "Senior Salesforce Developer - Paris",
+    "Senior Salesforce Developer - Paris", "Software Engineer, Model Deployment- ChatGPT Engineering",
 ])
 def test_engineering_build_roles_are_dropped(title):
     job = _s0(_job(title=title))
@@ -118,6 +118,10 @@ def test_engineering_build_roles_are_dropped(title):
     "Developer Relations Lead", "Data Analyst", "Product Manager, Machine Learning", "Implementation Consultant",
     "Customer Success Engineer", "Product Developer (Footwear)", "Sales Developer", "Developer Engagement Lead",
     "Curriculum Developer - Healthcare Generalist",
+    # customer-facing engineering titles seen on live boards (18 Nov 2026)
+    "Applied AI Engineer - Startups", "Forward Deployed Engineer - Software Engineer - United Kingdom",
+    "Applied AI, Forward Deployed Machine Learning Engineer - London", "Implementation Engineer, AI",
+    "Forward Deployed AI Engineer", "Deployment Engineer - London",
 ])
 def test_unclear_or_non_coding_titles_are_kept(title):
     assert engineering_build_role(title) == "", title
@@ -132,7 +136,7 @@ def test_s0_counts_drops_by_rule():
 
 def test_real_preferences_load():
     rules = S0Rules(config.preferences())
-    assert "NO" in rules.markets and "IN" not in rules.markets and rules.internships
+    assert "NO" in rules.markets and "IN" in rules.markets and rules.internships
 
 
 # ---------------------------------------------------------------- S1

@@ -42,7 +42,7 @@ def test_a_job_in_an_unlisted_market_is_now_dropped_by_s0_and_europe_still_passe
                    url="https://x/1", location_raw=loc, country=location_to_country(loc), first_seen="2026-11-10")
 
     assert s0.reason(j("Hong Kong")).startswith("market")
-    assert s0.reason(j("Bengaluru")).startswith("market")     # India stays switched off
+    assert s0.reason(j("Bengaluru")) == ""                    # India switched on by Tejas, 18 Nov 2026
     assert s0.reason(j("Munich, Germany")) == ""
     assert s0.reason(j("Remote")) == ""                        # unknown still never drops
 
