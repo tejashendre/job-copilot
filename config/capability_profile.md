@@ -1,4 +1,4 @@
-# Capability profile (starter, 12 October 2026)
+# Capability profile (updated 18 November 2026)
 
 Used by S1 ranking and, in phase 3, sent to free AI providers. Public-safe only: it holds
 what a CV already says, never private data. Source of truth: Tejas's Career OS
@@ -21,10 +21,18 @@ never licenses a claim on a CV or form (strict). Soft requirements never block.
   presentations for partner business reviews; presented Gemini workflow-automation use cases.
 - Independent advisory practice since Jan 2025: discovery, diagnosis, options, recommendation
   and an execution system the client runs alone, for more than a dozen professionals.
-- Built and measured personal AI systems with extensive AI coding assistance, acting as problem
-  owner, tester and decision-maker: Dictate Local (offline speech-to-text, measured quantisation
-  choices, 20 regression suites), an AI paper-trading simulator with a deploy-blocking audit,
-  FocusLock, Job Copilot.
+- Job Copilot V4 (2026), a live job-discovery system built with AI coding agents (Claude Code), acting as
+  problem owner, solution designer, tester and decision-maker: a daily pipeline over 21,552 employer job
+  boards on 13 applicant-tracking systems, eligibility rules, local-embedding ranking, a multi-provider LLM
+  router (Groq, Gemini, Cloudflare, OpenRouter) with quota tracking and failover, and human approval gates
+  (it drafts, it never submits). A streaming redesign held peak memory at 0.36 GB with 600,000 stored jobs
+  against a 3 GB budget. Changes ship through reviewed pull requests with 920 offline tests.
+- Dictate Local (offline speech-to-text: model and quantisation choices made by measurement, 20 regression
+  suites), an AI paper-trading simulator with a deploy-blocking audit, and FocusLock, each built with
+  extensive AI coding assistance as problem owner, tester and decision-maker.
+- Further working personal systems built with AI coding assistance (owner statement, 17 Nov 2026): a
+  self-hosted n8n platform and its workflows, including a Telegram financial-analyst bot; SpendSignal AI
+  (procurement risk briefing on the Gemini API); an AI video pipeline with a local MCP server.
 - AI output evaluation and training (Outlier.AI, Oct 2024 to Feb 2025).
 - ESCP Business School MSc Digital Project Management & Consulting (French Grade de Master,
   2026); BMS Finance, University of Mumbai. English C2.
@@ -36,15 +44,25 @@ never licenses a claim on a CV or form (strict). Soft requirements never block.
 - Turning a manual workflow into an AI-assisted one, and proving whether the output is right.
 - Commercial and market analysis for business reviews and onboarding decisions.
 
+## AI track record, 2024 to 2026
+
+- AI output evaluation and training at Outlier.AI (Oct 2024 to Feb 2025).
+- AI-assisted research workflow with human verification at PitchBook (Mar 2023 to Aug 2024).
+- Gemini and workflow-automation use cases presented at Zalando (Jan to Apr 2026).
+- ESCP MSc Digital Project Management & Consulting (2024 to 2026).
+- Personal AI systems above, built 2025 to 2026.
+
 ## Building (each with a proof-of-work plan)
 
-- Hands-on Python and LLM application work beyond AI-assisted projects.
+- Hands-on Python and LLM application work beyond AI-assisted projects; explaining LLM system design
+  (retrieval, agents, evaluation) in a technical interview without notes.
 - SQL and Excel to audit level.
 - Executive communication: structured 60-second answers.
 - French for client-facing work in France.
 
-## Direction ideas (open hypotheses, never used as a filter)
+## Target work (approved 17 Nov 2026, config/target_profile.yaml)
 
-Customer implementation and onboarding; client or product solutions and enablement; AI
-deployment and adoption; business and process analysis; qualified-buyer solutions or presales;
-commercial intelligence; AI-driven operating value creation.
+Early-career, business-facing roles that identify operational or commercial problems, evaluate where AI
+creates value, design practical solutions, and build or coordinate AI-enabled workflows: AI deployment and
+solutions, AI transformation, implementation, and selectively forward deployed work. Analyst, Associate
+or Junior Consultant level. Never used as a filter.

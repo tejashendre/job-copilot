@@ -75,6 +75,12 @@ def main(argv: list[str] | None = None) -> int:
     nt.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
     nt.add_argument("--failure", default="", help="send this failure text in place of the digest")
     nt.add_argument("--dry-run", action="store_true", help="print the message, send nothing")
+    rv = sub.add_parser("resume", help="one-page resume tailored to one job from config/resume.yaml; writes applications/<job>/Resume.tex (+ .pdf with LaTeX)")
+    rv.add_argument("--job", default="", help="job id from data/jobs_live.jsonl or site_jobs.jsonl")
+    rv.add_argument("--title", default="", help="preview for a job title alone, without a posting")
+    rv.add_argument("--variant", default="", help="force a portrayal from config/resume.yaml variants")
+    rv.add_argument("--data-dir", default=None, help="folder holding the jobs (default: data/)")
+    rv.add_argument("--out", default="applications", help="folder for the output (default: applications/)")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -251,6 +257,33 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 from jobcopilot.apply import answers
                 print(answers.run(data_dir, router, profile, limit=args.limit))
+    elif args.command == "resume":
+        from jobcopilot import config
+        from jobcopilot.apply import resume as rs
+        from jobcopilot.shortlist.build import job_country
+        from jobcopilot.shortlist.rules import Rules, assess
+
+        if args.job:
+            from jobcopilot.site import store
+
+            data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+            found = next((j for j in store.load_jobs(data_dir) if j.id == args.job), None)
+            if found is None:
+                print(f"no job {args.job!r} in {data_dir}")
+                return 1
+            job = found.to_dict()
+        elif args.title:
+            job = {"id": "preview", "title": args.title, "description": ""}
+        else:
+            print("give --job ID or --title TEXT")
+            return 1
+        rules = Rules(config.target_profile(), config.portfolio())
+        status = config.eligibility_status().get(job_country(job), "unknown")
+        a = assess(job, rules, status)
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(job.get("id") or "preview"))
+        t, _ = rs.tailor(job, a.groups, out_dir=Path(args.out) / safe, variant=args.variant or None)
+        print(rs.as_text(t))
+        print(f"written: {Path(args.out) / safe / 'Resume.tex'}" + (" and Resume.pdf" if t.pages else ""))
     return 0
 
 

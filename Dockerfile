@@ -19,6 +19,8 @@ RUN --mount=type=secret,id=ca,required=false \
 
 COPY jobcopilot ./jobcopilot
 COPY config ./config
+# Layout of the tailored resume (jobcopilot/apply/resume.py reads its preamble).
+COPY resume/master_resume.tex ./resume/master_resume.tex
 COPY deploy/collect.sh ./deploy/collect.sh
 # Main's registry; data/ is a volume, so the collector merges run state into a copy of this each run.
 COPY data/companies.csv ./seed/companies.csv

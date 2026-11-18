@@ -308,11 +308,20 @@ that mentions work authorisation, a visa or sponsorship, or holds a number not i
 thrown away. The pack shows a kept draft only where nothing else answers the question, marked "draft, edit
 before use", and adds a check to verify every claim. Nothing is submitted.
 
+Built (slice T.3): per-job resume tailoring, `jobcopilot/apply/resume.py`, from `config/resume.yaml` (Tejas's own
+lines) with the layout preamble of `resume/master_resume.tex`. The job title picks the portrayal (a `variant`:
+headline, summary and section order for forward deployed, AI deployment, solutions and transformation roles;
+title phrases are config). Every bullet carries desired-work groups; the posting's matched groups rank them,
+each entry keeps its `min`, the page holds at most `max_bullets`, and when pdflatex is installed the page is
+measured and the lowest-ranked bullet dropped until it is one page. Lines are chosen and ordered, never
+reworded, and every number in `config/resume.yaml` must appear in the capability profile or the master resume
+(tested). Shown on the pack page with `/jobs/{id}/resume.tex` and, where LaTeX is installed, `/jobs/{id}/resume.pdf`;
+`jobcopilot resume --job ID` writes `applications/<id>/Resume.tex` and `Resume.pdf`. Nothing is submitted.
+
 Still later stage:
 
-Form questions pre-read for more ATSs,
-truthful CV changes as changed LaTeX blocks on `resume/master_resume.tex`, cover note,
-optional Playwright fill that stops before Submit. Records which CV and answers went where.
+Form questions pre-read for more ATSs, optional Playwright fill that stops before Submit.
+Records which CV and answers went where.
 
 ## 9. Logger (M10)
 
