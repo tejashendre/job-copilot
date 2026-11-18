@@ -10,5 +10,6 @@
 data/*
 !data/companies.csv
 tests
-resume
+resume/*
+!resume/master_resume.tex
 docs
