@@ -139,7 +139,8 @@ def test_same_role_in_two_cities_is_one_row(rules):
     assert rows[0][2] == 1
 
 
-def test_render_has_no_em_dash_and_shows_every_qualifying_job(tmp_path, rules):
+def test_render_has_no_em_dash_and_shows_every_qualifying_job(tmp_path, rules, monkeypatch):
+    monkeypatch.setattr(config, "eligibility_status", lambda: {"DE": "unknown"})   # a market still unknown
     jobs = [job(id=f"x{i}", title=f"Implementation Manager {i}", company=f"Co{i}",
                 description=CUSTOMER + " \u2014 a dash from the posting.") for i in range(20)]
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
@@ -159,7 +160,8 @@ def test_write_creates_the_daily_file(tmp_path):
     assert res["pool"] == 1
 
 
-def test_unknown_market_uses_the_configured_cautious_assumption(tmp_path, rules):
+def test_unknown_market_uses_the_configured_cautious_assumption(tmp_path, rules, monkeypatch):
+    monkeypatch.setattr(config, "eligibility_status", lambda: {})   # every market unknown
     assert config.eligibility_assumption() == "needs_sponsorship"
     jobs = [job(id="open", title="Implementation Manager", company="A", visa="OPEN"),
             job(id="check", title="Implementation Consultant", company="B", visa="CHECK")]

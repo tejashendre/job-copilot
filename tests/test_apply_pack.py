@@ -86,7 +86,8 @@ def test_right_to_work_is_never_answered_for_an_unknown_market(rules):
     assert any("right to work in DE is not confirmed" in c for c in pack.checks)
 
 
-def test_the_cautious_assumption_is_not_a_confirmed_status(rules):
+def test_the_cautious_assumption_is_not_a_confirmed_status(rules, monkeypatch):
+    monkeypatch.setattr(config, "eligibility_status", lambda: {})   # every market unknown
     # the shortlist assumes "needs a route" for unknown markets; the pack must still write no answer
     assert config.eligibility_assumption() == "needs_sponsorship"
     assert config.eligibility_status().get("DE", "unknown") == "unknown"
@@ -132,6 +133,7 @@ def test_no_questions_known_and_text_export(rules):
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("JOBCOPILOT_SITE_USER", "tej")
     monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "pw")
+    monkeypatch.setattr(config, "eligibility_status", lambda: {})   # every market unknown: nothing is answered
     monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
     monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
     jobs = [Job(id="wd", ats="workday", board="acme", external_id="1", company="Acme", title="Implementation Consultant",

@@ -18,7 +18,7 @@ projects:
     evidence_type: independent_system
     covers: [integration, prototyping, testing_oversight, process_transformation]
     link: https://github.com/tejashendre/job-copilot
-    claim_limit: Personal system built with AI coding assistance. Not a customer deployment.
+    claim_limit: Personal system built with AI coding assistance. Not a customer deployment. The repository is private (portfolio audit, 18 Nov 2026), so outreach must not link it until a public README or build log exists.
     statement: "I built Job Copilot, a personal system that reads employers' own job boards, scores each job against my profile and prepares a daily shortlist, with AI coding assistance and my own testing."
 
   - id: dictate_local
@@ -101,7 +101,7 @@ projects:
     evidence_type: unverified
     covers: [integration, process_transformation]
     link: null
-    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Private-capital pipeline live and working (owner, 18 Nov 2026; the site's work-in-progress label is out of date). Not in the approved capability profile yet.
+    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Private-capital pipeline live and working per owner (18 Nov 2026), but the portfolio audit of the same day lists audit gaps still open; settle before citing it. Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
 
   - id: ai_video_pipeline
@@ -113,9 +113,49 @@ projects:
     statement: ""   # unverified: nothing may be written from it
 
   - id: medical_startup_pilot
-    name: Medical startup explainer videos (pilot designed for a medical startup)
+    name: Medical startup explainer reels (pilot designed for a medical startup)
     evidence_type: unverified
     covers: [customer_discovery, solution_design, prototyping]
     link: null
-    claim_limit: A pilot Tejas designed for a medical startup (owner, 18 Nov 2026). Whether it ran and any result are not stated. Never describe it as a deployment or a paid engagement. Not in the approved capability profile yet.
+    claim_limit: A pilot Tejas designed for a medical startup (owner, 18 Nov 2026); a public reel exists and the engagement has ended (portfolio audit, 18 Nov 2026). Results are not stated. Never describe it as a deployment or a paid engagement. Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: salad_gtm_memo
+    name: Salad go-to-market memo (solo consulting piece with figures, recommendation and slides)
+    evidence_type: unverified
+    covers: [customer_discovery, solution_design, value_roi]
+    link: null
+    claim_limit: Solo consulting memo, finished (portfolio audit, 18 Nov 2026). Figures are the memo's own analysis, not a client result. Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: escp_cases
+    name: ESCP consulting cases (four team cases with decks)
+    evidence_type: unverified
+    covers: [customer_discovery, solution_design, value_roi]
+    link: null
+    claim_limit: Team academic cases with projected figures (portfolio audit, 18 Nov 2026). Never present projected figures as achieved results or the work as solo. Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: new_loyalty_thesis
+    name: The New Loyalty (master's thesis, with a thesis site and PDF)
+    evidence_type: unverified
+    covers: [customer_discovery, process_transformation]
+    link: null
+    claim_limit: Finished thesis (portfolio audit, 18 Nov 2026). Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: jobs_automated_report
+    name: Jobs Automated (interactive report on AI and jobs)
+    evidence_type: unverified
+    covers: [ai_adoption, process_transformation]
+    link: null
+    claim_limit: Interactive report; its portfolio page is still thin (portfolio audit, 18 Nov 2026). Not in the approved capability profile yet.
+    statement: ""   # unverified: nothing may be written from it
+
+  - id: careers_with_tj
+    name: Careers with TJ (YouTube channel, made with the AI Video Pipeline)
+    evidence_type: unverified
+    covers: [ai_adoption]
+    link: null
+    claim_limit: Tejas's own channel, one episode so far (portfolio audit, 18 Nov 2026). Never present it as an audience or a business result. Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it

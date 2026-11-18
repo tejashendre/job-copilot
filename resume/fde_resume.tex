@@ -1,0 +1,231 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Author: Tejas Hendre                                 %
+% FDE-TRACK RESUME (draft, 18 Nov 2026)                %
+% AI Solutions & Deployment | Business Transformation  %
+% Every fact is taken from master_resume.tex,          %
+% config/capability_profile.md or AUDIT_LOG.md.        %
+% Shipped systems first, then experience: the order    %
+% forward deployed and AI deployment roles read in.    %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[a4paper,10pt]{article}
+
+% =====================================================
+% FONT ENCODING & ATS TEXT EXTRACTION
+% =====================================================
+\usepackage[T1]{fontenc}
+
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+% =====================================================
+% TYPOGRAPHY
+% =====================================================
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage[final]{microtype}
+
+% Avoid awkward word splitting
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=0.6em
+
+% =====================================================
+% COLOUR SYSTEM
+% =====================================================
+\usepackage{xcolor}
+
+\definecolor{headerblue}{HTML}{1F3A5F}
+\definecolor{linkblue}{HTML}{145DA0}
+\definecolor{bodytext}{HTML}{222222}
+
+\color{bodytext}
+
+% =====================================================
+% PAGE GEOMETRY
+% =====================================================
+\usepackage[
+    a4paper,
+    left=0.45in,
+    right=0.45in,
+    top=0.10in,
+    bottom=0.10in
+]{geometry}
+
+\pagestyle{empty}
+\raggedbottom
+
+% =====================================================
+% DOCUMENT STRUCTURE
+% =====================================================
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% =====================================================
+% SECTION FORMATTING
+% =====================================================
+\titleformat{\section}
+    {\color{headerblue}\large\bfseries}
+    {}
+    {0em}
+    {}
+    [\color{headerblue}\titlerule]
+
+% Stronger visual separation between major sections.
+% {left}{space before}{space after}
+\titlespacing*{\section}
+    {0pt}
+    {0.78em}
+    {0.48em}
+
+% =====================================================
+% BULLET FORMATTING
+% =====================================================
+% topsep controls separation between role metadata and
+% the bullet block.
+%
+% itemsep controls breathing room between achievements.
+\setlist[itemize]{
+    leftmargin=1.12em,
+    labelsep=0.42em,
+    topsep=0.22em,
+    itemsep=0.30em,
+    parsep=0pt,
+    partopsep=0pt
+}
+
+% =====================================================
+% CONTROLLED SPACING SYSTEM
+% =====================================================
+
+% Header to first section
+\newcommand{\headerGap}{\vspace{0.30em}}
+
+% Employer / role to employer / role
+\newcommand{\roleGap}{\vspace{0.55em}}
+
+% Education entry to education entry
+\newcommand{\educationGap}{\vspace{0.34em}}
+
+% Project / engagement to project / engagement
+\newcommand{\projectGap}{\vspace{0.28em}}
+
+% Compact separation inside non-list content
+\newcommand{\contentGap}{\vspace{0.18em}}
+
+% =====================================================
+% HYPERLINK SYSTEM
+% =====================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue,
+    pdfborder={0 0 0},
+    pdfauthor={Tejas Hendre},
+    pdftitle={Tejas Hendre - AI Solutions and Deployment},
+    pdfsubject={Professional Resume}
+}
+
+\urlstyle{same}
+
+% =====================================================
+% DOCUMENT
+% =====================================================
+
+\begin{document}
+
+% =====================================================
+% Header
+% =====================================================
+\begin{center}
+\textbf{\LARGE Tejas Hendre} \\[0.30em]
+\textbf{AI Solutions \& Deployment} \textbullet{} Business Transformation \textbullet{} Agentic Workflows \\[0.22em]
+Mumbai, India \textbar{} Open to Relocation \textbar{} \href{mailto:tejas.hendre@edu.escp.eu}{tejas.hendre@edu.escp.eu} \textbar{} +91 9869609014 \textbar{} \href{https://linkedin.com/in/tejashendre}{LinkedIn} \textbar{} \href{https://github.com/tejashendre}{GitHub} \textbar{} \href{https://www.tejashendre.com/}{tejashendre.com}
+\end{center}
+
+% =====================================================
+% Summary
+% =====================================================
+\section*{Summary}
+Business-transformation consultant (Zalando, PitchBook) who takes a customer problem from discovery through prototype and implementation to a tested AI workflow: I define requirements, design the solution, direct AI coding agents (Claude Code) through the build and accept the result against tests.
+
+% =====================================================
+% Selected AI Systems
+% =====================================================
+\section*{Selected AI Systems}
+
+\textbf{Job Copilot V4} \textbar{} \textit{Live personal system: Python, Docker, Oracle Cloud, LLM APIs} \hfill \textit{2026}
+\begin{itemize}
+    \item Defined requirements and acceptance gates for a daily pipeline that reads \textbf{21,552 employer job boards} across \textbf{13 applicant-tracking systems}, applies eligibility rules and ranks fit with local embeddings.
+    \item Specified a multi-provider LLM router (Groq, Gemini, Cloudflare, OpenRouter) with daily quota tracking, automatic failover, schema validation and caching.
+    \item Resolved a memory failure through a streaming redesign: \textbf{0.36 GB peak memory at 600,000 stored jobs}, against a 3 GB budget and 1.1 GB for the old design at 100,000.
+    \item Delivered through reviewed pull requests with \textbf{920 offline tests} and human approval gates: the system drafts applications, it never submits them.
+\end{itemize}
+
+\projectGap
+\textbf{\href{https://github.com/tejashendre/dictate-local}{Dictate Local}} \textbar{} \textit{Offline speech-to-text on local hardware} \hfill \textit{2026}
+\begin{itemize}
+    \item Chose model and quantisation settings by measurement on limited hardware, acting as problem owner, tester and decision-maker; \textbf{20 regression suites}.
+\end{itemize}
+
+\projectGap
+\textbf{Workflow automations} \textbar{} \textit{n8n, APIs, Gemini} \hfill \textit{2025 to 2026}
+\begin{itemize}
+    \item Built and run a self-hosted n8n platform with working workflows, including a Telegram financial-analyst bot (\href{https://github.com/tejashendre/telegram-gemini-bot}{repo}); also FocusLock (browser extension) and an AI paper-trading simulator with a deploy-blocking audit.
+\end{itemize}
+
+% =====================================================
+% Professional Experience
+% =====================================================
+\section*{Professional Experience}
+
+\textbf{Partner Consulting Intern, Fashion Brand Consulting} \textbar{} \textbf{Zalando SE} \hfill \textbf{Berlin, Germany} \\
+\textit{Europe's Leading Online Fashion Platform, 27 Markets} \hfill \textit{Jan 2026 to Apr 2026}
+\begin{itemize}
+    \item Resolved \textbf{40+ Salesforce partner cases} across catalogue, inventory, billing, contract and compliance workflows, coordinating Legal, Finance, IT, ZPS and Partner Care to clear operational blockers.
+    \item Presented Gemini and workflow-automation use cases, identifying an \textbf{estimated opportunity of up to 15 aggregate team hours weekly} across recurring manual routines.
+    \item Analysed GMV, NMV, pricing, availability, assortment and stock performance in \textbf{MicroStrategy}, translating findings into KPI reporting and strategic presentations for partner reviews.
+\end{itemize}
+
+\roleGap
+\textbf{Data Analyst} \textbar{} \textbf{PitchBook Data, a Morningstar company} \hfill \textbf{Mumbai, India} \\
+\textit{Private Markets Data \& Intelligence} \hfill \textit{Mar 2023 to Aug 2024}
+\begin{itemize}
+    \item Redesigned an AI-assisted research workflow with human quality controls, reducing turnaround from \textbf{48 to 24 hours} while increasing monthly coverage from \textbf{270+ to 300+ companies} and maintaining \textbf{99--100\% SLA}.
+    \item Researched and validated \textbf{3,000+ private companies} across VC, PE, M\&A, SPAC, SaaS, GenAI and ClimateTech, supporting due diligence connected with \textbf{\$800M+ in transaction value}.
+\end{itemize}
+
+\roleGap
+\textbf{Independent Career Strategy Consultant} \textbar{} \textit{Independent Practice} \hfill \textit{Jan 2025 to Mar 2026}
+\begin{itemize}
+    \item Advised \textbf{more than a dozen professionals} through discovery, evidence structuring and option evaluation, delivering execution plans that clients run on their own; clients reported interviews and employment outcomes across \textbf{India and Europe}.
+\end{itemize}
+
+\roleGap
+\textbf{Earlier Experience} \hfill \textit{2022 to 2023} \\
+\textbf{Nestlé India}, \textit{Corporate Affairs \& Sustainability Intern} \textbar{} \textbf{Infra.Market}, \textit{Category Management Intern}
+
+% =====================================================
+% Skills
+% =====================================================
+\section*{Skills}
+\textbf{AI \& Automation:} LLM APIs (Gemini, Groq, OpenRouter), AI coding agents (Claude Code), n8n, REST APIs and webhooks, AI output evaluation, embeddings-based ranking \\
+\textbf{Technical:} Python and JavaScript (AI-assisted), Git and GitHub pull requests, Docker, Google Apps Script, Salesforce CRM, MicroStrategy, Excel \\
+\textbf{Business:} Customer discovery, business analysis, solution design, process improvement, business-case modelling, stakeholder coordination \\
+\textbf{Languages:} English (C2), Hindi \& Marathi (Native), Spanish (B1), German (A2), French (A1)
+
+% =====================================================
+% Education
+% =====================================================
+\section*{Education}
+\textbf{ESCP Business School} \textbar{} MSc Digital Project Management \& Consulting \textbar{} \textbf{GPA 3.70/4.00} \hfill \textit{Madrid \& Berlin, 2024 to 2026} \\
+\textbf{University of Mumbai} \textbar{} Bachelor of Management Studies, Finance \textbar{} \textbf{CGPA 8.33/10} \hfill \textit{Mumbai, 2017 to 2020} \\
+\textbf{Credentials:} CS50 HarvardX, McKinsey Forward, Google Project Management, Lean Six Sigma Green Belt, Imperial College Summer School in Business Strategy (50\% scholarship); HPAIR Delegate \& Impact Challenge Winner
+
+\end{document}
