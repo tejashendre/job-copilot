@@ -375,7 +375,8 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         report.site_jobs = site.write(data_dir)
         remembered = watch.save(data_dir, now.date().isoformat())
         report.stage_notes.append(f"fit: {len(site.picked_fit)} in the fit list, {len(site.picked_europe)} in the Europe "
-                                  f"reserve ({site.europe_seen} Europe-view jobs seen); watchlist: {len(watch.now)} "
+                                  f"reserve ({site.europe_seen} Europe-view jobs seen), {len(site.picked_india)} in the India reserve "
+                                  f"({site.india_seen} India jobs seen); watchlist: {len(watch.now)} "
                                   f"employers with a matching job now, {remembered} remembered")
         lap("save")
     finally:
