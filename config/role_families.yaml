@@ -1,0 +1,154 @@
+# Primary job families (slice F.1, shadow mode). Read by jobcopilot/match/families.py. Edited by Tejas.
+# Nothing here drops, hides or publishes a job yet: `jobcopilot families` only reports what it would do.
+#
+# How a job gets exactly one primary family:
+#   1. An `exclude` title rule matches: OUT, with the rule's reason (never a family, never hidden silently:
+#      the shadow report lists them).
+#   2. Each family scores: `title_weight` for a decisive title phrase, plus one point per distinct duty
+#      phrase found in the posting, at most `duty_cap`.
+#      An `ambiguous_titles` phrase counts for a family only when the posting also has at least one of
+#      that family's duty phrases ("Research Associate" in a lab is not market research).
+#   3. The highest score wins when it is strictly higher than the next family and has either a title hit
+#      or at least `duty_min` duty phrases. A tie among families with such evidence is REVIEW (a human
+#      decides); anything weaker is NONE ("weak evidence only"), listed in the report, never dropped.
+# Phrases are matched as whole words, case-insensitive; "&" reads as "and", hyphens as spaces.
+#
+# The three numbers below are starting values for the shadow run, not measured thresholds. Change them
+# only after the shadow report and your reviewed examples (config/family_labels.csv) say so.
+title_weight: 3
+duty_cap: 6
+duty_min: 3
+
+families:
+  F1:
+    name: "AI Deployment & Forward-Deployed Solutions"
+    scope: "Deploying AI systems with and for customers or internal teams: discovery, configuring agents, integrations, pilots, adoption."
+    title_phrases: [forward deployed, deployment strategist, ai deployment, ai solutions, ai solution, ai implementation,
+      ai consultant, ai transformation, applied ai, ai strategist, ai adoption, generative ai consultant, genai consultant,
+      ai automation, ai enablement, ai success, ai builder, ai integration, ai operations, ai agents]
+    ambiguous_titles: [deployment specialist, deployment manager, deployment engineer]
+    duty_phrases: [ai deployment, deploy ai, deploying ai, ai implementation, implement ai, ai adoption, ai use cases,
+      ai use case, ai agents, configure agents, agentic workflows, llm applications, generative ai solutions,
+      ai pilots, ai rollout, ai solutions for customers]
+
+  F2:
+    name: "Software Solutions & Customer Implementation"
+    scope: "Implementing, configuring and integrating software for customers: presales, onboarding, professional services, technical success."
+    title_phrases: [implementation consultant, implementation manager, implementation specialist, implementation engineer,
+      implementation lead, solutions consultant, solution consultant, solutions engineer, solution engineer,
+      solutions architect, solution architect, delivery solutions architect, solutions engineering, technical account manager,
+      customer success engineer, technical success, onboarding specialist, onboarding manager, onboarding consultant,
+      professional services consultant, professional services, technical consultant, presales, pre sales,
+      sales engineer, integration consultant, integration specialist, application consultant, functional consultant,
+      erp consultant, crm consultant, salesforce consultant, value engineer, technical architect, outcomes architect,
+      technical enablement, customer enablement, technical support engineer, support engineer]
+    ambiguous_titles: [customer success manager, customer success, consultant, account manager]
+    duty_phrases: [implementation, onboarding, go live, configure, configuration, integrations, customer onboarding,
+      technical discovery, proof of concept, solution design, rollout, requirements gathering, product demos,
+      technical demos, customer deployments, professional services, customer implementations, presales, pre sales]
+
+  F3:
+    name: "Strategy, Management & Transformation Consulting"
+    scope: "Advising on strategy, operating models and transformation, for clients or as an internal strategy team."
+    title_phrases: [strategy consultant, management consultant, strategy associate, strategy analyst, strategy manager,
+      corporate strategy, business transformation, transformation consultant, transformation manager,
+      transformation analyst, digital transformation, associate consultant, business consultant, strategy and
+      transformation, strategic initiatives, chief of staff, value consultant, founders associate, founder s associate]
+    ambiguous_titles: [strategy and operations, consultant, strategy]
+    duty_phrases: [strategy, strategic, recommendations, business case, operating model, transformation, market entry,
+      client engagements, client engagement, executive presentations, steering, roadmap, go to market strategy,
+      growth strategy, workshops, board, c suite]
+
+  F4:
+    name: "Business Operations & Process Excellence"
+    scope: "Running and improving how the business operates: process design, operational analysis, cross-functional execution."
+    title_phrases: [business operations, bizops, operations analyst, operations associate, operations specialist,
+      process excellence, process improvement, continuous improvement, operational excellence, business process analyst,
+      process analyst, lean, six sigma, operations excellence, business operations associate]
+    ambiguous_titles: [strategy and operations, business analyst, operations manager, operations lead, operations coordinator]
+    duty_phrases: [process improvement, process mapping, standard operating procedures, sops, operational efficiency,
+      workflow optimisation, workflow optimization, lean, six sigma, root cause, cross functional, operating rhythm,
+      process design, business processes, operational processes, efficiency]
+
+  F5:
+    name: "Product Operations & Product Analysis"
+    scope: "Supporting product decisions: product operations, product analytics, requirements and launch coordination."
+    title_phrases: [product operations, product ops, product analyst, associate product manager, product owner,
+      product specialist, product operations analyst, product analytics]
+    ambiguous_titles: [product manager]
+    duty_phrases: [product analytics, a/b test, a/b tests, experimentation, feature adoption, product roadmap,
+      user research, product requirements, prd, backlog, release, product feedback, product launches, user stories]
+
+  F6:
+    name: "Partner, Commercial & Revenue Operations"
+    scope: "Making partner programmes and the commercial engine work: partner and revenue operations, pricing, deal desk."
+    title_phrases: [partner operations, partnerships, partner manager, partner success, alliance, alliances,
+      channel operations, revenue operations, revops, sales operations, commercial operations, commercial analyst,
+      deal desk, gtm operations, go to market operations, pricing analyst, commercial excellence, partner programs]
+    ambiguous_titles: [business development, account manager, commercial manager]
+    duty_phrases: [partner onboarding, partner enablement, partner program, partner programme, crm, salesforce,
+      pipeline, forecasting, deal desk, pricing, territory planning, sales operations, commissions, revenue reporting,
+      partners, channel]
+
+  F7:
+    name: "Business Intelligence & Data Analytics"
+    scope: "Turning data into decisions: analysis, reporting, dashboards and metrics for the business."
+    title_phrases: [data analyst, business intelligence, bi analyst, analytics analyst, analytics specialist,
+      reporting analyst, insights analyst, analytics consultant, data and analytics, analytics associate,
+      business data analyst, analytics engineer, marketing analyst, financial analyst]
+    ambiguous_titles: [business analyst, analyst, data scientist]
+    duty_phrases: [sql, dashboards, dashboard, tableau, power bi, looker, reporting, data analysis, kpis, metrics,
+      data visualisation, data visualization, excel, insights, ad hoc analysis, data models, python]
+
+  F8:
+    name: "Market, Company & Investment Research"
+    scope: "Researching markets, companies and investments: sourcing, validating and synthesising information."
+    title_phrases: [research analyst, market research, market intelligence, competitive intelligence, investment analyst,
+      equity research, industry analyst, data research analyst, venture analyst, private equity analyst,
+      due diligence analyst, investment associate, research specialist]
+    ambiguous_titles: [research associate, researcher, analyst]
+    duty_phrases: [market research, company research, industry research, competitive analysis, competitive landscape,
+      market sizing, due diligence, investment research, primary research, secondary research, company profiles,
+      transactions, valuation, sector research, deal sourcing, private markets, venture capital, private equity]
+
+  F9:
+    name: "Project, Programme & Change Delivery"
+    scope: "Delivering projects, programmes and change: planning, governance, risks, stakeholders and adoption."
+    title_phrases: [project manager, project coordinator, programme manager, program manager, pmo, project analyst,
+      delivery manager, change manager, change management, scrum master, project management office, transition manager,
+      engagement manager, delivery lead, project lead, programme coordinator, program coordinator]
+    ambiguous_titles: [coordinator]
+    duty_phrases: [project plan, project plans, timelines, milestones, raid, risk register, status reports,
+      change management, governance, project delivery, scope, budget tracking, steering committee, dependencies,
+      stakeholder management, delivery plan]
+
+# Titles outside the nine families, with the reason shown in the shadow report. Checked before any family.
+exclude:
+  - reason: "engineering management: leads software engineers"
+    title_phrases: [engineering manager, manager engineering, manager of engineering, head of engineering,
+      director of engineering, engineering director, vp engineering, vp of engineering]
+  - reason: "test engineering"
+    title_phrases: [sdet, software development engineer in test, qa engineer, test engineer, quality assurance engineer,
+      test automation, automation tester, qa analyst]
+  - reason: "ML research or ML engineering"
+    title_phrases: [research scientist, applied scientist, machine learning engineer, ml engineer, research engineer,
+      ai researcher, machine learning scientist, deep learning]
+  - reason: "software build role"
+    title_phrases: [software engineer, software developer, full stack, fullstack, frontend, front end engineer,
+      backend, back end engineer, web developer, mobile developer, devops, site reliability]
+  - reason: "repetitive AI annotation or generic content production"
+    title_phrases: [annotator, annotation, data labeler, data labeller, ai trainer, rater, content writer, copywriter,
+      content creator, social media, content moderator, transcriptionist]
+  - reason: "quota sales, not consultative presales"
+    title_phrases: [account executive, sales executive, sales representative, sales development, business development
+      representative, inside sales, sdr, bdr]
+
+# AI intensity: how much of the posting is about AI. A separate dimension: it never decides the family.
+ai_phrases: [ai, artificial intelligence, llm, llms, generative ai, genai, machine learning, agents, agentic, rag,
+  prompt, prompts, large language models, copilot]
+
+# Level evidence. A title without "Senior" is not junior: level is "unstated" unless there is evidence.
+levels:
+  early_career_titles: [associate, analyst, junior, graduate, entry level, coordinator, trainee, assistant]
+  early_career_max_years: 2   # years asked at or below this count as early-career evidence (starting value)
+  senior_min_years: 5         # years asked at or above this count as senior evidence (starting value)
