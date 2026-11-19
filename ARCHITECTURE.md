@@ -238,13 +238,18 @@ CHECK and leaves CLOSED unchanged. `jobcopilot eval-triage` scores agreement wit
 
 **Soft-requirement guard (18 Nov 2026 follow-up of #59):** the model sometimes marks a soft item as
 hard ("6+ years experience" blocked an Asana posting; 5 of 10 fitting labelled jobs were blocked). Before
-every verdict, `triage.guard` sets to `soft` any requirement whose text matches a `soft` pattern in
-`config/triage_rules.yaml` (years, degree, preferred or nice-to-have), unless the text matches a
-`keep_hard` pattern (work authorisation, visa, citizenship, clearance, licence, language), which still
-blocks. A changed requirement carries `"guard": "soft: <rule>"`. Rule-based, no AI. A core skill the
-model calls hard without soft wording is left to the model. `jobcopilot rescore-triage` recomputes every
-stored verdict in `data/s2.jsonl` from its stored requirement map (no AI call) and prints the verdict
-changes and label agreement before and after.
+every verdict, `triage.guard` checks each requirement the model called hard against
+`config/triage_rules.yaml`, in this order: `legal` (work authorisation, visa, citizenship, clearance,
+licence) is never changed; `preferred` wording makes it soft; `language` is never changed otherwise;
+`degree` makes it soft; `years` makes it soft when nothing but filler words is left once the years wording
+is removed, and otherwise leaves the named skill hard under `"guard": "review: years"`, where a
+HARD-MISSING gives "maybe" (human review), not "no". So a technical gap is a review, not an eligibility
+block. A changed item keeps the model's label in `model_kind`; the guard always restarts from it, so its
+result depends only on the model's answer and the current rules, and never makes an item harder. A core
+skill the model calls hard without these wordings is left to the model. `jobcopilot rescore-triage`
+recomputes every stored verdict in `data/s2.jsonl` (no AI call) and prints the verdict changes, agreement,
+fitting jobs blocked and false positives before and after, with example ids. It is read-only unless
+`--write`, which first copies the file to `s2.jsonl.before-rescore-<UTC time>`.
 
 **Form pre-read and knockouts (slice 3.3):** two ATSs are read. Greenhouse: `?questions=true` per job.
 Recruitee: each offer's `open_questions` in the public offers list (one request per board per run; seen in

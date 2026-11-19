@@ -1,23 +1,37 @@
 # S2 soft-requirement guard (ARCHITECTURE section 6). Read by jobcopilot/match/triage.py.
 # The model sometimes marks a soft requirement as "hard" (18 Nov 2026: "6+ years experience" blocked
-# an Asana posting). Before the verdict, a requirement whose text matches a `soft` pattern is set to
-# kind "soft", whatever the model said, unless its text also matches a `keep_hard` pattern: legal,
-# language and licence needs stay hard and can still block.
-# Patterns are Python regular expressions, matched case-insensitively against the requirement text.
+# an Asana posting). Before the verdict, each requirement the model called "hard" is checked in this
+# order (patterns are Python regular expressions, matched case-insensitively):
+#   1. `legal`: never changed. Work authorisation, visa, citizenship, clearance and licence needs block.
+#   2. `soft.preferred`: becomes soft. The employer's own wording says it is optional.
+#   3. `language`: never changed unless step 2 matched ("fluent German preferred" is soft).
+#   4. `soft.degree`: becomes soft.
+#   5. `soft.years`: the years wording is removed and so are the `filler` words. If nothing is left
+#      ("6+ years experience") it becomes soft. If a skill is left ("5 years of production Kubernetes")
+#      it stays hard and goes to human review: a HARD-MISSING there gives "maybe", not "no", because
+#      the model's judgement cannot be split between the years and the skill.
+# The guard only ever relaxes a "hard" label. It never makes a requirement harder.
+
+legal:
+  - '\bwork(?:ing)?[- ](?:authori[sz]ation|permit|rights?|visa)\b'
+  - '\bright to work\b'
+  - '\b(?:legally )?(?:authori[sz]ed|eligible|permitted) to work\b'
+  - '\bvisa\b'
+  - '\bsponsor(?:ship)?\b'
+  - '\bcitizen(?:ship)?\b'
+  - '\b(?:permanent )?residen(?:t|cy|ce)(?: permit)?\b'
+  - '\bclearance\b'
+  - '\blicen[cs](?:e|ed|ure)\b'
+  - '\bbar admission\b'
+
+language:
+  - '\bfluen(?:t|cy)\b'
+  - '\bnative[- ](?:speaker|level|proficiency)\b'
+  - '\bbilingual\b'
+  - '\blanguage\b'
+  - '\b(?:cefr )?[bc][12]\b'
 
 soft:
-  years:
-    - '\b\d+\s*\+?\s*(?:-|to)?\s*\d*\s*\+?\s*(?:years?|yrs?)\b'
-    - '\byears? of\b'
-    - '\b(?:several|many|extensive|proven|significant) years\b'
-  degree:
-    - '\bdegree\b'
-    - "\\bbachelor(?:'?s)?\\b"
-    - "\\bmaster(?:'?s)\\b"
-    - '\bph\.?\s?d\b'
-    - '\bmba\b'
-    - '\bdiploma\b'
-    - '\bgraduate (?:of|in|from)\b'
   preferred:
     - '\bpreferred\b'
     - '\bpreferably\b'
@@ -30,20 +44,20 @@ soft:
     - '\badvantage(?:ous)?\b'
     - '\bbeneficial\b'
     - '\boptional\b'
+  degree:
+    - '\bdegree\b'
+    - "\\bbachelor(?:'?s)?\\b"
+    - "\\bmaster(?:'?s)\\b"
+    - '\bph\.?\s?d\b'
+    - '\bmba\b'
+    - '\bdiploma\b'
+    - '\bgraduate (?:of|in|from)\b'
+  years:
+    - '\b\d+\s*\+?\s*(?:-|to)?\s*\d*\s*\+?\s*(?:years?|yrs?)\b'
+    - '\b(?:several|many|extensive|proven|significant)?\s*years? of\b'
+    - '\b(?:several|many|extensive|proven|significant) years\b'
 
-keep_hard:
-  - '\bwork(?:ing)?[- ](?:authori[sz]ation|permit|rights?|visa)\b'
-  - '\bright to work\b'
-  - '\b(?:legally )?(?:authori[sz]ed|eligible|permitted) to work\b'
-  - '\bvisa\b'
-  - '\bsponsor(?:ship)?\b'
-  - '\bcitizen(?:ship)?\b'
-  - '\b(?:permanent )?residen(?:t|cy|ce)(?: permit)?\b'
-  - '\bclearance\b'
-  - '\blicen[cs](?:e|ed|ure)\b'
-  - '\bbar admission\b'
-  - '\bfluen(?:t|cy)\b'
-  - '\bnative[- ](?:speaker|level|proficiency)\b'
-  - '\bbilingual\b'
-  - '\blanguage\b'
-  - '\b(?:cefr )?[bc][12]\b'
+# Words with no skill content, removed before deciding whether a years requirement names a skill.
+filler: [experience, experienced, of, in, with, a, an, the, and, or, at, least, minimum, min, total,
+  overall, relevant, related, professional, prior, previous, work, working, industry, similar, role,
+  roles, position, field, hands-on, including, plus]

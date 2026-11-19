@@ -52,39 +52,74 @@ CANDIDATE PROFILE:
 
 
 @lru_cache(maxsize=1)
-def _guard_rules() -> tuple[list[tuple[str, re.Pattern]], list[re.Pattern]]:
-    """(soft patterns with their rule name, keep-hard patterns) from config/triage_rules.yaml."""
+def _guard_rules() -> dict:
+    """Compiled patterns from config/triage_rules.yaml."""
     from jobcopilot import config
 
     raw = config.triage_rules()
-    soft = [(name, re.compile(p, re.I)) for name, pats in (raw.get("soft") or {}).items() for p in pats or []]
-    keep = [re.compile(p, re.I) for p in raw.get("keep_hard") or []]
-    return soft, keep
+
+    def comp(pats):
+        return [re.compile(p, re.I) for p in pats or []]
+
+    soft = raw.get("soft") or {}
+    return {"legal": comp(raw.get("legal")), "language": comp(raw.get("language")),
+            "preferred": comp(soft.get("preferred")), "degree": comp(soft.get("degree")),
+            "years": comp(soft.get("years")), "filler": {w.lower() for w in raw.get("filler") or []}}
+
+
+def _hits(pats: list[re.Pattern], text: str) -> bool:
+    return any(p.search(text) for p in pats)
+
+
+def _names_a_skill(text: str, rules: dict) -> bool:
+    """True when a years requirement still names something once the years wording and filler words are gone."""
+    for p in rules["years"]:
+        text = p.sub(" ", text)
+    words = [w for w in re.findall(r"[\w][\w+#.-]*", text.lower()) if w not in rules["filler"]]
+    return bool(words)
+
+
+def _guard_one(kind: str, text: str, rules: dict) -> str | None:
+    """The guard tag for a requirement the model called `kind`, or None to leave it unchanged."""
+    if kind != "hard" or _hits(rules["legal"], text):
+        return None
+    if _hits(rules["preferred"], text):
+        return "soft: preferred"
+    if _hits(rules["language"], text):
+        return None
+    if _hits(rules["degree"], text):
+        return "soft: degree"
+    if _hits(rules["years"], text):
+        return "review: years" if _names_a_skill(text, rules) else "soft: years"
+    return None
 
 
 def guard(requirements: list[dict]) -> list[dict]:
-    """Soft-requirement guard: a requirement the model called "hard" whose text is a soft item
-    (years, degree, preferred) becomes "soft", unless the text names a legal, language or licence
-    need. Changed items carry "guard": the rule name, so the change is visible. Rule-based, no AI."""
-    soft, keep = _guard_rules()
+    """Soft-requirement guard (config/triage_rules.yaml): relaxes "hard" labels the model gave to soft
+    items. Legal needs are never changed. A changed item keeps the model's label in "model_kind" and
+    the rule in "guard" ("soft: ..." now soft; "review: years" still hard, but a HARD-MISSING there
+    means human review, not a block). Starts from "model_kind" when present, so running it again,
+    or after a rule change, depends only on the model's answer and the current rules. Rule-based, no AI."""
+    rules = _guard_rules()
     out = []
     for r in requirements:
-        text = str(r.get("text") or "")
-        if r.get("kind") == "hard" and not any(k.search(text) for k in keep):
-            hit = next((name for name, pat in soft if pat.search(text)), None)
-            if hit:
-                r = {**r, "kind": "soft", "guard": f"soft: {hit}"}
-        out.append(r)
+        base = {k: v for k, v in r.items() if k not in ("guard", "model_kind")}
+        model_kind = r.get("model_kind", r.get("kind"))
+        base["kind"] = model_kind
+        tag = _guard_one(model_kind, str(r.get("text") or ""), rules)
+        if tag:
+            base.update(model_kind=model_kind, guard=tag, kind="soft" if tag.startswith("soft") else "hard")
+        out.append(base)
     return out
 
 
 def verdict(requirements: list[dict]) -> str:
-    """apply / maybe / no from a requirement map. Soft requirements are ignored, and the guard
-    runs first, so a soft item the model mislabelled "hard" cannot block a job."""
+    """apply / maybe / no from a requirement map, after the guard. Soft requirements are ignored.
+    A hard HARD-MISSING blocks, except under "review: years", which sends the job to review ("maybe")."""
     hard = [r for r in guard(requirements) if r.get("kind") == "hard"]
-    if any(r.get("status") == "HARD-MISSING" for r in hard):
+    if any(r.get("status") == "HARD-MISSING" and not str(r.get("guard", "")).startswith("review") for r in hard):
         return "no"
-    if any(r.get("status") == "BRIDGEABLE" for r in hard):
+    if any(r.get("status") in ("BRIDGEABLE", "HARD-MISSING") for r in hard):
         return "maybe"
     return "apply"
 
@@ -142,12 +177,14 @@ def evaluate(labels: dict[str, str], results: dict[str, dict], conflicted: list[
     scored = [(labels[j], r["verdict"]) for j, r in results.items() if j in labels]
     agree = sum(1 for a, b in scored if a == b)
     wrongly_blocked = sum(1 for a, b in scored if a in ("apply", "maybe") and b == "no")
+    false_positives = sum(1 for a, b in scored if a == "no" and b in ("apply", "maybe"))
     return {
         "labelled": len(labels),
         "scored": len(scored),
         "agree": agree,
         "agreement": round(agree / len(scored), 3) if scored else None,
         "fitting_blocked": wrongly_blocked,
+        "false_positives": false_positives,
         "confusion": dict(Counter(scored)),
         "conflicted_labels": len(conflicted or []),
         "scored_without_conflicts": sum(1 for j in results if j in labels and j not in (conflicted or [])),
