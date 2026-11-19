@@ -1,0 +1,142 @@
+"""Primary job family per vacancy (slice F.1, ARCHITECTURE M17). Shadow mode: nothing here changes what is
+dropped, published or shown; `jobcopilot families` reports what it would do.
+
+Every phrase and rule lives in config/role_families.yaml. Rules only, no AI call.
+The result keeps the dimensions apart: the family, its evidence, AI intensity and level evidence. Work
+eligibility and the final recommendation stay where they are (shortlist/rules.py).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+REVIEW = "REVIEW"   # relevant evidence, but no family wins clearly: a human decides
+OUT = "OUT"         # an exclude rule matched; the reason says which
+NONE = "NONE"       # no evidence for any family
+
+
+def normalise(text: str) -> str:
+    """Lower case; "&" as "and"; every character other than letters, digits, "/" and "+" as a space."""
+    t = (text or "").lower().replace("&", " and ")
+    return " " + re.sub(r"[^\w/+]+|_", " ", t).strip() + " "
+
+
+def _phrase_re(phrases) -> list[tuple[str, re.Pattern]]:
+    out = []
+    for p in phrases or []:
+        norm = normalise(str(p)).strip()
+        if norm:
+            out.append((str(p), re.compile(rf"(?<![\w/+]){re.escape(norm)}(?![\w/+])")))
+    return out
+
+
+@dataclass
+class Rules:
+    title_weight: int
+    duty_cap: int
+    duty_min: int
+    families: dict[str, dict]
+    exclude: list[tuple[str, list]]
+    ai: list
+    early_titles: list
+    early_max_years: int
+    senior_min_years: int
+
+    @classmethod
+    def from_config(cls, raw: dict) -> "Rules":
+        fams = {}
+        for code, f in (raw.get("families") or {}).items():
+            fams[str(code)] = {"name": f.get("name", ""), "titles": _phrase_re(f.get("title_phrases")),
+                               "ambiguous": _phrase_re(f.get("ambiguous_titles")), "duties": _phrase_re(f.get("duty_phrases"))}
+        lv = raw.get("levels") or {}
+        return cls(int(raw.get("title_weight", 3)), int(raw.get("duty_cap", 6)), int(raw.get("duty_min", 3)), fams,
+                   [(e.get("reason", ""), _phrase_re(e.get("title_phrases"))) for e in raw.get("exclude") or []],
+                   _phrase_re(raw.get("ai_phrases")), _phrase_re(lv.get("early_career_titles")),
+                   int(lv.get("early_career_max_years", 2)), int(lv.get("senior_min_years", 5)))
+
+
+@lru_cache(maxsize=1)
+def rules() -> Rules:
+    from jobcopilot import config
+    return Rules.from_config(config.role_families())
+
+
+@dataclass
+class Family:
+    primary: str                      # F1..F9, REVIEW, OUT or NONE
+    reason: str                       # why, in plain words
+    scores: dict[str, int] = field(default_factory=dict)
+    title_hits: dict[str, list[str]] = field(default_factory=dict)
+    duty_hits: dict[str, list[str]] = field(default_factory=dict)
+    ai_intensity: int = 0             # distinct AI phrases in title and posting; never decides the family
+    level: str = "unstated"           # early-career | senior | unstated (no "Senior" is not evidence of junior)
+    level_reason: str = ""
+
+    def to_dict(self) -> dict:
+        return {"primary": self.primary, "reason": self.reason, "scores": self.scores, "title_hits": self.title_hits,
+                "duty_hits": self.duty_hits, "ai_intensity": self.ai_intensity, "level": self.level,
+                "level_reason": self.level_reason}
+
+
+def _hits(pats, text: str) -> list[str]:
+    return [p for p, rx in pats if rx.search(text)]
+
+
+def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str]:
+    if seniority in ("senior", "executive"):
+        return "senior", f"title reads {seniority}"
+    try:
+        y = int(years) if years not in (None, "") else None
+    except (TypeError, ValueError):
+        y = None
+    if y is not None and 0 < y <= 15 and y >= r.senior_min_years:
+        return "senior", f"asks {y} years"
+    if seniority in ("junior", "intern"):
+        return "early-career", f"title reads {seniority}"
+    words = _hits(r.early_titles, title_norm)
+    if words:
+        return "early-career", "title says " + ", ".join(words)
+    if y is not None and 0 < y <= r.early_max_years:
+        return "early-career", f"asks {y} years"
+    return "unstated", "no level evidence in the title or the years asked"
+
+
+def classify(title: str, description: str = "", *, seniority: str = "", years=None, r: Rules | None = None) -> Family:
+    r = r or rules()
+    t, d = normalise(title), normalise(description)
+    ai = len(set(_hits(r.ai, t + d)))
+    level, why_level = level_of(t, seniority or "", years, r)
+    for reason, pats in r.exclude:
+        hit = _hits(pats, t)
+        if hit:
+            return Family(OUT, f"{reason} (title: {', '.join(hit)})", ai_intensity=ai, level=level, level_reason=why_level)
+    scores, th, dh = {}, {}, {}
+    for code, f in r.families.items():
+        duties = _hits(f["duties"], d + t)
+        titles = _hits(f["titles"], t)
+        titles += [a for a in _hits(f["ambiguous"], t) if duties and a not in titles]
+        score = (r.title_weight if titles else 0) + min(len(duties), r.duty_cap)
+        if score:
+            scores[code], th[code], dh[code] = score, titles, duties
+    fam = Family(NONE, "no title or duty evidence for any family", scores, th, dh, ai, level, why_level)
+    if not scores:
+        return fam
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    top, best = ranked[0]
+    second = ranked[1][1] if len(ranked) > 1 else 0
+    strong = bool(th[top]) or len(dh[top]) >= r.duty_min
+    if best > second and strong:
+        basis = (f"title: {', '.join(th[top])}; " if th[top] else "") + f"{len(dh[top])} duty phrases"
+        fam.primary, fam.reason = top, f"{r.families[top]['name']} ({basis})"
+    else:
+        tied = [c for c, s in ranked if s == best]
+        if any(th[c] or len(dh[c]) >= r.duty_min for c in tied):
+            # real evidence, split between families: a human decides
+            fam.primary, fam.reason = REVIEW, "tie between " + ", ".join(tied)
+        else:
+            # a word or two of general duty language is not evidence of a family
+            fam.reason = (f"weak evidence only: no title phrase and under {r.duty_min} duty phrases for "
+                          + ", ".join(tied))
+    return fam

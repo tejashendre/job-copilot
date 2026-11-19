@@ -79,3 +79,8 @@ def eligibility_status() -> dict[str, str]:
 def triage_rules() -> dict:
     """S2 soft-requirement guard patterns (config/triage_rules.yaml); {} when the file is absent."""
     return load_yaml("triage_rules.yaml") if (CONFIG_DIR / "triage_rules.yaml").exists() else {}
+
+
+def role_families() -> dict:
+    """Primary job families (config/role_families.yaml); {} when the file is absent."""
+    return load_yaml("role_families.yaml") if (CONFIG_DIR / "role_families.yaml").exists() else {}

@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     rs = sub.add_parser("rescore-triage", help="recompute stored S2 verdicts in data/s2.jsonl with the current rules (no AI call) and score them against the labels; read-only unless --write")
     rs.add_argument("--data-dir", default=None, help="folder holding s2.jsonl (default: data/)")
     rs.add_argument("--write", action="store_true", help="save the new verdicts; the old file is first copied to s2.jsonl.before-rescore-<UTC time>")
+    fm = sub.add_parser("families", help="shadow report of primary job families (config/role_families.yaml); changes nothing, writes data/families_shadow.md")
+    fm.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl, and jobs_live.jsonl on the VPS (default: data/)")
     tr = sub.add_parser("triage", help="S2 triage and Greenhouse form pre-read for the best jobs; writes data/s2.jsonl and data/forms.jsonl")
     tr.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
     tr.add_argument("--limit", type=int, default=200, help="best N jobs by s1_score (default 200)")
@@ -213,6 +215,14 @@ def main(argv: list[str] | None = None) -> int:
 
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         print(json.dumps(s2run.rescore(data_dir, labels, conflicted, write=args.write, stamp=stamp), indent=2))
+    elif args.command == "families":
+        from jobcopilot import config
+        from jobcopilot.match import family_shadow
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        report = family_shadow.run(data_dir)
+        print(family_shadow.render(report).split("## APPLY NOW today")[0].split("## At risk")[0].split("## Recoverable")[0])
+        print(f"written: {data_dir / 'families_shadow.md'}, {data_dir / 'families_shadow.json'}, {data_dir / 'family_review_sample.csv'}")
     elif args.command == "triage":
         import os
 
