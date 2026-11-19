@@ -153,4 +153,5 @@ def test_a_phrase_never_spans_the_title_and_the_posting():
     exactly as the boundary regex of F.1 did not."""
     f = fam.classify("Senior Market", "Research for the team.")
     assert "market research" not in sum(f.duty_hits.values(), []) and "market research" not in sum(f.title_hits.values(), [])
-    assert fam.grams(fam.normalise("C++ / Data-Analyst"), 2) >= {"c++", "data analyst", "c++ /"}
+    index = {"c++": ["c++"], "data": ["data analyst", "data science"]}
+    assert fam.found_phrases(fam.normalise("C++ / Data-Analyst"), index) == {"c++", "data analyst"}

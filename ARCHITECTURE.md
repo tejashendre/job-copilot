@@ -313,9 +313,13 @@ Later slices, each after the one before is measured:
   published. Eligibility, the shortlist classes and the views are unchanged. 300 is a starting value: the
   VPS numbers of F.1 were not available, so the first F.2 collect report is the measurement (jobs kept from
   pruning, which grows the working file; site size). Pruned jobs already stored as minimal records return
-  in full when their board is next read (within the 7-day rotation). Speed: phrases are matched as runs of
-  normalised words (a set lookup) instead of one regex per phrase, the same result on all 7,823 published
-  jobs of 18 Nov 2026 and 2,951 jobs/s instead of 230, about a minute for the ~164,000 S0-pass jobs.
+  in full when their board is next read (within the 7-day rotation). Speed: a phrase is looked up only when
+  its first word is in the text, then confirmed by a substring search over the normalised words, instead of
+  one regex per phrase; the classifier reads the first `description_chars` (1,500) of the posting, what the
+  site shows and what F.1 was measured on. Same result as F.1 on all 7,823 published jobs of 18 Nov 2026.
+  The first F.2 build read every word run of the full 2,000 characters and failed the scale test (save
+  stage 739 s on CI for 350,000 S0-pass jobs, about 50 s before F.2); on the synthetic postings this
+  version is 2.3 times faster.
 - F.3 Views: "Employment Now" (any family, early-career or unstated level, eligibility as today) and "Direct
   AI Career" (F1, plus F2 to F9 with AI intensity), both filters over the same deduplicated file; a family
   filter, the primary-family reason and the recommendation reason on each row. Labels, decisions,
