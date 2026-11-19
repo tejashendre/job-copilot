@@ -319,7 +319,11 @@ Later slices, each after the one before is measured:
   site shows and what F.1 was measured on. Same result as F.1 on all 7,823 published jobs of 18 Nov 2026.
   The first F.2 build read every word run of the full 2,000 characters and failed the scale test (save
   stage 739 s on CI for 350,000 S0-pass jobs, about 50 s before F.2); on the synthetic postings this
-  version is 2.3 times faster.
+  version is 2.3 times faster. A per-run memo (8-byte hash of title, level, years and the text read)
+  classifies a repeated posting once: 670 of the 7,823 published jobs repeat a text. The scale test passes
+  (run 44516999717: stages after collect 300 s of 600, save 253 s), but its 500,000 jobs repeat 10,000
+  texts, so the memo hides most of the cost there; on the VPS, where most texts are unique, about
+  164,000 classifications a run are expected to cost a few minutes, to be read from the first F.2 report.
 - F.3 Views: "Employment Now" (any family, early-career or unstated level, eligibility as today) and "Direct
   AI Career" (F1, plus F2 to F9 with AI intensity), both filters over the same deduplicated file; a family
   filter, the primary-family reason and the recommendation reason on each row. Labels, decisions,
