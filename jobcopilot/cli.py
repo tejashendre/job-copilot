@@ -61,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl or jobs_live.jsonl (default: data/)")
     ev = sub.add_parser("eval-triage", help="run S2 triage on the labelled jobs found in data/ and score agreement with config/eval_labels.csv")
     ev.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
+    rs = sub.add_parser("rescore-triage", help="recompute stored S2 verdicts in data/s2.jsonl with the current rules (no AI call) and score them against the labels; read-only unless --write")
+    rs.add_argument("--data-dir", default=None, help="folder holding s2.jsonl (default: data/)")
+    rs.add_argument("--write", action="store_true", help="save the new verdicts; the old file is first copied to s2.jsonl.before-rescore-<UTC time>")
     tr = sub.add_parser("triage", help="S2 triage and Greenhouse form pre-read for the best jobs; writes data/s2.jsonl and data/forms.jsonl")
     tr.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl (default: data/)")
     tr.add_argument("--limit", type=int, default=200, help="best N jobs by s1_score (default 200)")
@@ -196,6 +199,20 @@ def main(argv: list[str] | None = None) -> int:
         results = triage.triage(router, profile, jobs)
         print(triage.evaluate(labels, results, conflicted), f"| labelled jobs found in data: {len(jobs)} of {len(labels)}")
         _print_provider_errors(router)
+    elif args.command == "rescore-triage":
+        import json
+        import os
+
+        from jobcopilot import config
+        from jobcopilot.match import s2run, triage
+
+        data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
+        labels_file = Path(os.environ.get("JOBCOPILOT_LABELS_PATH", str(config.CONFIG_DIR / "eval_labels.csv")))
+        labels, conflicted = triage.read_labels(labels_file) if labels_file.exists() else ({}, [])
+        from datetime import datetime, timezone
+
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        print(json.dumps(s2run.rescore(data_dir, labels, conflicted, write=args.write, stamp=stamp), indent=2))
     elif args.command == "triage":
         import os
 

@@ -236,6 +236,21 @@ working file is never rewritten: `data/s2.jsonl` (id, requirement map, verdict) 
 `config/visa_rules.yaml`; optional questions are never knockouts). `forms.apply_knockout` caps OPEN to
 CHECK and leaves CLOSED unchanged. `jobcopilot eval-triage` scores agreement with `config/eval_labels.csv`.
 
+**Soft-requirement guard (18 Nov 2026 follow-up of #59):** the model sometimes marks a soft item as
+hard ("6+ years experience" blocked an Asana posting; 5 of 10 fitting labelled jobs were blocked). Before
+every verdict, `triage.guard` checks each requirement the model called hard against
+`config/triage_rules.yaml`, in this order: `legal` (work authorisation, visa, citizenship, clearance,
+licence) is never changed; `preferred` wording makes it soft; `language` is never changed otherwise;
+`degree` makes it soft; `years` makes it soft when nothing but filler words is left once the years wording
+is removed, and otherwise leaves the named skill hard under `"guard": "review: years"`, where a
+HARD-MISSING gives "maybe" (human review), not "no". So a technical gap is a review, not an eligibility
+block. A changed item keeps the model's label in `model_kind`; the guard always restarts from it, so its
+result depends only on the model's answer and the current rules, and never makes an item harder. A core
+skill the model calls hard without these wordings is left to the model. `jobcopilot rescore-triage`
+recomputes every stored verdict in `data/s2.jsonl` (no AI call) and prints the verdict changes, agreement,
+fitting jobs blocked and false positives before and after, with example ids. It is read-only unless
+`--write`, which first copies the file to `s2.jsonl.before-rescore-<UTC time>`.
+
 **Form pre-read and knockouts (slice 3.3):** two ATSs are read. Greenhouse: `?questions=true` per job.
 Recruitee: each offer's `open_questions` in the public offers list (one request per board per run; seen in
 the saved real response `tests/fixtures/ats/recruitee_bunq.json`); its "infobox" entries are statements,

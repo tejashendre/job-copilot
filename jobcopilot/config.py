@@ -74,3 +74,8 @@ def eligibility_assumption() -> str:
 def eligibility_status() -> dict[str, str]:
     """Owner's right to work per market (config/eligibility.yaml). Missing markets are `unknown`."""
     return {str(k).upper(): str(v) for k, v in (load_yaml("eligibility.yaml").get("status_by_market") or {}).items()}
+
+
+def triage_rules() -> dict:
+    """S2 soft-requirement guard patterns (config/triage_rules.yaml); {} when the file is absent."""
+    return load_yaml("triage_rules.yaml") if (CONFIG_DIR / "triage_rules.yaml").exists() else {}

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import heapq
 import json
+import shutil
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -71,6 +73,51 @@ def run(data_dir: Path, router: Router, profile: str, *, limit: int = 200, clien
     _cap_site_file(data_dir / SITE_FILE, form_rows)
     return {"candidates": len(jobs), "triaged": len(results), "waiting": len(jobs) - len(results),
             "forms_read": read, "knockouts": sum(1 for r in form_rows.values() if r["knockout"])}
+
+
+EXAMPLES = 20  # at most this many example ids per list in the rescore report
+
+
+def rescore(data_dir: Path, labels: dict[str, str] | None = None, conflicted: list[str] | None = None,
+            *, write: bool = False, stamp: str = "") -> dict:
+    """Recompute every stored S2 verdict from its stored requirement map with the current rules (the
+    soft-requirement guard included). No AI call. Read-only unless `write`: then the old file is first
+    copied to s2.jsonl.before-rescore-<stamp> and s2.jsonl is rewritten. Reports the verdict changes,
+    agreement, fitting jobs blocked and false positives before and after, and example ids."""
+    s2_path = data_dir / "s2.jsonl"
+    s2 = _load_rows(s2_path)
+    before = {jid: {"verdict": r.get("verdict")} for jid, r in s2.items()}
+    new_rows: dict[str, dict] = {}
+    changes: Counter = Counter()
+    tags: Counter = Counter()
+    changed = []
+    for jid, r in sorted(s2.items()):
+        reqs = triage.guard(r.get("requirements") or [])
+        tags.update(q["guard"] for q in reqs if q.get("guard"))
+        new = triage.verdict(reqs)
+        if new != r.get("verdict"):
+            changes[f"{r.get('verdict')} -> {new}"] += 1
+            changed.append({"id": jid, "label": (labels or {}).get(jid, ""), "before": r.get("verdict"), "after": new,
+                            "guard": sorted({q["guard"] for q in reqs if q.get("guard")})})
+        new_rows[jid] = {**r, "requirements": reqs, "verdict": new}
+    after = {jid: {"verdict": r["verdict"]} for jid, r in new_rows.items()}
+    out = {"mode": "write" if write else "preview (nothing written; pass --write to save)",
+           "stored": len(s2), "guard_tags": dict(tags), "verdict_changes": dict(changes),
+           "no_before": sum(1 for r in before.values() if r["verdict"] == "no"),
+           "no_after": sum(1 for r in after.values() if r["verdict"] == "no"),
+           "changed_labelled": [c for c in changed if c["label"]][:EXAMPLES],
+           "changed_unlabelled": len([c for c in changed if not c["label"]])}
+    if labels:
+        out["labels_before"] = triage.evaluate(labels, before, conflicted)
+        out["labels_after"] = triage.evaluate(labels, after, conflicted)
+        out["still_wrong"] = [{"id": j, "label": labels[j], "after": after[j]["verdict"]}
+                              for j in sorted(after) if j in labels and labels[j] != after[j]["verdict"]][:EXAMPLES]
+    if write and s2:
+        backup = s2_path.with_name(f"s2.jsonl.before-rescore-{stamp or 'manual'}")
+        shutil.copy2(s2_path, backup)
+        _write_rows(s2_path, new_rows)
+        out["backup"] = str(backup)
+    return out
 
 
 def _cap_site_file(path: Path, form_rows: dict[str, dict]) -> int:
