@@ -8,6 +8,7 @@ eligibility and the final recommendation stay where they are (shortlist/rules.py
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -23,13 +24,28 @@ def normalise(text: str) -> str:
     return " " + re.sub(r"[^\w/+]+|_", " ", t).strip() + " "
 
 
-def _phrase_re(phrases) -> list[tuple[str, re.Pattern]]:
+def _phrase_re(phrases) -> list[tuple[str, str]]:
+    """(phrase as written, its normalised words). A phrase matches when its words appear in a row in the
+    normalised text: the same whole-word match a boundary regex would give, as a set lookup (slice F.2:
+    one regex per phrase classified 230 jobs/s, too slow for every S0-pass job in the pipeline)."""
     out = []
     for p in phrases or []:
-        norm = normalise(str(p)).strip()
+        norm = " ".join(normalise(str(p)).split())
         if norm:
-            out.append((str(p), re.compile(rf"(?<![\w/+]){re.escape(norm)}(?![\w/+])")))
+            out.append((str(p), norm))
     return out
+
+
+def found_phrases(norm: str, index: dict[str, list[str]]) -> set[str]:
+    """The phrases of `index` (first word -> normalised phrases) whose words appear in a row in a normalised
+    text. Only phrases whose first word is in the text are checked, by a substring search over the words joined
+    by single spaces: building every word run was too slow on CI (save stage 739 s for 350,000 synthetic jobs)."""
+    words = norm.split()
+    present = set(words).intersection(index)
+    if not present:
+        return set()
+    joined = " " + " ".join(words) + " "
+    return {n for w in present for n in index[w] if n == w or f" {n} " in joined}
 
 
 @dataclass
@@ -43,6 +59,8 @@ class Rules:
     early_titles: list
     early_max_years: int
     senior_min_years: int
+    index: dict = field(default_factory=dict)   # first word -> normalised phrases, for found_phrases()
+    description_chars: int = 0        # posting characters read; 0 = all
 
     @classmethod
     def from_config(cls, raw: dict) -> "Rules":
@@ -51,10 +69,16 @@ class Rules:
             fams[str(code)] = {"name": f.get("name", ""), "titles": _phrase_re(f.get("title_phrases")),
                                "ambiguous": _phrase_re(f.get("ambiguous_titles")), "duties": _phrase_re(f.get("duty_phrases"))}
         lv = raw.get("levels") or {}
-        return cls(int(raw.get("title_weight", 3)), int(raw.get("duty_cap", 6)), int(raw.get("duty_min", 3)), fams,
+        r = cls(int(raw.get("title_weight", 3)), int(raw.get("duty_cap", 6)), int(raw.get("duty_min", 3)), fams,
                    [(e.get("reason", ""), _phrase_re(e.get("title_phrases"))) for e in raw.get("exclude") or []],
                    _phrase_re(raw.get("ai_phrases")), _phrase_re(lv.get("early_career_titles")),
                    int(lv.get("early_career_max_years", 2)), int(lv.get("senior_min_years", 5)))
+        groups = [r.ai, r.early_titles, *(pats for _, pats in r.exclude),
+                  *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties"))]
+        r.description_chars = int(raw.get("description_chars", 0) or 0)
+        for n in {n for pats in groups for _, n in pats}:
+            r.index.setdefault(n.split()[0], []).append(n)
+        return r
 
 
 @lru_cache(maxsize=1)
@@ -80,8 +104,8 @@ class Family:
                 "level_reason": self.level_reason}
 
 
-def _hits(pats, text: str) -> list[str]:
-    return [p for p, rx in pats if rx.search(text)]
+def _hits(pats, found: set[str]) -> list[str]:
+    return [p for p, n in pats if n in found]
 
 
 def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str]:
@@ -95,7 +119,7 @@ def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str
         return "senior", f"asks {y} years"
     if seniority in ("junior", "intern"):
         return "early-career", f"title reads {seniority}"
-    words = _hits(r.early_titles, title_norm)
+    words = _hits(r.early_titles, found_phrases(title_norm, r.index))
     if words:
         return "early-career", "title says " + ", ".join(words)
     if y is not None and 0 < y <= r.early_max_years:
@@ -103,20 +127,43 @@ def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str
     return "unstated", "no level evidence in the title or the years asked"
 
 
+class Memo:
+    """Primary family per posting text within one run (slice F.2): a repost or a job on several boards is
+    classified once. Keyed by an 8-byte hash, so the texts themselves are not kept in memory."""
+
+    def __init__(self, r: Rules | None = None):
+        self.r = r or rules()
+        self.seen: dict[bytes, str] = {}
+        self.repeats = 0
+
+    def primary(self, title: str, description: str = "", *, seniority: str = "", years=None) -> str:
+        n = self.r.description_chars
+        text = description[:n] if n else description
+        key = hashlib.blake2b(f"{title}\0{seniority}\0{years}\0{text}".encode("utf-8"), digest_size=8).digest()
+        if key in self.seen:
+            self.repeats += 1
+            return self.seen[key]
+        out = self.seen[key] = classify(title, text, seniority=seniority, years=years, r=self.r).primary
+        return out
+
+
 def classify(title: str, description: str = "", *, seniority: str = "", years=None, r: Rules | None = None) -> Family:
     r = r or rules()
-    t, d = normalise(title), normalise(description)
-    ai = len(set(_hits(r.ai, t + d)))
+    t = normalise(title)
+    tg = found_phrases(t, r.index)
+    text = description[:r.description_chars] if r.description_chars else description
+    td = tg | found_phrases(normalise(text), r.index)   # title and posting; a phrase never spans the two
+    ai = len(set(_hits(r.ai, td)))
     level, why_level = level_of(t, seniority or "", years, r)
     for reason, pats in r.exclude:
-        hit = _hits(pats, t)
+        hit = _hits(pats, tg)
         if hit:
             return Family(OUT, f"{reason} (title: {', '.join(hit)})", ai_intensity=ai, level=level, level_reason=why_level)
     scores, th, dh = {}, {}, {}
     for code, f in r.families.items():
-        duties = _hits(f["duties"], d + t)
-        titles = _hits(f["titles"], t)
-        titles += [a for a in _hits(f["ambiguous"], t) if duties and a not in titles]
+        duties = _hits(f["duties"], td)
+        titles = _hits(f["titles"], tg)
+        titles += [a for a in _hits(f["ambiguous"], tg) if duties and a not in titles]
         score = (r.title_weight if titles else 0) + min(len(duties), r.duty_cap)
         if score:
             scores[code], th[code], dh[code] = score, titles, duties

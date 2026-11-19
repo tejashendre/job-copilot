@@ -319,3 +319,28 @@ def test_self_pruning_keeps_wanted_ranked_and_chosen_jobs_and_shrinks_the_rest(t
     _collect(tmp_path, boards, **{**kw, "keep_ranked": 0})
     again = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
     assert again["noise"].s0_pass and again["noise"].description and again["noise"].first_seen == by_ext["noise"].first_seen
+
+
+def test_a_job_with_a_family_is_not_self_pruned(tmp_path, feeds, monkeypatch):
+    """Slice F.2: a research or analytics role without AI wording has fit 0 and a low pre-rank, so self-pruning
+    dropped it before any family view could see it. A primary family or REVIEW now keeps it in full."""
+    monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
+    monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
+    write_companies(tmp_path / "companies.csv", [_co("acme")])
+    ranked = _job("greenhouse", "acme", "ranked", title="Depot planner", description="Partner onboarding for customers.")
+    research = _job("greenhouse", "acme", "research", title="Market Research Analyst",
+                    description="Market research, competitive analysis and industry research for our clients.")
+    noise = _job("greenhouse", "acme", "noise", title="Warehouse operative", description="Night shift in a warehouse.")
+    boards = {("greenhouse", "acme"): [ranked, research, noise], ("feed", "remotive"): [], ("feed", "jobicy"): []}
+    kw = dict(profile="# P\n\n## Proven\n\n- Partner onboarding for customers.\n", keep_ranked=1)
+    rep = _collect(tmp_path, boards, **kw)
+    by_ext = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    assert by_ext["research"].s0_pass and by_ext["research"].description and by_ext["research"].fit_score == 0.0
+    assert by_ext["noise"].s0_reason == pipeline.LOW_RANK            # no family: pruned as before
+    assert rep.family_kept == 1 and rep.families["F8"] == 1
+    assert "1 kept from self-pruning by their family" in "\n".join(rep.lines())
+    # keep_families: false restores the old behaviour
+    monkeypatch.setattr(pipeline, "keep_families_from_config", lambda: False)
+    rep = _collect(tmp_path, boards, **kw)
+    again = {j.external_id: j for j in runner.load_jobs(tmp_path / "jobs_live.jsonl")}
+    assert again["research"].s0_reason == pipeline.LOW_RANK and rep.family_kept == 0

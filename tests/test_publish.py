@@ -108,3 +108,26 @@ def test_fit_scorer_gives_zero_to_titles_the_shortlist_skips():
     assert fit("Implementation Consultant", duties) >= fit.watch > fit.minimum
     assert fit("Business Development Representative", duties) == 0.0
     assert fit("HR Operations Manager", duties) == 0.0
+
+
+def test_family_reserve_publishes_each_family_best_by_s1_whatever_the_fit():
+    """Slice F.2: fit_score measures only the AI desired work, so a research role has fit 0 and never reached
+    the fit list or a market reserve. The family reserve takes the best of each family by visa then S1."""
+    glob = [_job(i, visa="OPEN", s1_score=0.9) for i in range(1, 3)]
+    f8 = [_job(i, s1_score=s, fit_score=0.0) for i, s in zip(range(3, 7), (0.1, 0.4, 0.3, 0.2))]
+    rev = _job(7, s1_score=0.05)
+    closed = _job(8, visa="CLOSED", s1_score=0.99)
+    site = publish.SiteSet(2, max_jobs_family=2, min_fit=0.15)
+    for j in glob:
+        site.add(j)
+    for j in f8:
+        site.add(j, "F8")
+    site.add(rev, "REVIEW")
+    site.add(closed, "F8")                            # eligibility still decides: CLOSED is never published
+    ids = {j.external_id for j in site.jobs()}
+    assert ids == {"1", "2", "4", "5", "7"}           # global two, F8's best two by S1, the REVIEW job
+    off = publish.SiteSet(2, min_fit=0.15)
+    for j in f8:
+        off.add(j, "F8")
+    assert {j.external_id for j in off.jobs()} == {"4", "5"}   # no reserve: only the global list
+    assert publish.reserves_from_config()["max_jobs_family"] == 300

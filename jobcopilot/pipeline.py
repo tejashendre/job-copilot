@@ -55,6 +55,11 @@ S1_EMBED_SECONDS = 1200  # new S1 vectors per run (the model embeds ~16 texts/s 
 LOW_RANK = "low_rank: none of the desired work and outside the best pre-ranked jobs kept in full"
 
 
+def keep_families_from_config() -> bool:
+    """freshness.keep_families: a live S0-pass job with a primary family (F1 to F9) or REVIEW is never self-pruned."""
+    return bool((config.preferences().get("freshness") or {}).get("keep_families", True))
+
+
 def keep_ranked_from_config() -> int:
     """freshness.keep_ranked: S0-pass jobs kept in full whatever their fit, best pre-rank first. 0 = keep all."""
     return int((config.preferences().get("freshness") or {}).get("keep_ranked") or 0)
@@ -86,6 +91,9 @@ class PipelineReport:
     learn_boosted: int = 0
     learn_demoted: int = 0
     knockouts: int = 0         # jobs whose form asks a work-authorisation question (visa capped at CHECK)
+    families: Counter = field(default_factory=Counter)   # live S0-pass jobs by primary family (slice F.2)
+    family_kept: int = 0       # jobs self-pruning would have dropped but their family kept (slice F.2)
+    family_repeats: int = 0    # jobs whose posting text was already classified in this run (reposts)
     peak_memory_gb: float | None = None   # where Linux reports it (GitHub runners)
     stage_notes: list[str] = field(default_factory=list)
 
@@ -112,6 +120,9 @@ class PipelineReport:
             f"learn:    {self.learn or 'off'}; {self.learn_boosted} jobs ranked higher, {self.learn_demoted} lower",
             "tiers:    " + (f"{self.tier1} boards tier 1" if self.tier1 is not None else "unchanged (no S1 scores)"),
             f"site:     {self.site_jobs} jobs in {publish.SITE_FILE}",
+            "families: " + (", ".join(f"{k} {n}" for k, n in sorted(self.families.items())) or "none")
+            + f" (live S0 pass; {self.family_kept} kept from self-pruning by their family; "
+            f"{self.family_repeats} repeated texts classified once)",
         ]
         if self.peak_memory_gb is not None:
             out.append(f"memory:   peak {self.peak_memory_gb:.1f} GB")
@@ -329,18 +340,29 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         protected = {i for i, d in site_store.latest_decisions(site_store.read_events(site_store.events_path())).items()
                      if d in ("applied", "saved")}
         protected |= {i for i, row in site_store.read_labels(site_store.labels_path()).items() if row["label"] != "no"}
+        from jobcopilot.match import families as fam_mod   # slice F.2: a job of a family is not pruned before it is seen
+        keep_families = keep_families_from_config()
+        kept_codes = set(fam_mod.rules().families) | {fam_mod.REVIEW}
+        family_of = fam_mod.Memo()
         tmp = jobs_path.with_suffix(jobs_path.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as out:
             for j in _stream(work_path, held):
                 others = reposts[signature(j)] - 1   # distinct other ids: live ids and closed ids never overlap
                 report.reposts += others > 0
+                family = ""
+                if j.s0_pass and j.status == "live":
+                    family = family_of.primary(j.title, j.description, seniority=j.seniority, years=j.years_asked)
                 if (j.s0_pass and keep_cut is not None and j.id not in s1 and j.id not in protected
                         and pre.get(j.id, 0.0) < keep_cut and (j.status != "live" or fit(j.title, j.description) == 0)):
-                    # Self-pruning: none of the desired work and outside the best `keep_ranked` by pre-rank,
-                    # so it cannot reach the site. From here it is an S0 drop: a minimal record (absent =
-                    # closed and repost detection still work), judged afresh when its board is next read.
-                    j.s0_pass, j.s0_reason = False, LOW_RANK
-                    j.visa = j.visa_reason = ""
+                    if keep_families and family in kept_codes:
+                        report.family_kept += 1
+                    else:
+                        # Self-pruning: none of the desired work, no job family, and outside the best `keep_ranked`
+                        # by pre-rank, so it cannot reach the site. From here it is an S0 drop: a minimal record
+                        # (absent = closed and repost detection still work), judged afresh when its board is next read.
+                        family = ""
+                        j.s0_pass, j.s0_reason = False, LOW_RANK
+                        j.visa = j.visa_reason = ""
                 if j.s0_pass:
                     j.repost_count = others
                     if embed is None:
@@ -358,13 +380,16 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                     # desired work, for every market: the shortlist views and the watchlist read this
                     j.fit_score = fit(j.title, j.description) if j.status == "live" else 0.0
                     watch.add(j)
+                    if family:
+                        report.families[family] += 1
                 else:
                     j.repost_count, j.s1_score, j.fit_score = others, 0.0, 0.0
                     report.s0_drops[j.s0_reason.split(":", 1)[0]] += 1
                 runner.note_best(best, j)
-                site.add(j)
+                site.add(j, family if family in kept_codes else "")   # NONE and OUT get no reserve
                 out.write(runner.dumps(j))
         os.replace(tmp, jobs_path)
+        report.family_repeats = family_of.repeats
         if embed is not None:   # tiers need S1 scores
             if max_tier1 is None:
                 max_tier1 = int(config.preferences()["freshness"].get("max_tier1_boards", 1500))

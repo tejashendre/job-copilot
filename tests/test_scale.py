@@ -69,7 +69,8 @@ def _content(c: int) -> tuple[str, str, str, str]:
     if kind < 30:
         return "Marketing Intern", CITIES[c % len(CITIES)], description, "internship"
     if kind < 44:
-        return PASS_TITLES[c % len(PASS_TITLES)], "Mumbai, India", description, "market"
+        # India is a market since slice T.4 (18 Nov 2026); the Gulf states stay off (preferences.yaml)
+        return PASS_TITLES[c % len(PASS_TITLES)], "Dubai, United Arab Emirates", description, "market"
     return PASS_TITLES[c % len(PASS_TITLES)], CITIES[c % len(CITIES)], description, ""
 
 
