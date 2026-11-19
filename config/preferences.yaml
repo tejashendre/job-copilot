@@ -53,6 +53,9 @@ freshness:
                                  # again when its board is next read. Jobs you saved, applied to or labelled
                                  # apply or maybe are never pruned. A design setting, not a measured one:
                                  # the site shows at most 9,000 jobs and S1 embeds 15,000. 0 = keep all
+  keep_families: true            # slice F.2: a job with a primary family (F1 to F9, config/role_families.yaml)
+                                 # or REVIEW is never self-pruned, so a research, analytics or operations role
+                                 # without AI wording is kept until the site can show it. false = old behaviour
 
 learning:
   # Ranking learned from the labels and the Apply / Save / Skip decisions (match/learn.py). It only
@@ -79,6 +82,9 @@ site:
   max_jobs_europe: 3000          # the best this many in the Europe view, whatever their S1 rank (0 = off)
   max_jobs_india: 1000           # the same for India, where you need no visa. A starting value, not measured:
                                  # 18 Nov 2026 published 10 India jobs of 7,823 without it (0 = off)
+  max_jobs_family: 300           # slice F.2: the best this many (visa, then S1) of each primary family F1 to F9
+                                 # and of REVIEW, whatever their fit; at most 3,000 more jobs. A starting value,
+                                 # not measured: 18 Nov 2026 published 13 F8 and 163 F4 jobs without it (0 = off)
 
 watchlist:
   # Employers that post the work you want. A board with a live job at or above the APPLY NOW line
