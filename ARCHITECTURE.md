@@ -103,7 +103,10 @@ found by watching the site's network calls in a browser. Board token `tenant.wdN
 text, so S0-pass jobs get their description from the posting endpoint in the refetch stage, like
 SmartRecruiters. Discovery: Common Crawl `*.myworkdayjobs.com`; verification reads one page only. One
 crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 2,000 jobs are read up to
-2,000, so a job beyond that ceiling can be closed early. Workday is used mostly by large employers
+2,000, so a job beyond that ceiling can be closed early. The circuit breaker is kept per tenant
+(`workday:{tenant}.{wdN}`), while concurrency and pacing stay per ATS: with one shared `workday` breaker, a few
+429s from wd1 tenants skipped 471 of the run's Workday boards on 18 Nov 2026, and no Workday board was read
+successfully on 17 or 18 Nov (2,484 boards in the registry). Workday is used mostly by large employers
 (above 40% of the Fortune 500 per Jobscan), the group most likely to hold a sponsor licence.
 Country: the first location segment when it is a country ("Netherlands, Remote"), else the shared location
 parser for "City, XX" (slice T.4): a bare last code read as a country had put 22 of 243 published Workday

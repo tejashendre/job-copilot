@@ -231,6 +231,16 @@ def _host(company: Company) -> str:
     return company.slug if company.ats == Ats.FEED.value else company.ats
 
 
+def _breaker_key(company: Company) -> str:
+    """Circuit-breaker key. Workday tenants are separate servers (`{tenant}.{wdN}.myworkdayjobs.com`),
+    so one tenant's 429s must not skip the other tenants: on 17 and 18 Nov 2026 a few 429s on wd1
+    tenants opened one shared `workday` breaker and 471 of the run's Workday boards were skipped.
+    Concurrency and pacing stay per ATS (`_host`), so the total load on Workday is unchanged."""
+    if company.ats == Ats.WORKDAY.value:
+        return f"{company.ats}:{company.board.split('/', 1)[0]}"
+    return _host(company)
+
+
 def feed_boards() -> list[Company]:
     """Layer B feeds (keyless and keyed) as pseudo-boards. They live in code, not in companies.csv,
     and are read every run; a keyed feed without its key is skipped and reported."""
@@ -241,10 +251,10 @@ def feed_boards() -> list[Company]:
 def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, breaker: _Breaker,
                 host_limits: dict[str, threading.Semaphore], sleep: Callable[[float], None],
                 pacer: _Pacer | None = None) -> BoardResult:
-    host = _host(company)
+    host, key = _host(company), _breaker_key(company)
     for attempt in range(RETRIES + 1):
-        if breaker.is_open(host):
-            return BoardResult(company, error=f"circuit open for {host}")
+        if breaker.is_open(key):
+            return BoardResult(company, error=f"circuit open for {key}")
         try:
             with host_limits[host]:
                 if pacer:
@@ -253,14 +263,14 @@ def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, b
         except MissingKey as exc:
             return BoardResult(company, skipped=str(exc))
         except BoardError as exc:
-            breaker.record(host, exc.retryable, str(exc), company.board)
+            breaker.record(key, exc.retryable, str(exc), company.board)
             if exc.retryable and attempt < RETRIES:
                 sleep(BACKOFF_SECONDS * 2 ** attempt)
                 continue
             return BoardResult(company, error=str(exc))
         except Exception as exc:  # an adapter bug must fail one board, not the run
             return BoardResult(company, error=f"unexpected {type(exc).__name__}: {exc}")
-        breaker.record(host, False)
+        breaker.record(key, False)
         return BoardResult(company, jobs=jobs)
     raise AssertionError("unreachable")
 

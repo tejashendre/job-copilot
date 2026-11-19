@@ -192,6 +192,34 @@ def test_breaker_opens_per_host_and_failed_boards_keep_jobs(tmp_path, monkeypatc
     assert {j.id for j in prev} <= set(_live(d))
 
 
+def test_workday_breaker_is_per_tenant(tmp_path, monkeypatch):
+    """18 Nov 2026: a few 429s from wd1 tenants opened one shared `workday` breaker and 471 boards were
+    skipped. Two throttled tenants (5 failed attempts together) must not stop the other tenants."""
+    monkeypatch.setattr(runner, "MAX_WORKERS", 1)  # deterministic order
+    throttled = [_co("3m.wd1/Search", ats="workday"), _co("aampower.wd1/aam-career-site", ats="workday")]
+    fine = [_co(f"t{n}.wd{n}/Careers", ats="workday") for n in range(1, 6)]
+    prev = [_job("workday", c.board, "1") for c in throttled]
+    d = _setup(tmp_path, throttled + fine, prev)
+    boards = {c.board: BoardError("HTTP 429", retryable=True) for c in throttled}
+    boards |= {c.board: [_job("workday", c.board, "1")] for c in fine}
+    health = _run(d, _fake(boards))
+    assert health.per_ats["workday"]["ok"] == 5 and health.per_ats["workday"]["failed"] == 2
+    assert not any("circuit open" in f for f in health.boards_failed)
+    assert {j.id for j in prev} <= set(_live(d))  # throttled boards keep their jobs
+
+
+def test_workday_tenant_breaker_opens_for_that_tenant_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "MAX_WORKERS", 1)
+    same = [_co(f"big.wd1/Site{n}", ats="workday") for n in range(3)]  # one tenant, three career sites
+    other = _co("other.wd1/Careers", ats="workday")
+    d = _setup(tmp_path, same + [other])
+    boards = {c.board: BoardError("HTTP 429", retryable=True) for c in same} | {other.board: [_job("workday", other.board, "1")]}
+    health = _run(d, _fake(boards))
+    assert health.breakers == {"workday:big.wd1": "5 transient failures in a row; last big.wd1/Site1: HTTP 429"}
+    assert sum("circuit open for workday:big.wd1" in f for f in health.boards_failed) == 2
+    assert health.per_ats["workday"]["ok"] == 1
+
+
 def test_adapter_bug_fails_one_board_not_the_run(tmp_path):
     d = _setup(tmp_path, [_co("bad"), _co("good")])
     health = _run(d, _fake({"bad": KeyError("oops"), "good": [_job("greenhouse", "good", "1")]}))
