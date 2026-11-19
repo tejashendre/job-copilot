@@ -8,6 +8,7 @@ eligibility and the final recommendation stay where they are (shortlist/rules.py
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -124,6 +125,26 @@ def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str
     if y is not None and 0 < y <= r.early_max_years:
         return "early-career", f"asks {y} years"
     return "unstated", "no level evidence in the title or the years asked"
+
+
+class Memo:
+    """Primary family per posting text within one run (slice F.2): a repost or a job on several boards is
+    classified once. Keyed by an 8-byte hash, so the texts themselves are not kept in memory."""
+
+    def __init__(self, r: Rules | None = None):
+        self.r = r or rules()
+        self.seen: dict[bytes, str] = {}
+        self.repeats = 0
+
+    def primary(self, title: str, description: str = "", *, seniority: str = "", years=None) -> str:
+        n = self.r.description_chars
+        text = description[:n] if n else description
+        key = hashlib.blake2b(f"{title}\0{seniority}\0{years}\0{text}".encode("utf-8"), digest_size=8).digest()
+        if key in self.seen:
+            self.repeats += 1
+            return self.seen[key]
+        out = self.seen[key] = classify(title, text, seniority=seniority, years=years, r=self.r).primary
+        return out
 
 
 def classify(title: str, description: str = "", *, seniority: str = "", years=None, r: Rules | None = None) -> Family:

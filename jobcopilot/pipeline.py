@@ -93,6 +93,7 @@ class PipelineReport:
     knockouts: int = 0         # jobs whose form asks a work-authorisation question (visa capped at CHECK)
     families: Counter = field(default_factory=Counter)   # live S0-pass jobs by primary family (slice F.2)
     family_kept: int = 0       # jobs self-pruning would have dropped but their family kept (slice F.2)
+    family_repeats: int = 0    # jobs whose posting text was already classified in this run (reposts)
     peak_memory_gb: float | None = None   # where Linux reports it (GitHub runners)
     stage_notes: list[str] = field(default_factory=list)
 
@@ -120,7 +121,8 @@ class PipelineReport:
             "tiers:    " + (f"{self.tier1} boards tier 1" if self.tier1 is not None else "unchanged (no S1 scores)"),
             f"site:     {self.site_jobs} jobs in {publish.SITE_FILE}",
             "families: " + (", ".join(f"{k} {n}" for k, n in sorted(self.families.items())) or "none")
-            + f" (live S0 pass; {self.family_kept} kept from self-pruning by their family)",
+            + f" (live S0 pass; {self.family_kept} kept from self-pruning by their family; "
+            f"{self.family_repeats} repeated texts classified once)",
         ]
         if self.peak_memory_gb is not None:
             out.append(f"memory:   peak {self.peak_memory_gb:.1f} GB")
@@ -341,6 +343,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         from jobcopilot.match import families as fam_mod   # slice F.2: a job of a family is not pruned before it is seen
         keep_families = keep_families_from_config()
         kept_codes = set(fam_mod.rules().families) | {fam_mod.REVIEW}
+        family_of = fam_mod.Memo()
         tmp = jobs_path.with_suffix(jobs_path.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as out:
             for j in _stream(work_path, held):
@@ -348,8 +351,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                 report.reposts += others > 0
                 family = ""
                 if j.s0_pass and j.status == "live":
-                    family = fam_mod.classify(j.title, j.description, seniority=j.seniority,
-                                              years=j.years_asked).primary
+                    family = family_of.primary(j.title, j.description, seniority=j.seniority, years=j.years_asked)
                 if (j.s0_pass and keep_cut is not None and j.id not in s1 and j.id not in protected
                         and pre.get(j.id, 0.0) < keep_cut and (j.status != "live" or fit(j.title, j.description) == 0)):
                     if keep_families and family in kept_codes:
@@ -387,6 +389,7 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
                 site.add(j, family if family in kept_codes else "")   # NONE and OUT get no reserve
                 out.write(runner.dumps(j))
         os.replace(tmp, jobs_path)
+        report.family_repeats = family_of.repeats
         if embed is not None:   # tiers need S1 scores
             if max_tier1 is None:
                 max_tier1 = int(config.preferences()["freshness"].get("max_tier1_boards", 1500))

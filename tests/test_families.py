@@ -155,3 +155,11 @@ def test_a_phrase_never_spans_the_title_and_the_posting():
     assert "market research" not in sum(f.duty_hits.values(), []) and "market research" not in sum(f.title_hits.values(), [])
     index = {"c++": ["c++"], "data": ["data analyst", "data science"]}
     assert fam.found_phrases(fam.normalise("C++ / Data-Analyst"), index) == {"c++", "data analyst"}
+
+
+def test_memo_classifies_a_repeated_posting_once_with_the_same_answer():
+    memo = fam.Memo()
+    args = ("Market Research Analyst", "Market research, competitive analysis and industry research for clients.")
+    first = memo.primary(*args)
+    assert memo.primary(*args) == first == fam.classify(*args).primary and memo.repeats == 1
+    assert memo.primary(args[0], args[1], seniority="senior") == first and memo.repeats == 1   # other key
