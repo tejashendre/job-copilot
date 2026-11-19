@@ -77,6 +77,8 @@ site:
   # (config/target_profile.yaml) found in its title and description. Two more lists are published by it:
   max_jobs_fit: 3000             # the best this many in any market, so every market view is a filter (0 = off)
   max_jobs_europe: 3000          # the best this many in the Europe view, whatever their S1 rank (0 = off)
+  max_jobs_india: 1000           # the same for India, where you need no visa. A starting value, not measured:
+                                 # 18 Nov 2026 published 10 India jobs of 7,823 without it (0 = off)
 
 watchlist:
   # Employers that post the work you want. A board with a live job at or above the APPLY NOW line

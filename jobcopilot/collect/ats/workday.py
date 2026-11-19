@@ -30,6 +30,7 @@ from jobcopilot.collect.common import (
     country_iso,
     remote_kind,
 )
+from jobcopilot.enrich.location import location_to_country
 from jobcopilot.models import Ats, Job, job_id
 
 PAGE = 20            # the site's own page size; larger values are refused by some tenants
@@ -71,10 +72,14 @@ def location_country(location: str, external_path: str = "") -> str:
     """Workday writes locations country first ("Netherlands, Remote", "US, CA, Santa Clara"). "2 Locations"
     names none: then the first segment of the posting path ("/job/Netherlands-Remote/...") is tried."""
     parts = [p.strip() for p in (location or "").split(",") if p.strip()]
-    for candidate in (parts[:1] + parts[-1:]):
-        code = country_iso(candidate)
-        if code:
-            return code
+    code = country_iso(parts[0]) if parts else ""
+    if code:
+        return code
+    # "City, XX": XX is often a US state or Canadian province ("Lafayette, IN", "Montgomery, AL"), not a
+    # country (India, Albania). The shared parser knows which; a bare last code would mislabel the job.
+    code = location_to_country(location) if len(parts) >= 2 else ""
+    if code:
+        return code
     segs = [s for s in external_path.split("/") if s]
     if len(segs) >= 2 and segs[0] == "job":
         words = segs[1].split("-")

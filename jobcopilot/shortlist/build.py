@@ -12,7 +12,9 @@ import re
 from pathlib import Path
 
 from jobcopilot import config
+from jobcopilot.collect.common import _COUNTRIES as _COUNTRY_NAMES
 from jobcopilot.collect.common import country_from_location, country_iso
+from jobcopilot.enrich.location import location_to_country
 from jobcopilot.shortlist.rules import CLASS_ORDER, APPLY_NOW, REVIEW, Rules, assess
 
 OUT_NAME = "shortlist_europe.md"
@@ -84,6 +86,37 @@ def fit_scorer():
     return fit
 
 
+def india_place(job: dict, india: frozenset[str]) -> str:
+    """The India market code a job belongs to, else "". A stored country decides; with none, the shared location
+    parser, then the country's own name as a whole word ("India Remote", "India or EU"; "Indianapolis" is not)."""
+    if not india:
+        return ""
+    stored = (job.get("country") or "").upper()
+    if stored:
+        return stored if stored in india else ""
+    loc = job.get("location_raw") or ""
+    code = location_to_country(loc) or job_country(job)
+    if code in india:
+        return code
+    for name, c in _COUNTRY_NAMES.items():
+        if c in india and re.search(rf"\b{re.escape(name)}\b", loc, re.I):
+            return c
+    return ""
+
+
+def india_markets(prefs: dict | None = None) -> frozenset[str]:
+    """preferences markets.india minus switched_off."""
+    prefs = prefs or config.preferences()
+    off = {str(c).upper() for c in prefs["markets"].get("switched_off") or []}
+    return frozenset(str(c).upper() for c in prefs["markets"].get("india") or []) - off
+
+
+def india_member():
+    """For the publish step: Job -> True when the job belongs in the India view."""
+    india = india_markets()
+    return lambda job: bool(india_place({"country": job.country, "location_raw": job.location_raw}, india))
+
+
 def europe_member():
     """For the publish step: Job -> True when the job belongs in the Europe view."""
     prefs = config.preferences()
@@ -92,26 +125,30 @@ def europe_member():
     return lambda job: bool(europe_place(job.country, job.location_raw, job.remote, europe, region))
 
 
-MARKETS = ("europe", "english", "remote", "all")
+MARKETS = ("europe", "india", "english", "remote", "all")
 
 
 def market_jobs(jobs: list[dict], market: str) -> list[dict]:
     """The jobs of one view, each with `country` set to its place in the view.
-    europe: a Europe market or a remote role open to it. english: preferences markets.english_speaking.
+    europe: a Europe market or a remote role open to it. india: preferences markets.india (slice T.4: before it,
+    India jobs were in no view). english: preferences markets.english_speaking.
     remote: remote roles with no country that Europe can take. all: every one of these."""
     prefs = config.preferences()
     europe = set(prefs["markets"]["europe"])
     english = {str(c).upper() for c in prefs["markets"].get("english_speaking") or []}
+    india = india_markets(prefs)
     region = region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or [])
     out = []
     for j in jobs:
         country = job_country(j)
-        place = europe_place(country, j.get("location_raw") or "", j.get("remote") or "", europe, region)
+        in_place = india_place(j, india)
+        place = in_place or europe_place(country, j.get("location_raw") or "", j.get("remote") or "", europe, region)
         if not place and country in english:
             place = country
         if not place:
             continue
         keep = (market == "all" or (market == "europe" and (place in europe or place == REMOTE))
+                or (market == "india" and place in india)
                 or (market == "english" and place in english) or (market == "remote" and place == REMOTE))
         if keep:
             out.append(dict(j, country=place))
@@ -296,7 +333,7 @@ def render(result: dict) -> str:
     owner = result["owner"]
     unknown = sorted(k for k, v in owner.items() if v == "unknown")
     lines = [
-        "# Daily shortlist: " + {"europe": "Europe", "english": "English-speaking markets", "remote": "Remote",
+        "# Daily shortlist: " + {"europe": "Europe", "india": "India", "english": "English-speaking markets", "remote": "Remote",
                                  "all": "all markets"}.get(result.get("market", "europe"), "Europe"),
         "",
         f"Run date: {result['today'] or 'not set'}. Published jobs read: {result['published']}. "

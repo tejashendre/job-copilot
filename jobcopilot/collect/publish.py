@@ -25,13 +25,15 @@ class SiteSet:
     description cut to SITE_DESCRIPTION_LIMIT, so the input jobs are not changed."""
 
     def __init__(self, max_jobs: int, max_jobs_europe: int = 0, in_europe=None, max_jobs_fit: int = 0,
-                 min_fit: float = 0.0):
+                 min_fit: float = 0.0, max_jobs_india: int = 0, in_india=None):
         """Three lists, published as one file:
         the global list (`max_jobs` by visa then S1, as before);
         the fit list (`max_jobs_fit` by Job.fit_score over every market, so any market view is a filter);
         the Europe reserve (`max_jobs_europe` by fit_score among jobs `in_europe(job)` accepts: the global
-        list held only 995 Europe jobs of 3,000 on 14 Nov 2026).
-        A job under `min_fit` never enters the fit list or the reserve."""
+        list held only 995 Europe jobs of 3,000 on 14 Nov 2026);
+        the India reserve (`max_jobs_india`, the same way for jobs `in_india(job)` accepts: the published file of
+        18 Nov 2026 held 10 India jobs of 7,823, 3 of them in fact in Indiana).
+        A job under `min_fit` never enters the fit list or a reserve."""
         self.max_jobs = max_jobs
         self.picked: list[Job] = []
         self.in_europe = in_europe if max_jobs_europe > 0 else None
@@ -41,6 +43,10 @@ class SiteSet:
         self.picked_europe: list[Job] = []
         self.picked_fit: list[Job] = []
         self.europe_seen = 0
+        self.in_india = in_india if max_jobs_india > 0 else None
+        self.max_jobs_india = max_jobs_india if in_india else 0
+        self.picked_india: list[Job] = []
+        self.india_seen = 0
 
     @staticmethod
     def order(job: Job) -> tuple:
@@ -61,8 +67,13 @@ class SiteSet:
             self.europe_seen += 1
             if fits:
                 self.picked_europe.append(slim)
+        if self.in_india is not None and self.in_india(job):
+            self.india_seen += 1
+            if fits:
+                self.picked_india.append(slim)
         if (len(self.picked) >= 2 * self.max_jobs or len(self.picked_europe) >= 2 * max(self.max_jobs_europe, 1)
-                or len(self.picked_fit) >= 2 * max(self.max_jobs_fit, 1)):
+                or len(self.picked_fit) >= 2 * max(self.max_jobs_fit, 1)
+                or len(self.picked_india) >= 2 * max(self.max_jobs_india, 1)):
             self._trim()
 
     def _trim(self) -> None:
@@ -72,13 +83,15 @@ class SiteSet:
         del self.picked_europe[self.max_jobs_europe:]
         self.picked_fit.sort(key=self.by_fit)
         del self.picked_fit[self.max_jobs_fit:]
+        self.picked_india.sort(key=self.by_fit)
+        del self.picked_india[self.max_jobs_india:]
 
     def jobs(self) -> list[Job]:
-        """Best first: the global list, plus the fit-list and Europe-reserve jobs it does not already hold."""
+        """Best first: the global list, plus the fit-list and reserve jobs it does not already hold."""
         self._trim()
         seen = {j.id for j in self.picked}
         extra = []
-        for j in self.picked_fit + self.picked_europe:
+        for j in self.picked_fit + self.picked_europe + self.picked_india:
             if j.id not in seen:
                 seen.add(j.id)
                 extra.append(j)
@@ -110,13 +123,15 @@ def max_jobs_from_config() -> int:
 
 
 def reserves_from_config() -> dict:
-    """Keyword arguments for SiteSet from preferences.yaml site.max_jobs_europe and site.max_jobs_fit."""
+    """Keyword arguments for SiteSet from preferences.yaml site.max_jobs_europe, max_jobs_india and max_jobs_fit."""
     from jobcopilot import config
-    from jobcopilot.shortlist.build import europe_member
+    from jobcopilot.shortlist.build import europe_member, india_member
     site = config.preferences().get("site") or {}
     europe = int(site.get("max_jobs_europe", 0))
+    india = int(site.get("max_jobs_india", 0))
     return {"max_jobs_europe": europe, "in_europe": europe_member() if europe > 0 else None,
-            "max_jobs_fit": int(site.get("max_jobs_fit", 0))}
+            "max_jobs_fit": int(site.get("max_jobs_fit", 0)),
+            "max_jobs_india": india, "in_india": india_member() if india > 0 else None}
 
 
 def write_site_jobs(data_dir: Path, jobs: list[Job], max_jobs: int) -> int:

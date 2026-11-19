@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     sl = sub.add_parser("shortlist", help="daily Europe shortlist from data/site_jobs.jsonl; writes data/shortlist_europe.md")
     sl.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
     sl.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-11-15")
-    sl.add_argument("--market", default="europe", choices=["europe", "english", "remote", "all"],
+    sl.add_argument("--market", default="europe", choices=["europe", "india", "english", "remote", "all"],
                     help="which view to write (default: europe)")
     es = sub.add_parser("eval-shortlist", help="score the shortlist against config/eval_labels.csv (counts with sample sizes)")
     es.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl or site_jobs.jsonl (default: data/)")

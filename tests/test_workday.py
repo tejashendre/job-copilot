@@ -87,6 +87,11 @@ def test_posted_date(text, expected):
     ("Netherlands, Remote", "", "NL"), ("Germany, Munich", "", "DE"), ("US, CA, Santa Clara", "", "US"),
     ("2 Locations", "/job/Germany-Munich/X_JR1", "DE"), ("2 Locations", "/job/United-Kingdom-London/X", "GB"),
     ("2 Locations", "/job/Somewhere/X", ""),
+    # US state and Canadian province codes after a city are not countries (18 Nov 2026 data: 22 of 243
+    # published Workday jobs, e.g. "Lafayette, IN" shown as India, "Montgomery, AL" as Albania).
+    ("Lafayette, IN", "", "US"), ("Montgomery, AL", "", "US"), ("Baltimore, MD", "", "US"),
+    ("Portland, ME", "", "US"), ("Wilmington, DE", "", "US"), ("Toronto, ON", "", "CA"),
+    ("Pune, IN", "", "IN"), ("Berlin, DE", "", "DE"), ("Amsterdam, NL", "", "NL"),
 ])
 def test_location_country(loc, path, expected):
     assert workday.location_country(loc, path) == expected

@@ -458,7 +458,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             "items": items, "counts": counts, "show": show, "country": country, "back": back, "market": market,
             "q": q.strip()[:80], "sort": "new" if sort == "new" else "", "page": page, "pages": pages, "total": total,
             "link": link, "active": "shortlist",
-            "markets": [("europe", "Europe"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
+            "markets": [("europe", "Europe"), ("india", "India"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
             "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
             "applied": sum(1 for d in decisions.values() if d == "applied"),
