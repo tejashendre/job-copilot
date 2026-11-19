@@ -18,6 +18,10 @@
 title_weight: 3
 duty_cap: 6
 duty_min: 3
+# Characters of the posting read for duty and AI phrases. 1500 is what the site shows and what the F.1 shadow
+# report and config/family_labels.csv were measured on (the published file keeps 1,500); reading the full
+# 2,000 stored characters made the collect save stage too slow on CI (slice F.2). 0 = all.
+description_chars: 1500
 
 families:
   F1:

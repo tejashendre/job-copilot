@@ -35,10 +35,16 @@ def _phrase_re(phrases) -> list[tuple[str, str]]:
     return out
 
 
-def grams(norm: str, longest: int) -> set[str]:
-    """Every run of 1 to `longest` consecutive words of a normalised text."""
+def found_phrases(norm: str, index: dict[str, list[str]]) -> set[str]:
+    """The phrases of `index` (first word -> normalised phrases) whose words appear in a row in a normalised
+    text. Only phrases whose first word is in the text are checked, by a substring search over the words joined
+    by single spaces: building every word run was too slow on CI (save stage 739 s for 350,000 synthetic jobs)."""
     words = norm.split()
-    return {" ".join(words[i:i + k]) for k in range(1, longest + 1) for i in range(len(words) - k + 1)}
+    present = set(words).intersection(index)
+    if not present:
+        return set()
+    joined = " " + " ".join(words) + " "
+    return {n for w in present for n in index[w] if n == w or f" {n} " in joined}
 
 
 @dataclass
@@ -52,7 +58,8 @@ class Rules:
     early_titles: list
     early_max_years: int
     senior_min_years: int
-    longest: int = 1                  # words in the longest phrase, for grams()
+    index: dict = field(default_factory=dict)   # first word -> normalised phrases, for found_phrases()
+    description_chars: int = 0        # posting characters read; 0 = all
 
     @classmethod
     def from_config(cls, raw: dict) -> "Rules":
@@ -67,7 +74,9 @@ class Rules:
                    int(lv.get("early_career_max_years", 2)), int(lv.get("senior_min_years", 5)))
         groups = [r.ai, r.early_titles, *(pats for _, pats in r.exclude),
                   *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties"))]
-        r.longest = max([len(n.split()) for pats in groups for _, n in pats] or [1])
+        r.description_chars = int(raw.get("description_chars", 0) or 0)
+        for n in {n for pats in groups for _, n in pats}:
+            r.index.setdefault(n.split()[0], []).append(n)
         return r
 
 
@@ -109,7 +118,7 @@ def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str
         return "senior", f"asks {y} years"
     if seniority in ("junior", "intern"):
         return "early-career", f"title reads {seniority}"
-    words = _hits(r.early_titles, grams(title_norm, r.longest))
+    words = _hits(r.early_titles, found_phrases(title_norm, r.index))
     if words:
         return "early-career", "title says " + ", ".join(words)
     if y is not None and 0 < y <= r.early_max_years:
@@ -120,8 +129,9 @@ def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str
 def classify(title: str, description: str = "", *, seniority: str = "", years=None, r: Rules | None = None) -> Family:
     r = r or rules()
     t = normalise(title)
-    tg = grams(t, r.longest)
-    td = tg | grams(normalise(description), r.longest)   # title and posting; a phrase never spans the two
+    tg = found_phrases(t, r.index)
+    text = description[:r.description_chars] if r.description_chars else description
+    td = tg | found_phrases(normalise(text), r.index)   # title and posting; a phrase never spans the two
     ai = len(set(_hits(r.ai, td)))
     level, why_level = level_of(t, seniority or "", years, r)
     for reason, pats in r.exclude:
