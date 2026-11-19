@@ -236,6 +236,16 @@ working file is never rewritten: `data/s2.jsonl` (id, requirement map, verdict) 
 `config/visa_rules.yaml`; optional questions are never knockouts). `forms.apply_knockout` caps OPEN to
 CHECK and leaves CLOSED unchanged. `jobcopilot eval-triage` scores agreement with `config/eval_labels.csv`.
 
+**Soft-requirement guard (18 Nov 2026 follow-up of #59):** the model sometimes marks a soft item as
+hard ("6+ years experience" blocked an Asana posting; 5 of 10 fitting labelled jobs were blocked). Before
+every verdict, `triage.guard` sets to `soft` any requirement whose text matches a `soft` pattern in
+`config/triage_rules.yaml` (years, degree, preferred or nice-to-have), unless the text matches a
+`keep_hard` pattern (work authorisation, visa, citizenship, clearance, licence, language), which still
+blocks. A changed requirement carries `"guard": "soft: <rule>"`. Rule-based, no AI. A core skill the
+model calls hard without soft wording is left to the model. `jobcopilot rescore-triage` recomputes every
+stored verdict in `data/s2.jsonl` from its stored requirement map (no AI call) and prints the verdict
+changes and label agreement before and after.
+
 **Form pre-read and knockouts (slice 3.3):** two ATSs are read. Greenhouse: `?questions=true` per job.
 Recruitee: each offer's `open_questions` in the public offers list (one request per board per run; seen in
 the saved real response `tests/fixtures/ats/recruitee_bunq.json`); its "infobox" entries are statements,

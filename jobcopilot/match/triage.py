@@ -8,7 +8,9 @@ ignores them even if the model marks one HARD-MISSING.
 from __future__ import annotations
 
 import csv
+import re
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 from jobcopilot.ai.router import Router, job_hash
@@ -49,9 +51,37 @@ CANDIDATE PROFILE:
 """
 
 
+@lru_cache(maxsize=1)
+def _guard_rules() -> tuple[list[tuple[str, re.Pattern]], list[re.Pattern]]:
+    """(soft patterns with their rule name, keep-hard patterns) from config/triage_rules.yaml."""
+    from jobcopilot import config
+
+    raw = config.triage_rules()
+    soft = [(name, re.compile(p, re.I)) for name, pats in (raw.get("soft") or {}).items() for p in pats or []]
+    keep = [re.compile(p, re.I) for p in raw.get("keep_hard") or []]
+    return soft, keep
+
+
+def guard(requirements: list[dict]) -> list[dict]:
+    """Soft-requirement guard: a requirement the model called "hard" whose text is a soft item
+    (years, degree, preferred) becomes "soft", unless the text names a legal, language or licence
+    need. Changed items carry "guard": the rule name, so the change is visible. Rule-based, no AI."""
+    soft, keep = _guard_rules()
+    out = []
+    for r in requirements:
+        text = str(r.get("text") or "")
+        if r.get("kind") == "hard" and not any(k.search(text) for k in keep):
+            hit = next((name for name, pat in soft if pat.search(text)), None)
+            if hit:
+                r = {**r, "kind": "soft", "guard": f"soft: {hit}"}
+        out.append(r)
+    return out
+
+
 def verdict(requirements: list[dict]) -> str:
-    """apply / maybe / no from a requirement map. Soft requirements are ignored."""
-    hard = [r for r in requirements if r.get("kind") == "hard"]
+    """apply / maybe / no from a requirement map. Soft requirements are ignored, and the guard
+    runs first, so a soft item the model mislabelled "hard" cannot block a job."""
+    hard = [r for r in guard(requirements) if r.get("kind") == "hard"]
     if any(r.get("status") == "HARD-MISSING" for r in hard):
         return "no"
     if any(r.get("status") == "BRIDGEABLE" for r in hard):
@@ -76,7 +106,7 @@ def triage(router: Router, profile: str, jobs: list[Job], *, rung: int = 1, batc
     for key, row in rows.items():
         job = by_key.get(key)
         if job is not None:
-            reqs = row["requirements"]
+            reqs = guard(row["requirements"])
             out[job.id] = {"requirements": reqs, "verdict": verdict(reqs)}
     return out
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import heapq
 import json
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -71,6 +72,34 @@ def run(data_dir: Path, router: Router, profile: str, *, limit: int = 200, clien
     _cap_site_file(data_dir / SITE_FILE, form_rows)
     return {"candidates": len(jobs), "triaged": len(results), "waiting": len(jobs) - len(results),
             "forms_read": read, "knockouts": sum(1 for r in form_rows.values() if r["knockout"])}
+
+
+def rescore(data_dir: Path, labels: dict[str, str] | None = None, conflicted: list[str] | None = None) -> dict:
+    """Recompute every stored S2 verdict from its stored requirement map with the current rules
+    (the soft-requirement guard included) and rewrite data/s2.jsonl. No AI call. Returns the verdict
+    changes, the jobs moved off "no", and agreement with the labels before and after."""
+    s2_path = data_dir / "s2.jsonl"
+    s2 = _load_rows(s2_path)
+    before = {jid: {"verdict": r.get("verdict")} for jid, r in s2.items()}
+    changes: Counter = Counter()
+    guarded = 0
+    for jid, r in s2.items():
+        reqs = triage.guard(r.get("requirements") or [])
+        guarded += sum(1 for q in reqs if q.get("guard"))
+        new = triage.verdict(reqs)
+        if new != r.get("verdict"):
+            changes[f"{r.get('verdict')} -> {new}"] += 1
+        s2[jid] = {**r, "requirements": reqs, "verdict": new}
+    if s2:
+        _write_rows(s2_path, s2)
+    after = {jid: {"verdict": r["verdict"]} for jid, r in s2.items()}
+    out = {"stored": len(s2), "requirements_guarded": guarded, "verdict_changes": dict(changes),
+           "no_before": sum(1 for r in before.values() if r["verdict"] == "no"),
+           "no_after": sum(1 for r in after.values() if r["verdict"] == "no")}
+    if labels:
+        out["labels_before"] = triage.evaluate(labels, before, conflicted)
+        out["labels_after"] = triage.evaluate(labels, after, conflicted)
+    return out
 
 
 def _cap_site_file(path: Path, form_rows: dict[str, dict]) -> int:

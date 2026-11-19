@@ -1,0 +1,49 @@
+# S2 soft-requirement guard (ARCHITECTURE section 6). Read by jobcopilot/match/triage.py.
+# The model sometimes marks a soft requirement as "hard" (18 Nov 2026: "6+ years experience" blocked
+# an Asana posting). Before the verdict, a requirement whose text matches a `soft` pattern is set to
+# kind "soft", whatever the model said, unless its text also matches a `keep_hard` pattern: legal,
+# language and licence needs stay hard and can still block.
+# Patterns are Python regular expressions, matched case-insensitively against the requirement text.
+
+soft:
+  years:
+    - '\b\d+\s*\+?\s*(?:-|to)?\s*\d*\s*\+?\s*(?:years?|yrs?)\b'
+    - '\byears? of\b'
+    - '\b(?:several|many|extensive|proven|significant) years\b'
+  degree:
+    - '\bdegree\b'
+    - "\\bbachelor(?:'?s)?\\b"
+    - "\\bmaster(?:'?s)\\b"
+    - '\bph\.?\s?d\b'
+    - '\bmba\b'
+    - '\bdiploma\b'
+    - '\bgraduate (?:of|in|from)\b'
+  preferred:
+    - '\bpreferred\b'
+    - '\bpreferably\b'
+    - '\bnice[- ]to[- ]have\b'
+    - '\bgood[- ]to[- ]have\b'
+    - '\b(?:a|big|huge|definite) plus\b'
+    - '\bbonus\b'
+    - '\bideally\b'
+    - '\bdesir(?:able|ed)\b'
+    - '\badvantage(?:ous)?\b'
+    - '\bbeneficial\b'
+    - '\boptional\b'
+
+keep_hard:
+  - '\bwork(?:ing)?[- ](?:authori[sz]ation|permit|rights?|visa)\b'
+  - '\bright to work\b'
+  - '\b(?:legally )?(?:authori[sz]ed|eligible|permitted) to work\b'
+  - '\bvisa\b'
+  - '\bsponsor(?:ship)?\b'
+  - '\bcitizen(?:ship)?\b'
+  - '\b(?:permanent )?residen(?:t|cy|ce)(?: permit)?\b'
+  - '\bclearance\b'
+  - '\blicen[cs](?:e|ed|ure)\b'
+  - '\bbar admission\b'
+  - '\bfluen(?:t|cy)\b'
+  - '\bnative[- ](?:speaker|level|proficiency)\b'
+  - '\bbilingual\b'
+  - '\blanguage\b'
+  - '\b(?:cefr )?[bc][12]\b'
