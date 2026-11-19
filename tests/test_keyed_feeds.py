@@ -24,6 +24,14 @@ FT_URL = france_travail.URL
 NAV_ENTRY = r"https://pam-stilling-feed\.nav\.no/api/v1/feedentry/.*"
 
 
+@pytest.fixture(autouse=True)
+def nav_cursor(tmp_path, monkeypatch):
+    """The NAV cursor is run state; tests keep it out of the repository's data/ folder."""
+    path = tmp_path / "nav_no_cursor.txt"
+    monkeypatch.setattr(nav_no, "CURSOR_FILE", path)
+    return path
+
+
 def load(name):
     return json.loads((FIX / name).read_text(encoding="utf-8"))
 
@@ -219,3 +227,69 @@ def test_live_keyed_feed(name):
     kwargs = {"countries": ["GB"]} if name == "adzuna" else {}
     jobs = KEYED_FEEDS[name](**kwargs)
     assert jobs and all(j.title and j.url.startswith("http") for j in jobs)
+
+
+def test_nav_rotated_token_is_refreshed_from_the_public_token_page():
+    fresh = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl"
+    with respx.mock(assert_all_called=False) as m:
+        feed = m.get(nav_no.FEED_URL).mock(side_effect=[
+            httpx.Response(401), httpx.Response(200, json=load("nav_no_feed.json"))])
+        m.get(nav_no.PUBLIC_TOKEN_URL).mock(
+            return_value=httpx.Response(200, text=f"Current public token for Nav Job Vacancy Feed:\n{fresh}\n"))
+        m.get(url__regex=NAV_ENTRY).mock(return_value=httpx.Response(200, json=load("nav_no_entry.json")))
+        jobs = nav_no.fetch(env=ENV, pause_s=0)
+    assert len(jobs) == 1 and feed.call_count == 2
+    assert feed.calls[1].request.headers["authorization"] == f"Bearer {fresh}"
+
+
+def test_nav_public_token_page_without_a_token_fails_the_feed():
+    with respx.mock(assert_all_called=False) as m:
+        m.get(nav_no.FEED_URL).mock(return_value=httpx.Response(401))
+        m.get(nav_no.PUBLIC_TOKEN_URL).mock(return_value=httpx.Response(200, text="maintenance"))
+        with pytest.raises(BoardError):
+            nav_no.fetch(env=ENV, pause_s=0)
+
+
+def test_nav_first_run_starts_at_the_newest_page_and_saves_a_cursor(nav_cursor):
+    with respx.mock(assert_all_called=False) as m:
+        feed = m.get(nav_no.FEED_URL).mock(return_value=httpx.Response(
+            200, json=dict(load("nav_no_feed.json"), feed_url="/api/v1/feed/newest")))
+        m.get(url__regex=NAV_ENTRY).mock(return_value=httpx.Response(200, json=load("nav_no_entry.json")))
+        nav_no.fetch(env=ENV, pause_s=0)
+    assert feed.calls[0].request.url.params["last"] == "true"
+    assert nav_cursor.read_text().strip() == nav_no.FEED_URL + "/newest"
+
+
+def test_nav_reads_forward_from_the_cursor_and_follows_relative_next_urls(nav_cursor):
+    nav_cursor.write_text(nav_no.FEED_URL + "/page1" + chr(10))
+    empty = {"items": [], "next_url": None, "feed_url": "/api/v1/feed/page2"}
+    with respx.mock(assert_all_called=False) as m:
+        p1 = m.get(nav_no.FEED_URL + "/page1").mock(return_value=httpx.Response(
+            200, json=dict(load("nav_no_feed.json"), next_url="/api/v1/feed/page2", feed_url="/api/v1/feed/page1")))
+        p2 = m.get(nav_no.FEED_URL + "/page2").mock(return_value=httpx.Response(200, json=empty))
+        m.get(url__regex=NAV_ENTRY).mock(return_value=httpx.Response(200, json=load("nav_no_entry.json")))
+        jobs = nav_no.fetch(env=ENV, pause_s=0)
+    assert len(jobs) == 1 and p1.call_count == 1 and p2.call_count == 1
+    assert nav_cursor.read_text().strip() == nav_no.FEED_URL + "/page2"
+
+
+def test_nav_ignores_a_cursor_that_is_not_a_feed_url(nav_cursor):
+    nav_cursor.write_text("https://example.invalid/elsewhere" + chr(10))
+    with respx.mock(assert_all_called=False) as m:
+        feed = m.get(nav_no.FEED_URL).mock(return_value=httpx.Response(200, json=load("nav_no_feed.json")))
+        m.get(url__regex=NAV_ENTRY).mock(return_value=httpx.Response(200, json=load("nav_no_entry.json")))
+        nav_no.fetch(env=ENV, pause_s=0)
+    assert feed.calls[0].request.url.params["last"] == "true"
+
+
+def test_nav_live_entry_shape_with_ad_content():
+    with respx.mock(assert_all_called=False) as m:
+        m.get(nav_no.FEED_URL).mock(return_value=httpx.Response(200, json=load("nav_no_feed.json")))
+        m.get(url__regex=NAV_ENTRY).mock(return_value=httpx.Response(200, json=load("nav_no_entry_live.json")))
+        jobs = nav_no.fetch(env=ENV, pause_s=0)
+    j = jobs[0]
+    assert (j.title, j.company, j.location_raw, j.employment_type) == ("Data Analyst", "Eksempel Analyse AS",
+                                                                      "BERGEN, VESTLAND", "Heltid")
+    assert j.posted_at == "2026-11-18" and "operations team" in j.description
+    blob = json.dumps(j.to_dict()).lower()
+    assert "ola" not in blob and "example.invalid" not in blob and "00000000" not in blob

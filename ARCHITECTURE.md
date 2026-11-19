@@ -82,6 +82,8 @@ collect has finished for 30 hours. Whether the VPS collect succeeds daily is not
 |---|---|---|
 | A. Employer ATS | Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, Workday, Pinpoint, BambooHR, Breezy, Rippling | Truth. Closed jobs vanish from the payload |
 | B. Official feeds | Sweden JobTech, Norway NAV, France Travail, UK Reed, Adzuna (19 countries), Germany Arbeitsagentur (unofficial endpoint), Canada Job Bank (monthly), Himalayas, Remotive, Jobicy, Arbeitnow, RemoteOK | Employers without a public ATS |
+
+Norway NAV (`feeds/nav_no.py`): the feed is a forward-only change log since June 2023, 1,000 entries a page, no backward link. The first run starts at the newest page (`?last=true`); every run saves where it stopped in `data/nav_no_cursor.txt` and the next run reads forward from there. NAV rotates the public token; on HTTP 401 the adapter reads the current one from `/api/publicToken` and retries once (the stored `NAV_FEED_TOKEN` went stale around 16 Nov 2026). Live entries wrap the ad in `ad_content`; `contactList` is never read.
 | C. Discovery | Common Crawl index of ATS hosts, yc-oss (~5,700 YC companies), UK sponsor register (~126,000), Dutch IND register, Built In / Station F / WTTJ / LinkedIn (via Apify free credit) as hints | Adds companies to M1, never jobs |
 
 Country priority: all of Europe; then English-speaking markets with realistic work
