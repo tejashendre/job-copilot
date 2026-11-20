@@ -333,6 +333,11 @@ Later slices, each after the one before is measured:
   AI Career" (F1, plus F2 to F9 with AI intensity), both filters over the same deduplicated file; a family
   filter, the primary-family reason and the recommendation reason on each row. Labels, decisions,
   evaluations and application records are untouched.
+  Built 20 Nov 2026 (`jobcopilot/shortlist/focus.py`, `/shortlist?focus=now|ai&family=F1..F9|REVIEW`):
+  "any family" means F1 to F9 or REVIEW; every shortlist class is shown, a SKIP for fit included, and a
+  job whose eligibility is closed never is. Each row shows its family, reason, level and AI phrase count.
+  Families are classified once per published file when a family view first opens (about 1.5 s for
+  10,000 jobs in a cloud session) and kept until the file changes.
 - F.4 Resume emphasis: three evidence-safe narratives chosen by family (A AI solutions and implementation:
   F1, F2; B business consulting and operations: F3, F4, F6, F9; C research and analytics: F5, F7, F8; the
   F5 mapping is a proposal for Tejas). The four existing `config/resume.yaml` variants (forward_deployed,

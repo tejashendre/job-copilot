@@ -406,11 +406,29 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         return boost_cache[key][:4]
 
     PAGE_SIZE = 40
+    family_cache: dict = {}   # id of a view's assessed list -> (that list, job id -> Family), kept until the view changes
+
+    def _families(view: dict) -> dict:
+        from jobcopilot.shortlist import focus as fv
+        key = id(view["assessed"])
+        if key not in family_cache:
+            family_cache.clear()
+            family_cache[key] = (view["assessed"], fv.families_of(view["assessed"], family_rules()))
+        return family_cache[key][1]
+
+    family_rules_cache: list = []
+
+    def family_rules():
+        from jobcopilot.match import families as fam
+        if not family_rules_cache:
+            family_rules_cache.append(fam.rules())
+        return family_rules_cache[0]
 
     @app.get("/shortlist")
     def shortlist(request: Request, show: str = "", country: str = "", market: str = "europe", q: str = "",
-                  sort: str = "", page: int = 1, _: None = Depends(auth)):
+                  sort: str = "", page: int = 1, focus: str = "", family: str = "", _: None = Depends(auth)):
         from jobcopilot.shortlist import build as sl
+        from jobcopilot.shortlist import focus as fv
         from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
 
         market = market if market in sl.MARKETS else "europe"
@@ -422,13 +440,22 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         def wanted(rows: list) -> list:   # the search box: words in the title or the employer's name
             return [r for r in rows if needle in f"{r[0].get('title', '')} {r[0].get('company', '')}".lower()] if needle else rows
 
-        picked = wanted(sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country, boost=boost))
+        focus = focus if focus in fv.FOCUS else ""
+        family = family if family in fv.PRIMARY + ("REVIEW",) else ""
+        fams = _families(view) if focus else {}
+        if focus:   # a family view (slice F.3): every class, eligibility as today; the class tabs do not apply
+            picked = wanted(fv.rows(view["assessed"], fams, focus=focus, family=family, hidden=hidden, country=country, boost=boost))
+        else:
+            picked = wanted(sl.rows(view["assessed"], view["rules"], classes=classes, hidden=hidden, country=country, boost=boost))
         if sort == "new":   # newest first inside each class; the default is best match first
             picked.sort(key=lambda r: str(r[0].get("first_seen") or ""), reverse=True)
             picked.sort(key=lambda r: r[1].klass != APPLY_NOW)
         counts = {k: len(wanted(sl.rows(view["assessed"], view["rules"], classes=(c,), hidden=hidden, country=country)))
                   for k, c in (("apply", APPLY_NOW), ("review", REVIEW), ("stretch", STRETCH))}
         counts["both"] = len(wanted(sl.rows(view["assessed"], view["rules"], hidden=hidden, country=country)))
+        if focus:
+            counts.update({k: len(wanted(fv.rows(view["assessed"], fams, focus=k, hidden=hidden, country=country)))
+                           for k in fv.FOCUS})
         from jobcopilot.reach import paths as reach_paths
         by_company = store.contacts_by_company()
 
@@ -441,12 +468,15 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         pages = max(1, -(-total // PAGE_SIZE))
         page = min(max(1, page), pages)
         shown = picked[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+        frules = family_rules()
         items = [{"job": j, "a": a, "extra": extra, "duties": sl.responsibilities(j.get("description") or ""),
+                  "family": fv.label(fams.get(j.get("id")) or fv.classify(j, frules), frules),
                   "saved": decisions.get(j.get("id")) == "saved", "boost": boost.get(j.get("id"), 0.0),
                   "new": str(j.get("first_seen") or "")[:10] == today, "warm": len(known(j.get("company") or "")[0])}
                  for j, a, extra in shown]
         base = {k: v for k, v in (("market", market if market != "europe" else ""), ("show", show), ("country", country),
-                                  ("q", q.strip()[:80]), ("sort", sort if sort == "new" else "")) if v}
+                                  ("q", q.strip()[:80]), ("sort", sort if sort == "new" else ""),
+                                  ("focus", focus), ("family", family if focus else "")) if v}
 
         def link(**change) -> str:   # the same view with some parameters changed; an empty value removes one
             params = {**base, **change}
@@ -457,7 +487,8 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         return TEMPLATES.TemplateResponse(request, "shortlist.html", {
             "items": items, "counts": counts, "show": show, "country": country, "back": back, "market": market,
             "q": q.strip()[:80], "sort": "new" if sort == "new" else "", "page": page, "pages": pages, "total": total,
-            "link": link, "active": "shortlist",
+            "link": link, "active": "shortlist", "focus": focus, "family": family, "focus_names": fv.FOCUS,
+            "family_names": [(c, (frules.families.get(c) or {}).get("name", "")) for c in fv.PRIMARY] + [("REVIEW", "family unclear")],
             "markets": [("europe", "Europe"), ("india", "India"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
             "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
