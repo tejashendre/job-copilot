@@ -264,7 +264,7 @@ def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, b
             return BoardResult(company, skipped=str(exc))
         except BoardError as exc:
             breaker.record(key, exc.retryable, str(exc), company.board)
-            if exc.retryable and attempt < RETRIES:
+            if exc.retryable and exc.retry_board and attempt < RETRIES:
                 sleep(BACKOFF_SECONDS * 2 ** attempt)
                 continue
             return BoardResult(company, error=str(exc))

@@ -108,7 +108,11 @@ crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 
 2,000, so a job beyond that ceiling can be closed early. The circuit breaker is kept per tenant
 (`workday:{tenant}.{wdN}`), while concurrency and pacing stay per ATS: with one shared `workday` breaker, a few
 429s from wd1 tenants skipped 471 of the run's Workday boards on 18 Nov 2026, and no Workday board was read
-successfully on 17 or 18 Nov (2,484 boards in the registry). Workday is used mostly by large employers
+successfully on 17 or 18 Nov (2,484 boards in the registry). A page answered HTTP 429 is asked again in place
+(waits 5 s then 15 s, or the server's Retry-After in seconds, capped at 60 s; starting values), so the pages
+already read are kept instead of the runner restarting the board from page 0; a 429 that never clears is
+still a retryable board error, never an empty board: it counts toward the tenant's breaker, and the runner
+does not read the board again (`BoardError.retry_board`), so one throttled board costs at most 3 asks of a page. Workday is used mostly by large employers
 (above 40% of the Fortune 500 per Jobscan), the group most likely to hold a sponsor licence.
 Country: the first location segment when it is a country ("Netherlands, Remote"), else the shared location
 parser for "City, XX" (slice T.4): a bare last code read as a country had put 22 of 243 published Workday

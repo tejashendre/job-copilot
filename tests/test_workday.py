@@ -63,7 +63,7 @@ def test_failed_page_is_a_board_error_never_an_empty_board():
             httpx.Response(503)])
         with pytest.raises(BoardError) as exc:
             workday.fetch(BOARD, today=TODAY)
-    assert exc.value.retryable
+    assert exc.value.retryable and exc.value.retry_board   # a 5xx is not retried in place: the runner reads it again
     with respx.mock:
         respx.post(f"{API}/jobs").mock(return_value=httpx.Response(200, json={"unexpected": True}))
         with pytest.raises(BoardError):
@@ -127,3 +127,28 @@ def test_discovery_probe_reads_one_page_only():
         route = respx.post(f"{API}/jobs").mock(side_effect=_pages)
         jobs = board_jobs("workday", BOARD, client)
     assert route.call_count == 1 and len(jobs) == 3
+
+
+def test_a_429_page_is_asked_again_in_place_and_earlier_pages_are_kept(monkeypatch):
+    waits = []
+    monkeypatch.setattr(workday, "SLEEP", waits.append)
+    p1 = (FIX / "workday_nvidia_list_p1.json").read_bytes()
+    p2 = (FIX / "workday_nvidia_list_p2.json").read_bytes()
+    with respx.mock:
+        route = respx.post(f"{API}/jobs").mock(side_effect=[
+            httpx.Response(200, content=p1), httpx.Response(429, headers={"Retry-After": "7"}),
+            httpx.Response(429, headers={"Retry-After": "3600"}), httpx.Response(200, content=p2)])
+        jobs = workday.fetch(BOARD, today=TODAY)
+    assert route.call_count == 4 and len(jobs) == 4      # page 1 read once, page 2 asked three times
+    assert waits == [0, 7.0, workday.RETRY_AFTER_CAP]  # PAUSE, then Retry-After, then the cap
+
+
+def test_429_that_never_clears_is_still_a_retryable_board_error(monkeypatch):
+    waits = []
+    monkeypatch.setattr(workday, "SLEEP", waits.append)
+    with respx.mock:
+        route = respx.post(f"{API}/jobs").mock(return_value=httpx.Response(429))
+        with pytest.raises(BoardError) as exc:
+            workday.fetch(BOARD, today=TODAY)
+    assert exc.value.retryable and not exc.value.retry_board and route.call_count == len(workday.PAGE_RETRY_WAITS) + 1
+    assert waits == list(workday.PAGE_RETRY_WAITS)     # no Retry-After header: the starting values

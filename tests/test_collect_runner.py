@@ -173,6 +173,13 @@ def test_permanent_error_not_retried(tmp_path):
     assert fetch.calls == ["acme"]
 
 
+def test_error_already_retried_by_the_adapter_is_not_read_again_but_counts_for_the_breaker(tmp_path):
+    d = _setup(tmp_path, [_co("acme")])
+    fetch = _fake({"acme": BoardError("HTTP 429", retryable=True, retry_board=False)})
+    health = _run(d, fetch)
+    assert fetch.calls == ["acme"] and len(health.boards_failed) == 1
+
+
 def test_breaker_opens_per_host_and_failed_boards_keep_jobs(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "MAX_WORKERS", 1)  # deterministic order
     down = [_co(f"g{n}") for n in range(8)]
