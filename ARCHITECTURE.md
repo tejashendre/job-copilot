@@ -111,7 +111,8 @@ crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 
 successfully on 17 or 18 Nov (2,484 boards in the registry). A page answered HTTP 429 is asked again in place
 (waits 5 s then 15 s, or the server's Retry-After in seconds, capped at 60 s; starting values), so the pages
 already read are kept instead of the runner restarting the board from page 0; a 429 that never clears is
-still a retryable board error, never an empty board. Workday is used mostly by large employers
+still a retryable board error, never an empty board: it counts toward the tenant's breaker, and the runner
+does not read the board again (`BoardError.retry_board`), so one throttled board costs at most 3 asks of a page. Workday is used mostly by large employers
 (above 40% of the Fortune 500 per Jobscan), the group most likely to hold a sponsor licence.
 Country: the first location segment when it is a country ("Netherlands, Remote"), else the shared location
 parser for "City, XX" (slice T.4): a bare last code read as a country had put 22 of 243 published Workday

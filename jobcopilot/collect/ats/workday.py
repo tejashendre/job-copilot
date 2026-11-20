@@ -115,9 +115,10 @@ def _post(client: httpx.Client, url: str, offset: int) -> dict:
         if resp.status_code != 429 or wait is None:
             break
         SLEEP(retry_after(resp, wait))
-    if resp.status_code != 200:
+    if resp.status_code != 200:   # a 429 here was already asked again in place: no board restart
         raise BoardError(f"HTTP {resp.status_code} from {url}",
-                         retryable=resp.status_code == 429 or resp.status_code >= 500)
+                         retryable=resp.status_code == 429 or resp.status_code >= 500,
+                         retry_board=resp.status_code != 429)
     try:
         data = resp.json()
     except ValueError as exc:

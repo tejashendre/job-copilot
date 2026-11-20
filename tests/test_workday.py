@@ -63,7 +63,7 @@ def test_failed_page_is_a_board_error_never_an_empty_board():
             httpx.Response(503)])
         with pytest.raises(BoardError) as exc:
             workday.fetch(BOARD, today=TODAY)
-    assert exc.value.retryable
+    assert exc.value.retryable and exc.value.retry_board   # a 5xx is not retried in place: the runner reads it again
     with respx.mock:
         respx.post(f"{API}/jobs").mock(return_value=httpx.Response(200, json={"unexpected": True}))
         with pytest.raises(BoardError):
@@ -150,5 +150,5 @@ def test_429_that_never_clears_is_still_a_retryable_board_error(monkeypatch):
         route = respx.post(f"{API}/jobs").mock(return_value=httpx.Response(429))
         with pytest.raises(BoardError) as exc:
             workday.fetch(BOARD, today=TODAY)
-    assert exc.value.retryable and route.call_count == len(workday.PAGE_RETRY_WAITS) + 1
+    assert exc.value.retryable and not exc.value.retry_board and route.call_count == len(workday.PAGE_RETRY_WAITS) + 1
     assert waits == list(workday.PAGE_RETRY_WAITS)     # no Retry-After header: the starting values

@@ -19,12 +19,14 @@ TIMEOUT = 20.0
 class BoardError(Exception):
     """A board could not be read. Callers must not treat this as 'no jobs'.
 
-    `retryable` marks transient failures (network errors, HTTP 429 and 5xx) that a retry may fix.
+    `retryable` marks transient failures (network errors, HTTP 429 and 5xx) that a retry may fix; they
+    count toward the circuit breaker. `retry_board=False` says the adapter has already retried in place.
     """
 
-    def __init__(self, message: str, *, retryable: bool = False) -> None:
+    def __init__(self, message: str, *, retryable: bool = False, retry_board: bool = True) -> None:
         super().__init__(message)
         self.retryable = retryable
+        self.retry_board = retry_board   # False: the adapter already retried; the runner should not read it again
 
 
 def http_get(url: str, *, client: httpx.Client | None = None, params: dict | None = None) -> httpx.Response:
