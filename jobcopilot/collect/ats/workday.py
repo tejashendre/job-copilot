@@ -36,6 +36,12 @@ from jobcopilot.models import Ats, Job, job_id
 PAGE = 20            # the site's own page size; larger values are refused by some tenants
 MAX_PAGES = 100      # 2,000 jobs: Workday's own ceiling for one search
 PAUSE = 0.3          # seconds between pages of one board
+# A page answered HTTP 429 is asked again in place, so the pages already read are kept (19 Nov run: 351
+# boards failed on 429, each retried from page 0 by the runner after 2 s and 4 s). The wait is the
+# server's Retry-After when it sends seconds, else these; both are capped. Engineering starting values.
+PAGE_RETRY_WAITS = (5.0, 15.0)
+RETRY_AFTER_CAP = 60.0
+SLEEP = time.sleep
 _BOARD_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\.(wd\d{1,3})/([A-Za-z0-9_-]+)$", re.IGNORECASE)
 _POSTED_RE = re.compile(r"(\d+)\+?\s+days?\s+ago", re.IGNORECASE)
 
@@ -90,12 +96,25 @@ def location_country(location: str, external_path: str = "") -> str:
     return ""
 
 
+def retry_after(resp: httpx.Response, default: float) -> float:
+    """Seconds to wait from a Retry-After header given in seconds, capped; `default` otherwise."""
+    try:
+        wait = float(resp.headers.get("Retry-After", ""))
+    except ValueError:
+        return default
+    return min(max(wait, 0.0), RETRY_AFTER_CAP)
+
+
 def _post(client: httpx.Client, url: str, offset: int) -> dict:
     body = {"appliedFacets": {}, "limit": PAGE, "offset": offset, "searchText": ""}
-    try:
-        resp = client.post(url, json=body, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    except httpx.HTTPError as exc:
-        raise BoardError(f"workday: request failed: {type(exc).__name__}: {exc}", retryable=True) from exc
+    for wait in (*PAGE_RETRY_WAITS, None):
+        try:
+            resp = client.post(url, json=body, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        except httpx.HTTPError as exc:
+            raise BoardError(f"workday: request failed: {type(exc).__name__}: {exc}", retryable=True) from exc
+        if resp.status_code != 429 or wait is None:
+            break
+        SLEEP(retry_after(resp, wait))
     if resp.status_code != 200:
         raise BoardError(f"HTTP {resp.status_code} from {url}",
                          retryable=resp.status_code == 429 or resp.status_code >= 500)
@@ -121,7 +140,7 @@ def fetch(board: str, client: httpx.Client | None = None, *, today: date | None 
         total = int(first.get("total") or 0)
         pages = [first]
         for n in range(1, min(max_pages, -(-total // PAGE))):
-            time.sleep(PAUSE)
+            SLEEP(PAUSE)
             pages.append(_post(client, url, n * PAGE))
     finally:
         if own:
