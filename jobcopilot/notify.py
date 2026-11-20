@@ -5,6 +5,7 @@ TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are in the environment. A failed send ne
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -35,6 +36,44 @@ def send(text: str, *, client: httpx.Client | None = None) -> str:
         return "sent" if r.status_code == 200 else f"not sent: Telegram answered HTTP {r.status_code}"
     except httpx.HTTPError as exc:
         return f"not sent: {type(exc).__name__}"
+
+
+# A source counts as failing when at least this many of its boards failed and they outnumber the ones read.
+# Engineering starting values, not measured facts.
+FAILING_MIN = 10
+STALE_HOURS = 30   # the watchdog's own limit for a missing collect (deploy/oracle/watch.sh)
+
+
+def run_health(data_dir: Path, now: datetime) -> list[str]:
+    """Warnings from the last collect's data/run_health.json, so a broken source reaches the digest
+    instead of waiting in the report: no record, a stale run, a failed feed, a mostly failing ATS."""
+    import json
+    path = data_dir / "run_health.json"
+    try:
+        h = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ["Run health: no data/run_health.json; the last collect left no record."]
+    out = []
+    try:
+        finished = datetime.fromisoformat(str(h.get("finished") or h.get("started") or ""))
+        if finished.tzinfo is None:
+            finished = finished.replace(tzinfo=timezone.utc)
+        hours = (now - finished).total_seconds() / 3600
+        if hours > STALE_HOURS:
+            out.append(f"last collect finished {finished.date().isoformat()}, {hours:.0f} hours ago")
+    except ValueError:
+        out.append("the last collect has no readable finish time")
+    feeds = sorted({f.split(":", 2)[1] for f in h.get("boards_failed") or [] if f.startswith("feed:")})
+    if feeds:
+        out.append("feeds failed: " + ", ".join(feeds))
+    held = data_dir / "site_jobs.jsonl.rejected"   # written by the publish shrink guard, when it is merged
+    if held.exists():
+        out.append("the last site file was held back as too small (data/site_jobs.jsonl.rejected); the site shows the previous jobs")
+    for ats, st in sorted((h.get("per_ats") or {}).items()):
+        ok, failed = int(st.get("ok", 0)), int(st.get("failed", 0))
+        if ats != "feed" and failed >= FAILING_MIN and failed > ok:
+            out.append(f"{ats}: {ok} boards read, {failed} failed")
+    return ["Run health: " + "; ".join(out) + "."] if out else []
 
 
 def digest(data_dir: Path, today: str) -> str:
@@ -86,6 +125,7 @@ def digest(data_dir: Path, today: str) -> str:
         lines.append(f"{site}/shortlist")
         if due:
             lines.append(f"{site}/applied")
+    lines += run_health(data_dir, datetime.now(timezone.utc))
     stale = sb.visa_rules_status(today)
     if stale["warning"]:
         lines.append(stale["warning"])
