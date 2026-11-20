@@ -131,3 +131,35 @@ def test_family_reserve_publishes_each_family_best_by_s1_whatever_the_fit():
         off.add(j, "F8")
     assert {j.external_id for j in off.jobs()} == {"4", "5"}   # no reserve: only the global list
     assert publish.reserves_from_config()["max_jobs_family"] == 300
+
+
+def _site(n: int) -> publish.SiteSet:
+    site = publish.SiteSet(10_000)
+    for i in range(n):
+        site.add(_job(i))
+    return site
+
+
+def test_a_sudden_shrink_is_held_back_once_then_published(tmp_path):
+    path, rejected = tmp_path / publish.SITE_FILE, tmp_path / publish.REJECTED_FILE
+    assert _site(400).write(tmp_path) == 400 and not rejected.exists()
+    small = _site(150)
+    assert small.write(tmp_path) == 150
+    assert "150 jobs against 400 published" in small.held_back
+    assert publish._lines(path) == 400 and publish._lines(rejected) == 150   # the site keeps the previous jobs
+    again = _site(140)
+    again.write(tmp_path)                                                   # a second small run in a row: published
+    assert again.held_back == "" and publish._lines(path) == 140 and not rejected.exists()
+
+
+def test_a_normal_run_clears_an_old_held_back_file_and_small_sites_are_not_guarded(tmp_path):
+    _site(400).write(tmp_path)
+    _site(100).write(tmp_path)
+    assert (tmp_path / publish.REJECTED_FILE).exists()
+    ok = _site(390)
+    ok.write(tmp_path)
+    assert ok.held_back == "" and not (tmp_path / publish.REJECTED_FILE).exists()
+    tiny = tmp_path / "tiny"
+    tiny.mkdir()
+    _site(150).write(tiny)
+    assert _site(10).write(tiny) == 10 and publish._lines(tiny / publish.SITE_FILE) == 10   # under 200: off

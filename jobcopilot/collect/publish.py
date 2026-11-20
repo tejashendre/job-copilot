@@ -15,6 +15,21 @@ from pathlib import Path
 from jobcopilot.models import Job, Status, Visa
 
 SITE_FILE = "site_jobs.jsonl"
+REJECTED_FILE = SITE_FILE + ".rejected"
+# A run whose site file would hold less than this share of the published one is held back once: the new
+# file is kept beside it as site_jobs.jsonl.rejected and the site keeps the previous jobs. A second run in a
+# row that is as small is published, so a real drop (closures, a smaller site.max_jobs) waits one run only.
+# Engineering starting values, not measured facts.
+SHRINK_LIMIT = 0.5
+SHRINK_MIN_PREVIOUS = 200   # below this many published jobs the guard is off (first runs, tests)
+
+
+def _lines(path: Path) -> int:
+    try:
+        with open(path, "rb") as fh:
+            return sum(1 for _ in fh)
+    except OSError:
+        return 0
 SITE_DESCRIPTION_LIMIT = 1500  # characters; the full text stays in the working file
 DEFAULT_MAX_JOBS = 3000
 VISA_ORDER = {Visa.OPEN.value: 0, Visa.CHECK.value: 1}
@@ -112,15 +127,29 @@ class SiteSet:
                 extra.append(j)
         return sorted(self.picked + extra, key=self.order)
 
+    held_back: str = ""   # why the last write() kept the previous site file, or ""
+
     def write(self, data_dir: Path) -> int:
-        """Writes data/site_jobs.jsonl (best first) and returns the number of jobs in it."""
+        """Writes data/site_jobs.jsonl (best first) and returns the number of jobs built. When the file would
+        shrink below SHRINK_LIMIT of the published one for the first run in a row, it goes to
+        site_jobs.jsonl.rejected instead and `held_back` says why."""
         out = self.jobs()
-        path = data_dir / SITE_FILE
-        tmp = path.with_suffix(path.suffix + ".tmp")
+        path, rejected = data_dir / SITE_FILE, data_dir / REJECTED_FILE
+        previous = _lines(path)
+        self.held_back = ""
+        target = path
+        if (previous >= SHRINK_MIN_PREVIOUS and len(out) < SHRINK_LIMIT * previous and not rejected.exists()):
+            target = rejected
+            self.held_back = (f"site file held back: {len(out)} jobs against {previous} published (below "
+                              f"{SHRINK_LIMIT:.0%}); the site keeps the previous jobs, the new file is {REJECTED_FILE}, "
+                              f"and the next run publishes if it is as small")
+        tmp = target.with_suffix(target.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as fh:
             for j in out:
                 fh.write(json.dumps(j.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
-        os.replace(tmp, path)
+        os.replace(tmp, target)
+        if target == path and rejected.exists():
+            rejected.unlink()
         return len(out)
 
 

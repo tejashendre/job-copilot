@@ -398,6 +398,8 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
             report.tier1 = runner.assign_tiers(all_companies, (), max_tier1, best=best, watch=watched)
             write_companies(data_dir / "companies.csv", all_companies)
         report.site_jobs = site.write(data_dir)
+        if site.held_back:
+            report.stage_notes.append(site.held_back)
         remembered = watch.save(data_dir, now.date().isoformat())
         report.stage_notes.append(f"fit: {len(site.picked_fit)} in the fit list, {len(site.picked_europe)} in the Europe "
                                   f"reserve ({site.europe_seen} Europe-view jobs seen), {len(site.picked_india)} in the India reserve "

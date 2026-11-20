@@ -495,6 +495,10 @@ preferences change reaches it within one rotation. The published file is
 S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).
 Next to it the fit list (the best `site.max_jobs_fit`, 3,000, by `fit_score` in any market) and the Europe
 reserve (the best `site.max_jobs_europe`, 3,000, in the Europe view) and the India reserve (`site.max_jobs_india`, 1,000), so at most 10,000 jobs are published.
+Shrink guard: a run whose file would hold under half of the published one (with at least 200 published) is
+held back once: it is written to `site_jobs.jsonl.rejected`, the site keeps the previous jobs and the collect
+report says so; a second run in a row that is as small is published, so a real drop waits one run only
+(`publish.SHRINK_*`, starting values).
 `fit_score` (M16) is a Job field: 0 to 1, set for every live S0-pass job, 0 for an S0 drop. A board with 5 consecutive failed reads backs off to one
 retry in 28 days until a read succeeds (`runner.FAILURE_BACKOFF_*`). A years figure above 15 is read as the
 employer describing itself, not a requirement. Country names and cities outside the markets are mapped
