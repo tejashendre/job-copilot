@@ -1,5 +1,8 @@
 """Form pre-read and knockout detection (slice 3.3). Offline."""
 
+import json
+from pathlib import Path
+
 import httpx
 import respx
 
@@ -50,3 +53,35 @@ def test_read_form_fetches_questions_and_survives_errors():
     respx.get(url).mock(return_value=httpx.Response(500))
     with httpx.Client() as c:
         assert forms.read_form(job(), c) is None
+
+
+# ---------------------------------------------------------------- Ashby (real saved response)
+ASHBY = json.loads((Path(__file__).parent / "fixtures" / "ats" / "ashby_form_notion.json").read_text())
+
+
+def test_parse_ashby_real_form():
+    qs = forms.parse_ashby(ASHBY)
+    assert len(qs) == 10 and qs[0] == {"label": "Full Name", "required": True, "kind": "String"}
+    found = forms.knockouts(qs)
+    assert found == ["Will you now or in the future require Notion to sponsor an immigration case in order to employ you?"]
+    assert forms.apply_knockout(job(ats="ashby"), qs).visa == "CHECK"
+
+
+@respx.mock
+def test_read_form_ashby():
+    route = respx.post(forms.ASHBY_URL).mock(return_value=httpx.Response(200, json=ASHBY))
+    with httpx.Client() as c:
+        qs = forms.read_form(job(ats="ashby"), c)
+    sent = json.loads(route.calls[0].request.content)
+    assert sent["variables"] == {"organizationHostedJobsPageName": "acme", "jobPostingId": "99"}
+    assert len(qs) == 10
+
+
+@respx.mock
+def test_read_form_ashby_missing_posting_is_none():
+    respx.post(forms.ASHBY_URL).mock(return_value=httpx.Response(200, json={"data": {"jobPosting": None}}))
+    with httpx.Client() as c:
+        assert forms.read_form(job(ats="ashby"), c) is None
+    respx.post(forms.ASHBY_URL).mock(return_value=httpx.Response(429))
+    with httpx.Client() as c:
+        assert forms.read_form(job(ats="ashby"), c) is None

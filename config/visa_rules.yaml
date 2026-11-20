@@ -95,5 +95,6 @@ knockout:
   - 'authori[sz]ed to work'
   - '(?:legally |legal )?(?:right|eligible|eligibility|permitted) to work'
   - '(?:require|need)s? (?:visa )?sponsorship'
+  - 'to sponsor (?:an? )?(?:immigration|visa|work)'
   - 'work (?:permit|authori[sz]ation|visa)'
   - 'arbeitserlaubnis|autorisation de travail|permiso de trabajo'
