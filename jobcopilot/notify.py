@@ -66,6 +66,9 @@ def run_health(data_dir: Path, now: datetime) -> list[str]:
     feeds = sorted({f.split(":", 2)[1] for f in h.get("boards_failed") or [] if f.startswith("feed:")})
     if feeds:
         out.append("feeds failed: " + ", ".join(feeds))
+    held = data_dir / "site_jobs.jsonl.rejected"   # written by the publish shrink guard, when it is merged
+    if held.exists():
+        out.append("the last site file was held back as too small (data/site_jobs.jsonl.rejected); the site shows the previous jobs")
     for ats, st in sorted((h.get("per_ats") or {}).items()):
         ok, failed = int(st.get("ok", 0)), int(st.get("failed", 0))
         if ats != "feed" and failed >= FAILING_MIN and failed > ok:

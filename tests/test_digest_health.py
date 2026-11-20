@@ -40,3 +40,9 @@ def test_digest_carries_the_warning(tmp_path):
     write(tmp_path, boards_failed=["feed:adzuna: HTTP 500"])
     text = notify.digest(tmp_path, "2026-11-20")
     assert "Run health: " in text and "feeds failed: adzuna" in text
+
+
+def test_a_held_back_site_file_is_said(tmp_path):
+    write(tmp_path)
+    (tmp_path / "site_jobs.jsonl.rejected").write_text("{}\n", encoding="utf-8")
+    assert "held back as too small" in notify.run_health(tmp_path, NOW)[0]
