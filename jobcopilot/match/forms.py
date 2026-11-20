@@ -3,8 +3,10 @@
 Greenhouse exposes questions at `?questions=true` (verified working). Recruitee carries each offer's
 `open_questions` in the public offers list the collector already reads (seen in the saved real response,
 tests/fixtures/ats/recruitee_bunq.json); its "infobox" entries are statements, not questions, and one
-that speaks of the right to work is shown like a knockout. No other ATS is read: none of their public
-form endpoints has been verified. The system only reads; it never answers or submits. A knockout question
+that speaks of the right to work is shown like a knockout. Ashby returns each posting's application form
+from the public GraphQL endpoint its own job pages use (verified 20 Nov 2026 on Linear, Notion, PostHog and
+OpenAI postings; saved real response tests/fixtures/ats/ashby_form_notion.json). No other ATS is read: none
+of their public form endpoints has been verified. The system only reads; it never answers or submits. A knockout question
 caps the visa verdict at CHECK, never closes a job.
 """
 
@@ -18,9 +20,13 @@ from jobcopilot import config
 from jobcopilot.collect.common import html_to_text
 from jobcopilot.models import Job, Visa
 
-FORM_ATS = ("greenhouse", "recruitee")   # the ATSs whose forms can be read
+FORM_ATS = ("greenhouse", "recruitee", "ashby")   # the ATSs whose forms can be read
 RECRUITEE_URL = "https://{board}.recruitee.com/api/offers/"
 GREENHOUSE_URL = "https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{external_id}?questions=true"
+ASHBY_URL = "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobPosting"
+ASHBY_QUERY = ("query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { "
+               "jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { "
+               "id applicationForm { sections { fieldEntries { ... on FormFieldEntry { isRequired field } } } } } }")
 
 
 def parse_greenhouse(payload: dict) -> list[dict]:
@@ -48,6 +54,19 @@ def parse_recruitee(payload: dict) -> dict[str, list[dict]]:
     return out
 
 
+def parse_ashby(payload: dict) -> list[dict]:
+    """[{"label", "required", "kind"}] from an Ashby ApiJobPosting GraphQL response."""
+    form = (((payload.get("data") or {}).get("jobPosting") or {}).get("applicationForm")) or {}
+    out = []
+    for section in form.get("sections") or []:
+        for entry in section.get("fieldEntries") or []:
+            field = entry.get("field") or {}
+            label = " ".join((field.get("title") or "").split())
+            if label and not field.get("isDeactivated"):
+                out.append({"label": label, "required": bool(entry.get("isRequired")), "kind": field.get("type") or ""})
+    return out
+
+
 def knockouts(questions: list[dict], patterns: list[str] | None = None) -> list[str]:
     """Labels of required questions matching a knockout pattern from config, and of statements
     (Recruitee "infobox") matching one: a form that says who may work there is shown, required or not."""
@@ -57,7 +76,7 @@ def knockouts(questions: list[dict], patterns: list[str] | None = None) -> list[
 
 
 def read_form(job: Job, client: httpx.Client, boards: dict[str, dict[str, list[dict]]] | None = None) -> list[dict] | None:
-    """Questions of a Greenhouse or Recruitee job, or None for another ATS or a failed read.
+    """Questions of a Greenhouse, Recruitee or Ashby job, or None for another ATS or a failed read.
     `boards` keeps each Recruitee board's list for the run: one request serves all of its jobs."""
     if job.ats == "recruitee":
         boards = boards if boards is not None else {}
@@ -69,6 +88,18 @@ def read_form(job: Job, client: httpx.Client, boards: dict[str, dict[str, list[d
             except (httpx.HTTPError, ValueError, AttributeError):
                 return None
         return boards[job.board].get(job.external_id)
+    if job.ats == "ashby":
+        body = {"operationName": "ApiJobPosting", "query": ASHBY_QUERY,
+                "variables": {"organizationHostedJobsPageName": job.board, "jobPostingId": job.external_id}}
+        try:
+            r = client.post(ASHBY_URL, json=body, timeout=20)
+            r.raise_for_status()
+            payload = r.json()
+        except (httpx.HTTPError, ValueError):
+            return None
+        if not isinstance(payload, dict) or payload.get("errors") or not (payload.get("data") or {}).get("jobPosting"):
+            return None
+        return parse_ashby(payload)
     if job.ats != "greenhouse":
         return None
     try:

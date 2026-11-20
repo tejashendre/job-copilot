@@ -18,3 +18,6 @@ exactly two pages; the description is cut to 1,500 characters.
 `bamboohr_1010games*.json`, `breezy_alltrade-industrial-contractors.json`, `pinpoint_armstrongwatson.json` and
 `rippling_aalo-atomics*.json` are real responses captured on 3 Nov 2026 (boards found in the Common Crawl
 index), trimmed to 2 jobs, long text fields cut to 1,200-1,500 characters, Breezy street addresses removed.
+
+`ashby_form_notion.json` is a real Ashby `ApiJobPosting` GraphQL response (board `notion`, one posting's
+application form), captured from a cloud session on 20 Nov 2026. It holds a required sponsorship question.

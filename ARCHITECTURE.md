@@ -260,12 +260,13 @@ recomputes every stored verdict in `data/s2.jsonl` (no AI call) and prints the v
 fitting jobs blocked and false positives before and after, with example ids. It is read-only unless
 `--write`, which first copies the file to `s2.jsonl.before-rescore-<UTC time>`.
 
-**Form pre-read and knockouts (slice 3.3):** two ATSs are read. Greenhouse: `?questions=true` per job.
+**Form pre-read and knockouts (slice 3.3):** three ATSs are read. Greenhouse: `?questions=true` per job.
 Recruitee: each offer's `open_questions` in the public offers list (one request per board per run; seen in
 the saved real response `tests/fixtures/ats/recruitee_bunq.json`); its "infobox" entries are statements,
 and one that matches a knockout pattern is shown like a knockout (bunq's says it cannot sponsor visas).
-No other ATS is read: their public form endpoints are not verified (job boards cannot be reached from the
-cloud build sessions). The S2 run caps the published `site_jobs.jsonl` at once; `pipeline.collect` reads
+Ashby: one POST per job to the public GraphQL endpoint its job pages use (`ApiJobPosting`, field titles and
+`isRequired`; verified 20 Nov 2026, saved real response `tests/fixtures/ats/ashby_form_notion.json`).
+No other ATS is read: their public form endpoints are not verified. The S2 run caps the published `site_jobs.jsonl` at once; `pipeline.collect` reads
 `data/forms.jsonl` and caps the fresh verdict of each run, and the run report counts the capped jobs.
 
 **S3 run (slice 3.3, `jobcopilot dossier`, `jobcopilot/dossier/build.py`):** for the best `--limit` (30)
@@ -376,7 +377,7 @@ Network page.
 Built (slice V4.6): the application pack, `jobcopilot/apply/pack.py`, shown at `/jobs/{id}/pack` and saved as
 text at `/jobs/{id}/pack.txt`. Rules only, no AI call. It holds what to settle first, the capability-profile
 points to lead the CV with (chosen and ordered, never reworded), a cover note draft, and the form's questions
-(from `data/forms.jsonl`, else read from Greenhouse or Recruitee when the page opens, kept one hour).
+(from `data/forms.jsonl`, else read from Greenhouse, Recruitee or Ashby when the page opens, kept one hour).
 Sources: `config/capability_profile.md`, the `statement` of each `config/portfolio.yaml` item (every number in
 a statement must appear in the profile: tested), `config/answers.yaml`, `config/eligibility.yaml`.
 Fixed rules: no fact about the employer is written (the draft leaves a marked line for Tejas); an

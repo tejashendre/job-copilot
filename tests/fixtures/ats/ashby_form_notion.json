@@ -1,0 +1,238 @@
+{
+ "data": {
+  "jobPosting": {
+   "id": "1fc309c8-da20-4ff2-84c7-8b863ece2b0a",
+   "title": "Software Engineer, AI Connections (Developer Platform)",
+   "applicationForm": {
+    "sections": [
+     {
+      "title": null,
+      "fieldEntries": [
+       {
+        "isRequired": true,
+        "field": {
+         "id": "001d7864-4385-4c0a-ba0b-ee6c368d4574",
+         "path": "_systemfield_name",
+         "humanReadablePath": "Name",
+         "title": "Full Name",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "String",
+         "__autoSerializationID": "StringField"
+        }
+       },
+       {
+        "isRequired": true,
+        "field": {
+         "id": "edfde086-6b10-4620-95dd-6f951b8961c7",
+         "path": "_systemfield_email",
+         "humanReadablePath": "Email",
+         "title": "Email",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "Email",
+         "__autoSerializationID": "EmailField"
+        }
+       },
+       {
+        "isRequired": true,
+        "field": {
+         "id": "0a959c26-de86-45f9-ad96-af81e8732134",
+         "path": "8039f8aa-c269-467e-bdea-dec068474224",
+         "humanReadablePath": "",
+         "title": "Phone",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "Phone",
+         "__autoSerializationID": "PhoneField"
+        }
+       },
+       {
+        "isRequired": true,
+        "field": {
+         "id": "68b0938b-17cb-42c1-9ecd-567def52f69c",
+         "path": "_systemfield_location",
+         "humanReadablePath": "Location",
+         "title": "Location",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "Location",
+         "locationTypes": [
+          "City",
+          "Country"
+         ],
+         "__autoSerializationID": "LocationField"
+        }
+       },
+       {
+        "isRequired": true,
+        "field": {
+         "id": "2baecaa3-8147-41b3-9674-f328d93c2b77",
+         "path": "_systemfield_resume",
+         "humanReadablePath": "Resume",
+         "title": "Resume",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "File",
+         "__autoSerializationID": "FileField"
+        }
+       },
+       {
+        "isRequired": true,
+        "field": {
+         "id": "6c8dcd85-413b-4545-9b77-2b2d1ddafa94",
+         "path": "dbb7e595-3d7b-4a1f-b0b6-76497b74b4cb",
+         "humanReadablePath": "",
+         "title": "LinkedIn Profile",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "String",
+         "__autoSerializationID": "StringField"
+        }
+       },
+       {
+        "isRequired": false,
+        "field": {
+         "id": "6311f373-5749-4697-b8a1-688007f14d97",
+         "path": "b0a5aba8-dbb7-41a9-b548-f72cc3e48956",
+         "humanReadablePath": "",
+         "title": "What pronouns would you like our team to use when addressing you?",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "ValueSelect",
+         "selectableValues": [
+          {
+           "label": "He/Him",
+           "value": "He/Him"
+          },
+          {
+           "label": "She/Her",
+           "value": "She/Her"
+          },
+          {
+           "label": "They/Them",
+           "value": "They/Them"
+          },
+          {
+           "label": "Prefer not to say",
+           "value": "Prefer not to say"
+          },
+          {
+           "label": "Not represented here",
+           "value": "Not represented here"
+          }
+         ],
+         "__autoSerializationID": "ValueSelectField"
+        }
+       }
+      ]
+     },
+     {
+      "title": null,
+      "fieldEntries": [
+       {
+        "isRequired": true,
+        "field": {
+         "id": "eb6c15e8-a1cd-4301-b90a-1d2c1b733ee1",
+         "path": "e01a85db-feaa-42b3-a9ad-69b1dcbbab3f",
+         "humanReadablePath": "",
+         "title": "We work from our offices on Mondays, Tuesdays, and Thursdays (Anchor Days). If you need an accommodation, we\u2019ll partner with you and explore reasonable options consistent with applicable law. Are you able to commit to working from one of our offices on Anchor Days each week?",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "Boolean",
+         "__autoSerializationID": "BooleanField"
+        }
+       },
+       {
+        "isRequired": true,
+        "field": {
+         "id": "aebe39d6-a783-4828-b119-9a9dcc39b2fb",
+         "path": "790b5934-74f5-46f5-897a-675b7f37f2f3",
+         "humanReadablePath": "",
+         "title": "Will you now or in the future require Notion to sponsor an immigration case in order to employ you?",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "Boolean",
+         "__autoSerializationID": "BooleanField"
+        }
+       },
+       {
+        "isRequired": false,
+        "field": {
+         "id": "e25681a4-023c-4891-ae04-84c2a6c9f65a",
+         "path": "0b3b7773-f6d9-4032-9ab1-368c4164e95a",
+         "humanReadablePath": "",
+         "title": "How did you hear about this opportunity? (select all that apply)",
+         "isNullable": false,
+         "isPrivate": false,
+         "isDeactivated": false,
+         "isMany": false,
+         "metadata": {},
+         "type": "MultiValueSelect",
+         "selectableValues": [
+          {
+           "label": "LinkedIn",
+           "value": "LinkedIn"
+          },
+          {
+           "label": "Glassdoor",
+           "value": "Glassdoor"
+          },
+          {
+           "label": "Notion Blog",
+           "value": "Notion Blog"
+          },
+          {
+           "label": "Notion Employee",
+           "value": "Notion Employee"
+          },
+          {
+           "label": "Notion Website",
+           "value": "Notion Website"
+          },
+          {
+           "label": "Billboard/Outdoor Ads",
+           "value": "Billboard/Outdoor Ads"
+          },
+          {
+           "label": "Conference or Meetup",
+           "value": "Conference or Meetup"
+          }
+         ],
+         "__autoSerializationID": "MultiValueSelectField"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
