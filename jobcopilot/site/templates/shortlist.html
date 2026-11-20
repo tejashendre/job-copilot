@@ -47,17 +47,25 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
   <a class="stat{% if show == 'stretch' %} on{% endif %}" href="{{ link(show='stretch', page='') }}"><b>{{ counts.stretch }}</b><span>Technical stretch</span></a>
   <a class="stat" href="/applied"><b>{{ applied }}</b><span>Applied by you</span></a>
 </div>
+<div class="tabs" role="tablist" aria-label="Family view">
+  <a href="{{ link(focus='', family='', page='') }}"{% if not focus %} class="on"{% endif %}>Desired-work shortlist</a>
+  {% for key, name in focus_names.items() %}<a href="{{ link(focus=key, show='', page='') }}"{% if key == focus %} class="on"{% endif %}>{{ name }}{% if focus %} ({{ counts[key] }}){% endif %}</a>{% endfor %}
+</div>
 <form method="get" action="/shortlist" class="tools">
   {% if market != "europe" %}<input type="hidden" name="market" value="{{ market }}">{% endif %}
   {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+  {% if focus %}<input type="hidden" name="focus" value="{{ focus }}">
+  <select name="family" aria-label="Family"><option value="">Every family</option>
+    {% for c, n in family_names %}<option value="{{ c }}"{% if c == family %} selected{% endif %}>{{ c }} {{ n }}</option>{% endfor %}</select>{% endif %}
   <input type="search" name="q" value="{{ q }}" placeholder="Search a title or an employer" aria-label="Search">
   <select name="country" aria-label="Country"><option value="">Every country</option>
     {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
   <select name="sort" aria-label="Order"><option value="">Best match first</option><option value="new"{% if sort == "new" %} selected{% endif %}>Newest first</option></select>
   <button>Show</button>
-  {% if q or country or sort %}<a href="{{ link(q='', country='', sort='', page='') }}">Clear</a>{% endif %}
+  {% if q or country or sort or family %}<a href="{{ link(q='', country='', sort='', family='', page='') }}">Clear</a>{% endif %}
 </form>
 <p class="meta">{{ total }} role{{ 's' if total != 1 }} in this list{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}{% if counts.new %}, {{ counts.new }} first seen today{% endif %}. {{ pool }} jobs were read for this market.</p>
+{% if focus %}<p class="note">{{ focus_names[focus] }}: {% if focus == "now" %}any job family, early-career or unstated level{% else %}AI deployment roles (F1), and roles in the other families whose posting names AI{% endif %}. Every class is shown, a SKIP for fit included; a closed visa route never is. Families are rule results; their accuracy is not measured yet.</p>{% endif %}
 <details class="note">
   <summary>How to read this page</summary>
   The class and the match number are rule results, not a probability of being hired. Nothing is submitted for you:
@@ -80,6 +88,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
     first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}{% if j.last_seen %}, last confirmed open {{ j.last_seen[:10] }}{% endif %}</div>
   <p><strong>What the job is (from the posting):</strong></p>
   <ul>{% for d in it.duties %}<li>{{ d }}</li>{% else %}<li>No responsibilities section found. Read the posting.</li>{% endfor %}</ul>
+  <p><strong>Family:</strong> {{ it.family }}</p>
   <p><strong>Eligibility:</strong> visa {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason[:220] }}{% endif %}</p>
   {% for q2 in a.questions %}<p class="ask"><strong>Clarify first:</strong> {{ q2 }}</p>{% endfor %}
   {% if a.gaps %}<p><strong>Gaps to be honest about:</strong> {{ a.gaps|join("; ") }}</p>{% endif %}
