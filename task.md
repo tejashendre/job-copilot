@@ -96,7 +96,8 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 - [x] **1.15 Company names** (S; ARCH 4)
   About 3,000 Ashby and Lever boards have the board token as the company name ("ramp"). Fill names from the board's own page title or the posting's hiring-organisation data where public; never guess. Done when: rows still named by token are counted and logged before and after.
 
-- [ ] **L.1 (local, reviewer)** Common Crawl: one unreadable index block aborts the whole run; skip it, record it, continue. Re-run Workable discovery from the home network to work through the 6,152 unverified tokens.
+- [x] **L.1 (code)** Common Crawl: one unreadable index block aborts the whole run; skip it, record it, continue. (9a5a0ea)
+- [ ] **L.1 (local, Tejas)** Re-run Workable discovery from the home network to work through the 6,152 unverified tokens.
 
 - [x] **4.4 Scale to the full registry** (O; ARCH 3, 6)
   Measured run 38533375993 (14 Oct, 80 min, success): 2,911 boards, 145,792 jobs seen, 185,032 live (98,936 the run before: weekly rotation keeps adding boards' jobs; on track for 500,000+ once every board has been read). Timings: collect 1,484 s, enrich 385 s, refetch 950 s, visa 276 s, S1 1,252 s with the 20-min budget: 16,250 embedded at ~13.5 texts/s, 87,406 waiting, 107,868 jobs scored 0. Work must be bounded by what can reach the site, not by the size of the market.
@@ -117,7 +118,7 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 
 - [x] **3.1 AI router** (O; ARCH 7) Providers Groq, Gemini, Cloudflare, OpenRouter (no Mistral: terms exclude personal projects) behind one interface; per-provider daily quota ledger; failover; batching; JSON schema validation; cache by job hash. All tests mocked. (#40)
 - [x] **3.2 S2 triage + evaluation harness** (O) Requirement map per job (PROVEN / TRANSFERABLE / BRIDGEABLE / HARD-MISSING). Harness scores agreement with `eval_labels.csv`; no soft-requirement block allowed. (#42; live agreement number pending: 12 of 30 labels)
-- [ ] **3.3 S3 dossier + form pre-read** (O) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
+- [x] **3.3 S3 dossier + form pre-read** (O; 5e5243d, d8087fc, #69 Ashby) Fit map, three value-pitch options + question version, reach plan; Greenhouse `?questions=true` (verified working) and other ATS form reads; knockout detection into the visa verdict.
 
 ## Phase 4 - Automation
 - [x] **4.1** (S) `.github/workflows/collect.yml`: twice daily, runs `jobcopilot collect` (collect, enrich, visa, S0, S1), commits `data/` to the `data` branch only. Install with `pip install -e ".[match]"` and cache `.cache/fastembed` (about 0.22 GB model) and `.cache/esco`. Pass the GitHub secrets (GROQ, GEMINI, OPENROUTER, CLOUDFLARE, REED, ADZUNA, FRANCE_TRAVAIL) as env vars. Add an embedding cache keyed by job hash so unchanged jobs are not re-embedded. Security pass (Claude Security review) before enabling.
@@ -125,5 +126,13 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 ## Phase 5 - Oracle website
 - [x] **5.1** (S) Dockerfile and compose service for the site; pulls the `data` branch on a schedule; backs `events.jsonl` up daily; deploy notes in `docs/`. Deployed live on Oracle VPS with Nginx and Cloudflare SSL. (#39)
 
+## Phase 4d - Families and robustness (Nov 2026)
+- [x] **F.1** Primary job families in shadow mode (#63)
+- [x] **F.2** Keep job families from self-pruning; family reserve in publish (#66)
+- [x] **F.3** Employment Now and Direct AI Career views on the shortlist (#70)
+- [ ] **F.4** Resume emphasis by family (needs Tejas: the F5 mapping, and the verified statements for narrative C)
+- [x] **R.1** Workday 429 page retry in place (#71), digest run health (#72), publish shrink guard (#73)
+- [ ] **R.2 (VPS, Tejas)** Measure #71 on the next collect: Workday ok / failed against 19 Nov (56 ok, 393 failed) and run time
+
 ## Phase 6 - Applications
-- [ ] **6.1** Application kit, follow-up reminders, Telegram (decisions pending).
+- [x] **6.1** Application kit, follow-up reminders, Telegram (42230f2 pack, #53 long answers, #57 follow-ups in the digest).
