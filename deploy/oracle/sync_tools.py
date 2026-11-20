@@ -6,12 +6,15 @@ so the workflow needs no install step.
     sync_tools.py count-labels F.csv     "N jobs labelled (apply a, maybe m, no n), R rows"
     sync_tools.py not-shorter NEW OLD    exit 0 when NEW has at least as many non-empty lines as OLD
     sync_tools.py hours-since STAMP      whole hours since an ISO timestamp (999999 when empty or unreadable)
+    sync_tools.py publish STATUS VPS_HEALTH BRANCH_HEALTH VPS_REPORT BRANCH_REPORT
+                                         exit 0 when the VPS data should replace the data branch; prints why
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,7 +79,42 @@ def hours_since(stamp: str, now: datetime | None = None) -> int:
     return max(0, int(((now or datetime.now(timezone.utc)) - when).total_seconds() // 3600))
 
 
+def _has_text(path: Path) -> bool:
+    try:
+        return bool(path.read_text(encoding="utf-8").strip())
+    except OSError:
+        return False
+
+
+def publish_decision(status: Path, vps_health: Path, branch_health: Path, vps_report: Path,
+                     branch_report: Path) -> tuple[bool, str]:
+    """Whether the VPS data replaces the data branch. run_health.json is written when fetching ends, some
+    15 minutes before the collect finishes (20 Nov 2026: fetch done 21:18, collect done 21:34), so a sync
+    in that window would publish the old site file with an empty report, and later syncs would skip the run
+    as already published. So: never while the collect service is active, never without a report, and a
+    branch copy of the same run whose report is empty is replaced."""
+    try:
+        # `systemctl is-active` says "activating" while a oneshot collect runs, "active" for a long-running one
+        active = re.search(r"^jobcopilot-collect\.service: (?:active|activating|reloading)\b",
+                           status.read_text(encoding="utf-8"), re.M) is not None
+    except OSError:
+        active = False
+    if active:
+        return False, "the VPS collect is still running: data branch left as it is"
+    if not _has_text(vps_report):
+        return False, "the VPS collect report is empty: the run is not finished, data branch left as it is"
+    if newer(vps_health, branch_health):
+        return True, "a newer run"
+    if finished(vps_health) is not None and finished(vps_health) == finished(branch_health) and not _has_text(branch_report):
+        return True, "the same run, published before it finished (empty report on the branch)"
+    return False, "data branch already has this run or a newer one: left as it is"
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 6 and argv[0] == "publish":
+        ok, why = publish_decision(*(Path(a) for a in argv[1:]))
+        print(why)
+        return 0 if ok else 1
     if len(argv) == 3 and argv[0] == "newer":
         return 0 if newer(Path(argv[1]), Path(argv[2])) else 1
     if len(argv) == 2 and argv[0] == "age-hours":

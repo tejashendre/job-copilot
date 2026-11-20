@@ -132,7 +132,9 @@ Measured: 15,924 boards; local run 2,275 boards ok, 97,324 live jobs, 70,174 S0 
 - [x] **F.3** Employment Now and Direct AI Career views on the shortlist (#70)
 - [ ] **F.4** Resume emphasis by family (needs Tejas: the F5 mapping, and the verified statements for narrative C)
 - [x] **R.1** Workday 429 page retry in place (#71), digest run health (#72), publish shrink guard (#73)
-- [ ] **R.2 (VPS, Tejas)** Measure #71 on the next collect: Workday ok / failed against 19 Nov (56 ok, 393 failed) and run time
+- [x] **R.2** Measured #71 on the 20 Nov collect: Workday 30 ok, 325 failed (all 429). It did not help; see AUDIT_LOG.
+- [ ] **R.3** Workday: pace the total Workday volume per run (a measured change, one VPS run to check), as page retries do not clear the 429s
+- [x] **R.4** sync-oracle never publishes a run that is still being written (this PR)
 
 ## Phase 6 - Applications
 - [x] **6.1** Application kit, follow-up reminders, Telegram (42230f2 pack, #53 long answers, #57 follow-ups in the digest).
