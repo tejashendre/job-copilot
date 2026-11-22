@@ -111,14 +111,18 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --quiet --depth=1 origin data 2>/dev/null && git show FETCH_HEAD:data/run_health.json > /tmp/branch_health.json || echo '{}' > /tmp/branch_health.json
+          git show FETCH_HEAD:data/collect_report.txt > /tmp/branch_report.txt 2>/dev/null || : > /tmp/branch_report.txt
           if [ ! -s /tmp/vps/data/site_jobs.jsonl ] || [ ! -f /tmp/vps/data/run_health.json ]; then
             echo "the VPS has no published data yet: data branch left as it is" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if ! python3 deploy/oracle/sync_tools.py newer /tmp/vps/data/run_health.json /tmp/branch_health.json; then
-            echo "- data branch already has this run or a newer one: left as it is" >> "$GITHUB_STEP_SUMMARY"
+          # never a run still being written: run_health.json is saved some 15 minutes before the collect ends
+          if ! why=$(python3 deploy/oracle/sync_tools.py publish /tmp/vps/vps_status.txt /tmp/vps/data/run_health.json \
+                       /tmp/branch_health.json /tmp/vps/data/collect_report.txt /tmp/branch_report.txt); then
+            echo "- $why" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          echo "- data branch updated: $why" >> "$GITHUB_STEP_SUMMARY"
           rm -rf /tmp/data-branch
           git worktree add --detach /tmp/data-branch
           cd /tmp/data-branch

@@ -155,3 +155,38 @@ def test_collect_workflow_guards_disk_space_and_runs_current_actions():
             assert old not in body, (f.name, old)
     watch = (ROOT / "deploy/oracle/watch.sh").read_text(encoding="utf-8")
     assert "disk_low" in watch and "-mmin -1440" in watch
+
+
+def _health(tmp_path, name, finished):
+    p = tmp_path / name
+    p.write_text(json.dumps({"finished": finished}), encoding="utf-8")
+    return p
+
+
+def test_sync_never_publishes_a_run_that_is_still_being_written(tmp_path):
+    vps = _health(tmp_path, "vps.json", "2026-11-20T21:18:16+00:00")      # fetch ended, collect still running
+    branch = _health(tmp_path, "branch.json", "2026-11-20T05:40:00+00:00")
+    report, empty = tmp_path / "report.txt", tmp_path / "empty.txt"
+    report.write_text("boards: 4017 ok\n", encoding="utf-8")
+    empty.write_text("", encoding="utf-8")
+    running, done = tmp_path / "running.txt", tmp_path / "done.txt"
+    running.write_text("== units\njobcopilot-collect.service: activating, static\n", encoding="utf-8")
+    done.write_text("== units\njobcopilot-collect.service: inactive, static\n", encoding="utf-8")
+    assert sync_tools.publish_decision(running, vps, branch, report, report)[0] is False
+    assert sync_tools.publish_decision(done, vps, branch, empty, report)[0] is False     # no report yet
+    assert sync_tools.publish_decision(done, vps, branch, report, report) == (True, "a newer run")
+
+
+def test_sync_replaces_a_branch_copy_published_before_its_run_finished(tmp_path):
+    vps = _health(tmp_path, "vps.json", "2026-11-20T21:18:16+00:00")
+    same = _health(tmp_path, "branch.json", "2026-11-20T21:18:16+00:00")
+    report, empty = tmp_path / "report.txt", tmp_path / "empty.txt"
+    report.write_text("boards: 4017 ok\n", encoding="utf-8")
+    empty.write_text("", encoding="utf-8")
+    done = tmp_path / "done.txt"
+    done.write_text("jobcopilot-collect.service: inactive, static\n", encoding="utf-8")
+    ok, why = sync_tools.publish_decision(done, vps, same, report, empty)
+    assert ok and "published before it finished" in why
+    assert sync_tools.publish_decision(done, vps, same, report, report)[0] is False      # already complete
+    text = (ROOT / ".github/workflows/sync-oracle.yml").read_text(encoding="utf-8")
+    assert "sync_tools.py publish /tmp/vps/vps_status.txt" in text
