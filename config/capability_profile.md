@@ -66,3 +66,13 @@ Early-career, business-facing roles that identify operational or commercial prob
 creates value, design practical solutions, and build or coordinate AI-enabled workflows: AI deployment and
 solutions, AI transformation, implementation, and selectively forward deployed work. Analyst, Associate
 or Junior Consultant level. Never used as a filter.
+
+## Client-facing automation evidence (owner account, 27 November 2026)
+
+- Independent AI solutions work: discover business needs, decompose manual processes, specify reusable business logic and context, develop AI-assisted automation systems, evaluate outputs against requirements and customer feedback, and retain human approval at consequential steps. Do not describe the role as manual video editing or social media management.
+- Interior design client: automated content production; owner reports manual publishing and quality oversight rather than manual production. Do not infer revenue or lead attribution.
+- Career advisory: reusable Career OS methodology, structured context and evidence, LaTeX templates, personalized AI instructions and role-specific outputs for more than a dozen professionals; human judgment retained for advice and validation.
+- Wedding media: client-specific editing automation under development, based on editorial preferences and feedback; delivery and adoption not established.
+- Anonymous healthcare client: multilingual AI content workflow and sample video delivered (owner report); ongoing adoption not established. Never identify client.
+- Careers with TJ (own channel): owner reports n8n news/trend collection and search-demand ranking, coded script quality gates, AI voice, footage integration, programmatic 60 fps rendering, loudness/format checks, YouTube and Instagram analytics APIs and encrypted credential storage. Human selects every topic, approves and posts manually; nothing is scheduled. Analytics inform subsequent production rules. A shared build kit targeting lower production time is planned, not a realized saving.
+- Distinguish deterministic automation, AI-assisted development and autonomous agent orchestration; claim specific architecture only when demonstrated. No claim of enterprise-scale client deployment or unaided software engineering. These are owner-reported facts, not independently audited results.
