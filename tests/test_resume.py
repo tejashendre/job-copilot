@@ -76,8 +76,8 @@ def test_matched_work_moves_bullets_up_and_minimums_hold():
     assert len(t.kept) == 10
     tight = rs.select(CFG, "forward_deployed", matched, WEIGHTS, max_bullets=1)
     assert len(tight.kept) == 9                            # the entries' minimums win over a smaller budget
-    jc = t.bullets_for("systems", 0)                       # Job Copilot keeps its 2 minimum, testing first
-    assert len(jc) >= 2 and "920 offline tests" in jc[0].text
+    jc = t.bullets_for("systems", 0)                       # testing evidence ranks first
+    assert len(jc) >= 2 and "1,064 tests passed" in jc[0].text
     for section, sec in CFG["sections"].items():
         if section not in t.order:
             continue
@@ -124,13 +124,12 @@ def test_page_count_is_read_from_the_latex_log():
 
 
 @pytest.mark.skipif(shutil.which("pdflatex") is None, reason="needs pdflatex")
-@pytest.mark.parametrize("title", ["Forward Deployed Engineer", "Associate AI Deployment Strategist",
-                                   "Solutions Consultant", "AI Transformation Analyst"])
-def test_every_portrayal_compiles_to_one_page(tmp_path, title):
+@pytest.mark.parametrize("variant", list(CFG["variants"]))
+def test_every_portrayal_compiles_to_one_page(tmp_path, variant):
     rules = Rules(PROFILE, config.portfolio())
     every = " ".join(p for g in PROFILE["desired_work"].values() for p in g["phrases"])  # matches every group
-    job = {"id": "x", "title": title, "description": every}
-    t, _ = rs.tailor(job, assess(job, rules, "unknown").groups, out_dir=tmp_path)
+    job = {"id": "x", "title": "Preview", "description": every}
+    t, _ = rs.tailor(job, assess(job, rules, "unknown").groups, out_dir=tmp_path, variant=variant)
     assert t.pages == 1 and (tmp_path / "Resume.pdf").exists()
 
 
@@ -141,3 +140,83 @@ def test_cli_preview_writes_the_tex(tmp_path, capsys, monkeypatch):
     assert cli.main(["resume", "--title", "Forward Deployed Strategist", "--out", str(tmp_path)]) == 0
     assert (tmp_path / "preview" / "Resume.tex").exists()
     assert "forward_deployed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("family,narrative,variant", [
+    ("F1", "A", "deployment_strategist"), ("F2", "A", "deployment_strategist"),
+    ("F3", "B", "transformation"), ("F4", "B", "transformation"),
+    ("F5", "C", "research_analytics"), ("F6", "B", "transformation"),
+    ("F7", "C", "research_analytics"), ("F8", "C", "research_analytics"),
+    ("F9", "B", "transformation"),
+])
+def test_family_drives_narrative_even_when_title_disagrees(monkeypatch, family, narrative, variant):
+    from jobcopilot.match.families import Family
+    monkeypatch.setattr("jobcopilot.shortlist.focus.classify", lambda job: Family(family, "duty evidence"))
+    t, _ = rs.tailor({"title": "Uninformative title"}, {})
+    assert (t.narrative, t.variant) == (narrative, variant)
+    assert family in t.selection_reason and "duty evidence" in rs.as_text(t)
+
+
+@pytest.mark.parametrize("family", ["REVIEW", "NONE", "OUT"])
+def test_unclear_family_preserves_title_default_fallback(monkeypatch, family):
+    from jobcopilot.match.families import Family
+    monkeypatch.setattr("jobcopilot.shortlist.focus.classify", lambda job: Family(family, "unclear duties"))
+    t, _ = rs.tailor({"title": "Solutions Consultant"}, {})
+    assert t.variant == "solutions_consultant" and "fallback" in t.selection_reason
+    t, _ = rs.tailor({"title": "Unclassified vacancy"}, {})
+    assert t.variant == CFG["default"]
+
+
+@pytest.mark.parametrize("title,variant", [
+    ("AI Deployment Strategist", "deployment_strategist"),
+    ("SaaS Implementation Consultant", "solutions_consultant"),
+    ("Business Transformation Analyst", "transformation"),
+    ("Product Analyst", "research_analytics"),
+    ("Private Markets Research Analyst", "research_analytics"),
+])
+def test_representative_titles_use_real_classifier(title, variant):
+    t, source = rs.tailor({"title": title}, {})
+    assert t.variant == variant
+    assert "ESCP" in source and "Imperial College Business School" in source
+    assert "3.70/4.00" in source and "8.33/10" in source
+    assert "50" in source and "scholarship" in source
+    assert "CAPM exam scheduled December 2026" in source
+    assert "Hindi" in source and "Marathi (Native)" in source
+    assert "Outlier.AI" in source
+
+
+def test_evidence_corrections_and_research_emphasis():
+    for file in [config.CONFIG_DIR / "resume.yaml", config.CONFIG_DIR / "capability_profile.md",
+                 config.CONFIG_DIR / "portfolio.yaml", rs.MASTER]:
+        text = file.read_text()
+        assert "48 to 24" not in text and "QA-rated" not in text and "100% SLA" not in text
+    t, _ = rs.tailor({"title": "Product Analyst"}, {})
+    pitchbook = t.bullets_for("experience", 1)
+    assert "3,000+" in pitchbook[0].text
+    assert "8-14" in pitchbook[1].text
+    assert all(b.text in _bullets() for b in t.kept)
+    assert "estimated opportunity" in " ".join(_bullets())
+
+
+def test_explicit_variant_override_is_explained():
+    t, _ = rs.tailor({"title": "Product Analyst"}, {}, variant="forward_deployed")
+    assert t.variant == "forward_deployed" and "override" in t.selection_reason
+
+
+def test_native_indian_languages_already_pass_existing_eligibility_rules():
+    from jobcopilot.match.s0 import S0Rules
+    rules = S0Rules()
+    assert rules.own_levels["hi"] >= 7 and rules.own_levels["mr"] >= 7
+
+
+def test_current_owner_master_resolves_titles_dates_and_languages():
+    entries = CFG["sections"]["experience"]["entries"]
+    assert "Morningstar Development Program Associate" in entries[1]["meta"]
+    assert entries[2]["heading"] == "Independent AI & Business Solutions Consultant"
+    assert entries[2]["date"] == "Jan 2025 to Present"
+    assert entries[2]["place"] == "India / Remote"
+    assert "AI Output Evaluator and Trainer" in entries[3]["heading"]
+    languages = next(line["text"] for line in CFG["skills"]["lines"] if line["label"] == "Languages")
+    assert "German (A1-A2)" in languages
+    assert "Hindi & Marathi (Native)" in languages
+    assert "measurement basis unconfirmed" in rs.MASTER.read_text()

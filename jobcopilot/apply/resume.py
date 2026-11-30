@@ -2,7 +2,7 @@
 
 Source: config/resume.yaml (Tejas's own lines) and the preamble of resume/master_resume.tex (layout).
 For one job it:
-  1. picks how Tejas is portrayed (a `variant`: headline, summary, section order) from the job title;
+  1. picks how Tejas is portrayed (a `variant`: headline, summary, section order) from the classified family, with a title fallback;
   2. ranks every bullet by the desired-work groups the posting matched (config/target_profile.yaml);
   3. keeps each entry's `min` bullets, fills up to `max_bullets`, orders bullets inside an entry by rank;
   4. renders LaTeX and, when pdflatex is installed, compiles it and drops the lowest-ranked bullet until the
@@ -49,6 +49,23 @@ def pick_variant(title: str, cfg: dict) -> str:
     return str(cfg.get("default") or next(iter(cfg.get("variants") or {"": 0})))
 
 
+def choose_variant(job: dict, cfg: dict, override: str | None = None) -> tuple[str, str]:
+    """Family selects the narrative. Title refines A, or supplies the legacy fallback."""
+    from jobcopilot.shortlist.focus import classify
+
+    if override in cfg.get("variants", {}):
+        return override, "Explicit variant override"
+    family = classify(job)
+    mapping = (cfg.get("family_narratives") or {}).get(family.primary)
+    title_choice = pick_variant(job.get("title", ""), cfg)
+    if not mapping:
+        return title_choice, f"Title/default fallback for {family.primary}: {family.reason}"
+    candidates = {name: spec for name, spec in cfg["variants"].items() if spec.get("narrative") == mapping}
+    default = cfg["narrative_defaults"][mapping]
+    choice = pick_variant(job.get("title", ""), {"variants": candidates, "default": default})
+    return choice, f"{family.primary} selects narrative {mapping}: {family.reason}"
+
+
 @dataclass
 class Bullet:
     section: str
@@ -70,6 +87,8 @@ class Tailored:
     matched: list[str] = field(default_factory=list)
     pages: int | None = None
     note: str = ""
+    narrative: str = ""
+    selection_reason: str = ""
 
     def bullets_for(self, section: str, entry: int) -> list[Bullet]:
         return sorted((b for b in self.kept if b.section == section and b.entry == entry),
@@ -94,8 +113,11 @@ def select(cfg: dict, variant: str, matched: dict[str, int], weights: dict[str, 
         if not sec:
             continue
         for e, entry in enumerate(sec.get("entries") or []):
-            bs = [Bullet(section, e, i, b["text"], _score(b.get("groups"), matched, weights))
-                  for i, b in enumerate(entry.get("bullets") or [])]
+            bs = []
+            for i, b in enumerate(entry.get("bullets") or []):
+                score = _score(b.get("groups"), matched, weights)
+                score += float((b.get("emphasis") or {}).get(spec.get("narrative", ""), 0))
+                bs.append(Bullet(section, e, i, b["text"], score))
             bs.sort(key=lambda b: (-b.score, b.index))
             keep = min(int(entry.get("min", 1)), len(bs))
             must += bs[:keep]
@@ -219,8 +241,10 @@ def tailor(job: dict, matched: dict[str, int], *, out_dir: Path | None = None, c
     cfg = cfg or load()
     profile = profile or config.target_profile()
     weights = {g: float(s.get("weight", 1)) for g, s in (profile.get("desired_work") or {}).items()}
-    name = variant if variant in (cfg.get("variants") or {}) else pick_variant(job.get("title", ""), cfg)
+    name, reason = choose_variant(job, cfg, variant)
     t = select(cfg, name, matched or {}, weights)
+    t.narrative = cfg["variants"][name].get("narrative", "")
+    t.selection_reason = reason
     source = render(t, cfg)
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -241,7 +265,7 @@ def tailor(job: dict, matched: dict[str, int], *, out_dir: Path | None = None, c
 
 def as_text(t: Tailored) -> str:
     """A short plain summary of what was chosen, for the pack page and the CLI."""
-    lines = [f"Resume variant: {t.label} ({t.variant})", f"Headline: {t.headline}",
+    lines = [f"Resume variant: {t.label} ({t.variant})", f"Headline: {t.headline}", f"Narrative: {t.narrative}", f"Selection: {t.selection_reason}",
              f"Matched work: {', '.join(t.matched) or 'none'}", f"Bullets kept: {len(t.kept)}, left out: {len(t.dropped)}"]
     if t.pages is not None:
         lines.append(f"Pages: {t.pages}")
