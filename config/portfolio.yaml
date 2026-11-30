@@ -19,7 +19,7 @@ projects:
     covers: [integration, prototyping, testing_oversight, process_transformation]
     link: https://github.com/tejashendre/job-copilot
     claim_limit: Personal system built with AI coding assistance. Not a customer deployment. The repository is private (portfolio audit, 18 Nov 2026), so outreach must not link it until a public README or build log exists.
-    statement: "I built Job Copilot, a live system that reads 21,552 employer job boards every day, scores each job against my profile and drafts application material, directing AI coding agents and accepting every change against 920 automated tests."
+    statement: "I built Job Copilot, a live system that uses an employer-board registry and daily collection, scores each job against my profile and drafts application material, directing AI coding agents and reviewing acceptance checks; the November 2026 snapshot recorded 1,064 tests passed."
 
   - id: dictate_local
     name: Dictate Local (offline speech-to-text)
@@ -50,8 +50,8 @@ projects:
     evidence_type: employment
     covers: [customer_discovery, value_roi, testing_oversight]
     link: null
-    claim_limit: Research and source-quality work, 99 to 100% QA-rated. Not a sales or presales role.
-    statement: "At PitchBook (March 2023 to August 2024) I researched more than 3,000 companies, resolved conflicting sources and held 99 to 100% QA-rated quality, and cut my own profile processing from about 25-30 to 5-8 minutes with AI-assisted source discovery and human verification."
+    claim_limit: Research and source-quality work, Owner-reported individual research quality of 99-100%; measurement basis unconfirmed. Not a sales or presales role.
+    statement: "At PitchBook (March 2023 to August 2024) I researched more than 3,000 companies, resolved conflicting sources and reported individual research quality of 99-100% (measurement basis unconfirmed), and cut my own profile processing from about 25-30 to 5-8 minutes with AI-assisted source discovery and human verification."
 
   - id: focuslock
     name: FocusLock (focus-session browser extension)
@@ -97,12 +97,12 @@ projects:
     statement: ""   # unverified: nothing may be written from it
 
   - id: n8n_automations
-    name: n8n automations (self-hosted n8n platform; supply-chain reconciliation, private-capital pipeline, competitor, markets, content and application-tracker workflows)
-    evidence_type: unverified
-    covers: [integration, process_transformation]
+    name: Self-hosted automation platform
+    evidence_type: independent_system
+    covers: [integration, process_transformation, testing_oversight]
     link: null
-    claim_limit: Personal workflows with demo videos on the V2 portfolio branch, working per owner, except supply-chain reconciliation (NOT WORKING, not completed). Private-capital pipeline live and working per owner (18 Nov 2026), but the portfolio audit of the same day lists audit gaps still open; settle before citing it. Not in the approved capability profile yet.
-    statement: ""   # unverified: nothing may be written from it
+    claim_limit: Owner-authorized platform evidence, 30 Nov 2026. Independent system built with extensive AI coding assistance. Specific supply-chain and private-capital workflow audit gaps remain unverified.
+    statement: "I directed a self-hosted n8n and PostgreSQL platform on Oracle Cloud with Cloudflare Tunnel/Access, token-protected MCP exposing seven workflows, backups, a restore drill and database migration with rollback."
 
   - id: ai_video_pipeline
     name: AI Video Pipeline (script to finished video, with a local MCP server)
@@ -159,3 +159,19 @@ projects:
     link: null
     claim_limit: Tejas's own channel, one episode so far (portfolio audit, 18 Nov 2026). Never present it as an audience or a business result. Not in the approved capability profile yet.
     statement: ""   # unverified: nothing may be written from it
+
+  - id: interior_design_workflow
+    name: Interior design media workflow
+    evidence_type: independent_client
+    covers: [customer_discovery, integration, testing_oversight, implementation]
+    link: null
+    claim_limit: Owner-authorized project-based client work, 30 Nov 2026, with automated checks and client review. No enterprise deployment or realized ROI claim.
+    statement: "I developed an interior design workflow processing 114 source assets into 45 reels and 11 carousels, with automated media checks and client review mechanisms."
+
+  - id: trend_samjho
+    name: Trend Samjho
+    evidence_type: independent_system
+    covers: [integration, testing_oversight, process_transformation]
+    link: null
+    claim_limit: Independent content system with manual publishing, owner-authorized 30 Nov 2026. No customer deployment or audience outcome claim.
+    statement: "I directed scheduled research collection and agent-assisted multilingual production for Trend Samjho, with coded quality checks, human approvals and manual publishing."
