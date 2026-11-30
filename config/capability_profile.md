@@ -96,9 +96,23 @@ or Junior Consultant level. Never used as a filter.
 - Education: ESCP GPA 3.70/4.00, French Grade de Master / DEAMIE; University of Mumbai BMS Finance,
   CGPA 8.33/10; Imperial College Business School Summer School, 2021, 50% scholarship.
 - CAPM exam scheduled December 2026, not earned. Hindi and Marathi native, English C2, Spanish B1,
-  French A1. German proficiency conflict (A2 versus A1 to A2) remains for owner confirmation.
+  French A1. German A1-A2 per current owner-supplied master resume.
 - Academic ESCP team business case: projected EUR 1.6B net benefit across 45M customers, not achieved.
 
 Primary direction: AI Solutions & Implementation, with immediate business-facing employment pathways
 and a long-term AI deployment career in Europe. Graduate, Analyst, Junior, Associate and appropriately
 scoped Consultant roles. Concurrent study, consulting and contracts never sum to full-time tenure.
+
+## Current master resume reconciliation (30 November 2026)
+
+Owner supplied Tejas_Hendre_Master_Resume.tex as the current master. It confirms independent AI &
+business solutions consulting, India / Remote, January 2025 to Present, concurrent and project-based;
+PitchBook title Data Analyst / Morningstar Development Program Associate; and Outlier title AI Output
+Evaluator and Trainer. German is A1-A2. Earlier internships retain the combined 2022-23 date.
+
+Additional owner-reported evidence in that source remains explicitly scoped: wedding first-cut
+prototype, 11 films and 391 shots; Trend Samjho, 20 feeds, 9-language subtitles and 700+ Python test
+functions; platform SSH key rotation. Academic team cases remain projected or modelled: Telecom AdTech
+EUR 29M annual savings, Inditex 14% inventory-turnover improvement, BAnCLUBS 50% decision-time reduction.
+These project figures are owner-reported source statements, not independently measured customer results.
+The reported 99-100% individual research quality retains its unconfirmed measurement basis.

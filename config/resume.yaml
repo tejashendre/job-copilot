@@ -210,7 +210,7 @@ sections:
           C: 8
     - heading: Data Analyst | **PitchBook Data, a Morningstar company**
       place: Mumbai, India
-      meta: Private Markets Data & Intelligence
+      meta: Morningstar Development Program Associate | Private Markets Data & Intelligence
       date: Mar 2023 to Aug 2024
       min: 2
       bullets:
@@ -241,9 +241,9 @@ sections:
         - testing_oversight
         emphasis:
           C: 8
-    - heading: Independent Career Strategy Consultant | Independent Practice
-      place: Madrid - Berlin / Remote
-      date: Jan 2025 to Mar 2026
+    - heading: Independent AI & Business Solutions Consultant
+      place: India / Remote
+      date: Jan 2025 to Present
       bullets:
       - text: Advised **12+ professionals** through requirements discovery, evidence structuring, role targeting
           and document-grounded AI workflows; developed reusable LaTeX resume frameworks and client-operated application
@@ -252,8 +252,14 @@ sections:
         - customer_discovery
         - solution_design
         - implementation
+      - text: Developed an interior-design content workflow processing **114 source assets into 45 reels and 11
+          carousels**, with automated media checks and client review.
+        groups:
+        - implementation
+        - integration
+        - testing_oversight
       meta: Project-based independent consulting, concurrent where applicable
-    - heading: LLM Output Evaluator | Outlier.AI
+    - heading: AI Output Evaluator and Trainer | Outlier.AI
       meta: Contract
       date: Oct 2024 to Feb 2025
       bullets:
@@ -298,7 +304,7 @@ skills:
     - process_transformation
     - value_roi
   - label: Languages
-    text: English (C2), Hindi & Marathi (Native), Spanish (B1), German (A2), French (A1)
+    text: English (C2), Hindi & Marathi (Native), Spanish (B1), German (A1-A2), French (A1)
     groups: []
 education:
   title: Education

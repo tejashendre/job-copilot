@@ -45,11 +45,21 @@ weights affect resume bullet ordering only.
 - Earlier internship titles have no corrected replacements or individual dates in the supplied evidence.
   Retain Nestle Corporate Affairs & Sustainability Intern and Infra.Market Category Management Intern,
   with the existing combined 2022 to 2023 date. Confirm exact titles and dates before changing them.
-- German is A2 in resume.yaml/preferences and A1 to A2 in the master. Retain each existing source value
-  pending confirmation. No change to eligibility policy.
 - Individual quality measurement basis remains unconfirmed. No defined QA pass-rate claim.
-- Advisory end date is March 2026 in the resume, while the profile says since January 2025. Retain
-  existing dated history pending confirmation of the current end date.
+
+## Current owner-supplied master (30 November 2026)
+
+The supplied Tejas_Hendre_Master_Resume.tex supersedes the earlier master body and layout.
+Its layout preamble now drives generated resumes. One editorial adjustment retains the earlier owner's
+explicit quality-measurement caveat in place of the new file's unexplained "individual QA" wording.
+The original uploaded file remains intact.
+
+It resolves consulting through Present, India / Remote, German A1-A2, PitchBook's Data Analyst /
+Morningstar Development Program Associate title and Outlier's AI Output Evaluator and Trainer title.
+Resume configuration and the profile now agree with those statements. The internships retain their
+combined 2022-23 date; individual dates remain unconfirmed. Native Hindi and Marathi remain recorded.
+The eligibility preference file retains its existing German value because eligibility changes require
+a separate measured slice. New project figures remain owner-reported and projected/modelled where stated.
 
 ## Verification
 

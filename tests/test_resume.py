@@ -207,3 +207,16 @@ def test_native_indian_languages_already_pass_existing_eligibility_rules():
     from jobcopilot.match.s0 import S0Rules
     rules = S0Rules()
     assert rules.own_levels["hi"] >= 7 and rules.own_levels["mr"] >= 7
+
+
+def test_current_owner_master_resolves_titles_dates_and_languages():
+    entries = CFG["sections"]["experience"]["entries"]
+    assert "Morningstar Development Program Associate" in entries[1]["meta"]
+    assert entries[2]["heading"] == "Independent AI & Business Solutions Consultant"
+    assert entries[2]["date"] == "Jan 2025 to Present"
+    assert entries[2]["place"] == "India / Remote"
+    assert "AI Output Evaluator and Trainer" in entries[3]["heading"]
+    languages = next(line["text"] for line in CFG["skills"]["lines"] if line["label"] == "Languages")
+    assert "German (A1-A2)" in languages
+    assert "Hindi & Marathi (Native)" in languages
+    assert "measurement basis unconfirmed" in rs.MASTER.read_text()
