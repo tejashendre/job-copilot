@@ -1,0 +1,122 @@
+
+== time and code
+2026-12-05T16:26:57Z
+code: 9f67858 (2026-11-21T01:40:50+05:30)
+
+== machine
+ 16:26:57 up 187 days, 23:49,  0 users,  load average: 1.94, 2.02, 1.88
+               total        used        free      shared  buff/cache   available
+Mem:            23Gi       3.8Gi       7.0Gi       147Mi        12Gi        19Gi
+Swap:             0B          0B          0B
+/dev/sda1        49G   14G   35G  28% /
+
+== units
+jobcopilot-site.service: active, enabled
+jobcopilot-collect.timer: active, enabled
+jobcopilot-collect.service: inactive, static
+jobcopilot-backup.timer: active, enabled
+jobcopilot-watch.timer: active, enabled
+nginx.service: active, enabled
+NEXT                        LEFT      LAST                        PASSED   UNIT                     ACTIVATES
+Sat 2026-12-05 16:32:36 UTC 5min left Sat 2026-12-05 16:17:36 UTC 9min ago jobcopilot-watch.timer   jobcopilot-watch.service
+Sun 2026-12-06 03:41:00 UTC 11h left  Sat 2026-12-05 03:41:12 UTC 12h ago  jobcopilot-backup.timer  jobcopilot-backup.service
+Sun 2026-12-06 05:20:06 UTC 12h left  Sat 2026-12-05 05:18:05 UTC 11h ago  jobcopilot-collect.timer jobcopilot-collect.service
+last collect result: Result=success ExecMainExitTimestamp=Sat 2026-12-05 06:50:04 UTC ExecMainStatus=0 
+
+== site
+container: jobcopilot-site-1 Up 2 weeks (healthy);
+direct  http://127.0.0.1:8000/healthz -> 200
+direct  http://127.0.0.1:8000/login   -> 200
+nginx   http://jobs.tejashendre.com/healthz (port 80)   -> 200
+nginx   https://jobs.tejashendre.com/healthz (port 443) -> 200
+public  https://jobs.tejashendre.com/healthz            -> 403
+certificate served on 443 for jobs.tejashendre.com:
+  subject=CN = ai-quant-trader.duckdns.org
+  issuer=C = US, O = Let's Encrypt, CN = YR2
+  notAfter=Feb 26 10:06:38 2027 GMT
+  X509v3 Subject Alternative Name: 
+      DNS:ai-quant-trader.duckdns.org
+nginx server_name lines:
+        1     listen 443 ssl;
+        2     listen 443 ssl; # managed by Certbot
+        3     listen 80;
+        1     listen [::]:443 ssl;
+        1     listen [::]:80;
+        2     server_name ai-quant-trader.duckdns.org;
+        2     server_name jobs.tejashendre.com;
+        2     server_name trader.tejashendre.com;
+        1     ssl_certificate /etc/letsencrypt/live/ai-quant-trader.duckdns.org/fullchain.pem;
+        1     ssl_certificate /etc/letsencrypt/live/ai-quant-trader.duckdns.org/fullchain.pem; # managed by Certbot
+        1     ssl_certificate /etc/letsencrypt/live/trader.tejashendre.com/fullchain.pem; # managed by Certbot
+nginx -t: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok nginx: configuration file /etc/nginx/nginx.conf test is successful 
+site log (last 15 lines):
+  site-1  | INFO:     127.0.0.1:53508 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     172.22.0.1:41996 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:58964 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:35724 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:34276 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:60438 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:42308 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:39848 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:38358 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:56524 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     127.0.0.1:50162 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     172.22.0.1:54798 - "GET /healthz HTTP/1.1" 200 OK
+  site-1  | INFO:     172.22.0.1:54804 - "GET /login HTTP/1.1" 200 OK
+  site-1  | INFO:     172.22.0.1:54814 - "GET /healthz HTTP/1.0" 200 OK
+  site-1  | INFO:     172.22.0.1:54824 - "GET /healthz HTTP/1.0" 200 OK
+
+== data and state
+data/site_jobs.jsonl: 29363582 bytes, modified 2026-12-05 06:48:28, 10126 lines
+data/run_health.json: 47921 bytes, modified 2026-12-05 06:27:56, 462 lines
+data/collect_report.txt: 51214 bytes, modified 2026-12-05 06:49:52, 418 lines
+data/jobs_live.jsonl: 699278503 bytes, modified 2026-12-05 06:46:37, 599376 lines
+state/eval_labels.csv: 26262 bytes, modified 2026-11-26 11:01:38, 110 lines
+state/events.jsonl: 3887 bytes, modified 2026-12-04 11:59:15, 39 lines
+newest backup: jobcopilot-20261205.tar.gz
+keys set in .env (names only): ADZUNA_APP_ID ADZUNA_APP_KEY FRANCE_TRAVAIL_CLIENT_ID FRANCE_TRAVAIL_CLIENT_SECRET FRANCE_TRAVAIL_SCOPE NAV_FEED_TOKEN GROQ_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY JOBCOPILOT_SITE_USER JOBCOPILOT_SITE_PASSWORD JOBCOPILOT_EVENTS_PATH TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID 
+
+== last collect report
+boards:   4265 ok, 373 failed
+feeds:    9 ok, 0 failed, 2525 jobs
+skipped:  1 keyed feeds (reed: missing REED_API_KEY)
+merge:    260081 seen, 599376 live, 13692 closed
+enrich:   331951 jobs, 15977 enriched, 315974 from cache
+s0:       158713 pass, 440663 dropped (engineering 38497, internship 16337, language 12396, low_rank 138711, market 51135, regulated 10738, stale 172849)
+descriptions: 3415 refetched, 320 failed, 66248 pending, 170726 not needed (S0 drop)
+visa:     OPEN 215, CHECK 157925, CLOSED 573 (S0 pass only; 324 with a knockout question on the form)
+reposts:  60465 jobs flagged
+prerank:  218594 S0-pass jobs ranked, top 15000 sent to S1 (s1.max_embed_candidates 15000)
+s1:       15000 scored by embeddings, 203594 keep the pre-rank score (0 of them wait for embedding)
+learn:    106 labels and decisions: 17 liked roles, 47 disliked roles, 2 companies avoided, 2 wanted; level penalties: executive -0.16, senior -0.15; 2031 jobs ranked higher, 56920 lower
+tiers:    1748 boards tier 1
+site:     10126 jobs in site_jobs.jsonl
+families: F1 1574, F2 5559, F3 4528, F4 2008, F5 1259, F6 3722, F7 2904, F8 477, F9 6751, NONE 119074, OUT 9772, REVIEW 1085 (live S0 pass; 5333 kept from self-pruning by their family; 38766 repeated texts classified once)
+memory:   peak 3.2 GB
+
+== collect journal (last 25 lines)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   relevant but not shown: Founding Enterprise BDR | France at telli (SKIP, score 0.17)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   relevant but not shown: Revenue Operations at Youtrust (SKIP, score 0.03)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   relevant but not shown: Account Manager:in - Vertriebsaußendienst in München at Momo Medical (SKIP, score 0.00)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   shown but labelled no: Engineering Manager – Enterprise Data Engineering at PlayStation Global (REVIEW / CLARIFY, score 0.20)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   shown but labelled no: Director of Product Management, Observability at Elastic (REVIEW / CLARIFY, score 0.20)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   shown but labelled no: Principal Product Manager Agents and Context - Elasticsearch at Elastic (REVIEW / CLARIFY, score 0.20)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   shown but labelled no: Senior Director, Platform Experience at Flagship Pioneering, Inc. (REVIEW / CLARIFY, score 0.33)
+Dec 05 06:49:52 quant-bot-vcn flock[1339415]:   shown but labelled no: Outcomes Architect, Nordics (Customer Success) at Notion (REVIEW / CLARIFY, score 0.27)
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: Job Copilot 2026-12-05: 4745 roles on the shortlist in every market, 140 APPLY NOW, 170 new today.
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - APPLY NOW [watched employer]: Senior Solutions Engineer at Databricks (IN) https://databricks.com/company/careers/open-positions/job?gh_jid=8972004002
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - APPLY NOW [watched employer]: Senior Software Development Engineer in Test at Okta (IN) https://www.okta.com/company/careers/opportunity/8440234?gh_jid=8440234
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: AI Solutions Architect - Agentic Analytics at GoodData.AI (CZ) https://jobs.ashbyhq.com/gooddata/17656662-9dac-407c-95e5-709c939a2b4b
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Solutions Architect at C5MI Insight (US) https://job-boards.greenhouse.io/c5miinsightllc/jobs/4458916009
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Solution Engineer – AI & Digital Innovation at Capco (CA) https://job-boards.greenhouse.io/capco/jobs/8447744
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Deployment Strategist - AMER Industries at Databricks (US) https://databricks.com/company/careers/open-positions/job?gh_jid=8968108002
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Partner Technical Enablement at Mistral AI (FR) https://jobs.ashbyhq.com/mistral.ai/321b7fea-9434-43e9-a88f-c5dc6297efa8
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Engagement Services Manager at Samsara (US) https://www.samsara.com/company/careers/roles/8439709?gh_jid=8439709
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Pre-Sales Solutions Consultant, Workforce Intelligence and AI Impact (US) at One Model (US) https://job-boards.greenhouse.io/onemodel/jobs/5309262007
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Technical Architect - ICAM Identity Governance and Administration at 49 Solutions (CA) https://apply.workable.com/j/1D393DD518
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Operations Solution Architect at Accenture Federal Services (US) https://boards.greenhouse.io/accenturefederalservices/jobs/4733450006?gh_jid=4733450006
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: - REVIEW / CLARIFY [watched employer]: Consultant at Legion (US) https://job-boards.greenhouse.io/legion/jobs/8201060003
+Dec 05 06:50:03 quant-bot-vcn flock[1339415]: Run health: workday: 98 boards read, 316 failed.
+Dec 05 06:50:04 quant-bot-vcn flock[1339415]: sent
+Dec 05 06:50:04 quant-bot-vcn systemd[1]: jobcopilot-collect.service: Deactivated successfully.
+Dec 05 06:50:04 quant-bot-vcn systemd[1]: Finished Job Copilot daily collect (collect, enrich, visa, S0, S1, publish site file).
