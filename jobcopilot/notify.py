@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote, urlencode
 
 import httpx
 
@@ -78,6 +79,9 @@ def run_health(data_dir: Path, now: datetime) -> list[str]:
 
 def digest(data_dir: Path, today: str) -> str:
     """Today's shortlist in a few lines: counts, then the jobs first seen today."""
+    from datetime import date
+
+    from jobcopilot.apply import daily, followup
     from jobcopilot.shortlist import build as sb
     from jobcopilot.shortlist.rules import APPLY_NOW
 
@@ -97,30 +101,39 @@ def digest(data_dir: Path, today: str) -> str:
                 d = learned.delta(Job.from_dict(j))
                 if d:
                     boost[j["id"]] = d
-    rows = sb.rows(view["assessed"], view["rules"], boost=boost)
+    events = store.read_events(store.events_path())
+    decisions = store.latest_decisions(events)
+    hidden = {job_id for job_id, action in decisions.items() if action in ("applied", "skipped")}
+    rows = sb.rows(view["assessed"], view["rules"], boost=boost, hidden=hidden)
     watch = watchlist.load(data_dir)
     new = [(j, a) for j, a, _ in rows if str(j.get("first_seen") or "")[:10] == today]
     apply_now = sum(1 for _, a, _ in rows if a.klass == APPLY_NOW)
+    notify_prefs = config.preferences().get("notify") or {}
+    site = (os.environ.get("JOBCOPILOT_SITE_URL") or notify_prefs.get("site_url") or "").rstrip("/")
     lines = [f"Job Copilot {today}: {len(rows)} roles on the shortlist in every market, {apply_now} APPLY NOW, {len(new)} new today."]
+    try:
+        local_day = date.fromisoformat(today)
+    except ValueError:
+        local_day = None
+    if local_day:
+        progress = daily.progress(events, local_day)
+        status = "Goal complete." if progress.complete else "Open Job Copilot, choose a role, and mark it I applied after submitting."
+        lines.append(f"{progress.summary} (IST). Goal met on {progress.days_met} of the last 7 days. {status}")
+        if site:
+            lines.append(f"{site}{daily.SHORTLIST_PATH}")
     # a new role at an employer on the watchlist comes first: that is the same-day signal
     new.sort(key=lambda p: f"{p[0].get('ats')}:{p[0].get('board')}".lower() not in watch)
     for j, a in new[:12]:
         mark = " [watched employer]" if f"{j.get('ats')}:{j.get('board')}".lower() in watch else ""
-        lines.append(f"- {a.klass}{mark}: {j.get('title')} at {j.get('company')} ({j.get('country')}) {j.get('url')}")
+        link = j.get("url")
+        if site:
+            link = f"{site}/jobs/{quote(j['id'], safe='')}/pack?" + urlencode({"back": daily.SHORTLIST_PATH})
+        lines.append(f"- {a.klass}{mark}: {j.get('title')} at {j.get('company')} ({j.get('country')}) {link}")
     # follow-ups due today from the reach plan (day 5 and day 12): a reminder to Tejas, nothing is sent
-    from datetime import date
-
-    from jobcopilot.apply import followup
-
-    events = store.read_events(store.events_path())
-    try:
-        due = followup.due_today(events, store.latest_decisions(events), date.fromisoformat(today))
-    except ValueError:
-        due = []
+    due = followup.due_today(events, decisions, local_day) if local_day else []
     if due:
         lines.append(f"Follow-ups due today ({len(due)}), drafts only, you send them:")
         lines += [f"- {r['title']} at {r['company']} (applied {r['on']}, day {r['days']})" for r in due[:12]]
-    site = os.environ.get("JOBCOPILOT_SITE_URL", "").rstrip("/")
     if site:
         lines.append(f"{site}/shortlist")
         if due:

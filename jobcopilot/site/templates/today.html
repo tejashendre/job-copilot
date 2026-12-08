@@ -27,6 +27,7 @@ form { display: inline; } button { cursor: pointer; } input[name=reason] { width
 </head>
 <body>
 {% set active = active or "today" %}{% include "_nav.html" %}
+{% include "_daily.html" %}
 <h1>All jobs</h1>
 <p class="meta">
 {% if nothing_new %}Nothing new since your last visit ({{ since }}), so this is every undecided job{% elif show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}

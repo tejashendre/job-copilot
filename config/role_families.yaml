@@ -29,11 +29,20 @@ families:
     scope: "Deploying AI systems with and for customers or internal teams: discovery, configuring agents, integrations, pilots, adoption."
     title_phrases: [forward deployed, deployment strategist, ai deployment, ai solutions, ai solution, ai implementation,
       ai consultant, ai transformation, applied ai, ai strategist, ai adoption, generative ai consultant, genai consultant,
-      ai automation, ai enablement, ai success, ai builder, ai integration, ai operations, ai agents]
-    ambiguous_titles: [deployment specialist, deployment manager, deployment engineer]
+      ai automation, ai enablement, ai success, ai builder, ai integration, ai operations, ai agents,
+      llm solutions, generative ai solutions, genai solutions, agentic ai consultant, ai delivery,
+      ai onboarding, ai professional services]
+    # Explicit deployment titles take precedence over general implementation language in the same posting.
+    priority_title_phrases: [llm deployment, llm implementation, genai implementation, generative ai implementation,
+      gen ai implementation, copilot implementation, agent deployment]
+    ambiguous_titles: [deployment specialist, deployment manager, deployment engineer, customer deployment,
+      customer delivery, technical delivery, delivery consultant, transformation analyst, automation consultant]
     duty_phrases: [ai deployment, deploy ai, deploying ai, ai implementation, implement ai, ai adoption, ai use cases,
       ai use case, ai agents, configure agents, agentic workflows, llm applications, generative ai solutions,
-      ai pilots, ai rollout, ai solutions for customers]
+      ai pilots, ai rollout, ai solutions for customers, deploy copilots, copilot rollout, configure ai agents,
+      agent rollout, agent deployment, llm integration, deploy llm applications, productionise ai,
+      productionize ai, deploy generative ai, implement generative ai, customer ai pilots, ai readiness,
+      ai proof of concept, ai workflow automation, deploy ai workflows, ai change management]
 
   F2:
     name: "Software Solutions & Customer Implementation"

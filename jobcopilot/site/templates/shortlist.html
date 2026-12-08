@@ -37,6 +37,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
 </head>
 <body>
 {% include "_nav.html" %}
+{% include "_daily.html" %}
 <div class="tabs" role="tablist" aria-label="Market">
 {% for key, name in markets %}<a href="{{ link(market=key if key != 'europe' else '', country='', page='') }}"{% if key == market %} class="on"{% endif %}>{{ name }}</a>{% endfor %}
 </div>

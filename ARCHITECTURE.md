@@ -303,6 +303,9 @@ presales titles are F2 and never caught by the sales exclusion; an ambiguous tit
 with a duty of that family; the highest score wins only when strictly ahead and backed by a title phrase or
 `duty_min` duty phrases; a tie among families with such evidence is REVIEW; thinner evidence is NONE.
 
+An explicit AI deployment title from `priority_title_phrases` outweighs ordinary implementation keywords.
+Title exclusions still apply first. Direct AI Career ranks F1 first within each application class.
+
 Shadow run on the published file of 18 Nov 2026 (7,823 jobs; descriptions cut to 1,500 characters there):
 F1 343, F2 1,289, F3 344, F4 163, F5 176, F6 178, F7 210, F8 13, F9 312, REVIEW 228, NONE 3,760, OUT 807.
 682 jobs with a family are not shown by today's shortlist (531 of them SKIP; 144 with early-career
@@ -419,6 +422,10 @@ Form questions pre-read for more ATSs, optional Playwright fill that stops befor
 Records which CV and answers went where.
 
 ## 9. Logger (M10)
+
+The portal and daily Telegram digest show progress toward `applications.daily_target` in India time.
+Only the first recorded application for each job counts. The seven-day total includes today.
+The daily goal links to Direct AI Career across all markets.
 
 `events.jsonl`, append-only (a `shown` event with no job_id marks a Today visit; Today shows jobs first seen after the last one): seen, judged, shown, skipped(reason), saved, applied,
 form_question, contacted, replied, interview, rejected(stage, reason), offer, gap_found. A decision's

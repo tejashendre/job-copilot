@@ -319,6 +319,24 @@ def test_shortlist_needs_login(shortlist_client):
     assert shortlist_client.get("/shortlist").status_code == 401
 
 
+def test_daily_goal_counts_confirmed_applications_on_the_india_calendar(shortlist_client, monkeypatch):
+    from jobcopilot.site import store
+
+    monkeypatch.setattr(store, "now_iso", lambda: "2026-12-07T18:29:59Z")
+    shortlist_client.post("/jobs/open/apply", auth=AUTH)
+    monkeypatch.setattr(store, "now_iso", lambda: "2026-12-07T18:30:00Z")
+    shortlist_client.post("/jobs/open/apply", auth=AUTH)  # a retry cannot earn a second day
+    shortlist_client.post("/jobs/check/save", auth=AUTH)
+    body = shortlist_client.get("/shortlist", auth=AUTH).text
+    assert "0 of 1 applications today" in body
+    assert "1 of the last 7 days" in body
+    shortlist_client.post("/jobs/check/apply", auth=AUTH)
+    shortlist_client.post("/jobs/check/apply", auth=AUTH)
+    body = shortlist_client.get("/applied", auth=AUTH).text
+    assert "1 of 1 applications today" in body
+    assert "2 of the last 7 days" in body
+
+
 def test_shortlist_shows_europe_matches_with_class_and_employer_link(shortlist_client):
     html = shortlist_client.get("/shortlist", auth=AUTH).text
     assert "Implementation Manager" in html and "Implementation Consultant" in html
