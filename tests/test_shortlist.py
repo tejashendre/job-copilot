@@ -227,3 +227,17 @@ def test_entry_level_roles_sort_first_inside_a_class(rules):
     assessed = [(j, assess(j, rules, "confirmed_right_to_work")) for j in jobs]
     ids = [j["id"] for j, _, _ in sb.rows(assessed, rules, classes=(APPLY_NOW, REVIEW))]
     assert ids.index("b") < ids.index("a")
+
+
+def test_an_entry_level_ai_deployment_role_needs_only_the_review_line(rules):
+    # Sarvam Deployment Strategist I, 8 Dec 2026: the company introduction filled the 1,500-character cut,
+    # so the duties scored below the APPLY NOW line; the title and level still say it is the owner's first target.
+    short = "Work with clients on AI deployment: build prototypes and demos and drive adoption."
+    a = assess(job(title="Deployment Strategist I", description=short, years_asked=2), rules, "confirmed_right_to_work")
+    assert a.klass == APPLY_NOW and a.level == "early-career"
+    assert any(r.startswith("entry-level F1") for r in a.reasons)
+    assert not any(r.startswith("match below the APPLY NOW line") for r in a.reasons)
+    senior = assess(job(title="Deployment Strategist II", description=short, years_asked=5), rules, "confirmed_right_to_work")
+    assert senior.klass == REVIEW                                     # a senior level never takes this path
+    unknown = assess(job(title="Deployment Strategist I", description=short, years_asked=2), rules, "unknown")
+    assert unknown.klass != APPLY_NOW                                 # eligibility still comes first

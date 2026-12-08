@@ -183,7 +183,20 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
         a.klass = REVIEW
         a.reasons.append(f"match below the APPLY NOW line ({rules.apply_min}): read the posting before deciding")
     from jobcopilot.match import families
-    a.level, why_level = families.level_of_job(job)
+    fr = families.rules()
+    desc = job.get("description") or ""
+    fam = families.classify(title, desc, seniority=job.get("seniority") or "", years=job.get("years_asked"), r=fr)
+    a.level, why_level = fam.level, fam.level_reason
+    # An entry-level role whose title names the owner's first family (role_families.yaml entry_level_apply_family)
+    # needs only the REVIEW line: the published description is cut at 1,500 characters, and a company introduction
+    # can leave too little of the duties to clear the APPLY NOW line (Sarvam Deployment Strategist I, 8 Dec 2026).
+    first = fr.entry_level_apply_family
+    if (first and a.klass == REVIEW and fam.primary == first and fam.title_hits.get(first) and a.level == "early-career"
+            and elig in ("eligible", "route_open") and not job.get("knockout_question") and score >= rules.review_min):
+        a.klass = APPLY_NOW
+        a.reasons = [r for r in a.reasons if not r.startswith("match below the APPLY NOW line")]
+        a.reasons.append(f"entry-level {first} role (title: {', '.join(fam.title_hits[first])}): the REVIEW line "
+                         f"({rules.review_min}) is enough")
     if a.level == "senior" and a.klass == APPLY_NOW:   # soft: the job stays on the list, a human decides
         a.klass = REVIEW
         a.reasons.append(f"level reads senior ({why_level}): soft, never blocks; read the posting before applying")

@@ -310,6 +310,8 @@ wording (`senior_phrases`, `early_career_phrases`), which decides only when one 
 moves APPLY NOW to REVIEW (soft: shown, with the reason); inside a class early-career roles sort first.
 Measured 8 Dec 2026 against the years each posting states: senior precision 95% (recall 39% to 56%),
 early-career precision 78% (recall 37% to 41%); in-sample, as no older site file was kept.
+An early-career role whose title names `entry_level_apply_family` (F1) needs only the REVIEW line for APPLY NOW:
+the 1,500-character cut can leave too little of the duties after a company introduction (3 jobs on 8 Dec 2026).
 
 Shadow run on the published file of 18 Nov 2026 (7,823 jobs; descriptions cut to 1,500 characters there):
 F1 343, F2 1,289, F3 344, F4 163, F5 176, F6 178, F7 210, F8 13, F9 312, REVIEW 228, NONE 3,760, OUT 807.

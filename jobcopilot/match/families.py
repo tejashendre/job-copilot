@@ -64,6 +64,7 @@ class Rules:
     senior_phrases: list = field(default_factory=list)    # posting wording that reads senior
     index: dict = field(default_factory=dict)   # first word -> normalised phrases, for found_phrases()
     description_chars: int = 0        # posting characters read; 0 = all
+    entry_level_apply_family: str = ""  # an early-career role of this family needs only the REVIEW line
 
     @classmethod
     def from_config(cls, raw: dict) -> "Rules":
@@ -83,6 +84,7 @@ class Rules:
         groups = [r.ai, r.early_titles, r.senior_titles, r.early_phrases, r.senior_phrases, *(pats for _, pats in r.exclude),
                   *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties", "priority"))]
         r.description_chars = int(raw.get("description_chars", 0) or 0)
+        r.entry_level_apply_family = str(raw.get("entry_level_apply_family") or "")
         for n in {n for pats in groups for _, n in pats}:
             r.index.setdefault(n.split()[0], []).append(n)
         return r
