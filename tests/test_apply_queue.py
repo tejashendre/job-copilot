@@ -21,22 +21,37 @@ def _setup(tmp_path, monkeypatch, jobs):
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
 
 
-def test_tiers_follow_eligibility_and_unrouted_reviews_are_only_counted(tmp_path, monkeypatch):
+def test_every_fit_abroad_is_listed_india_apart_and_classes_unchanged(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch, [
         job(id="in", company="A", country="IN", location_raw="Pune, India"),
         job(id="open", company="B", visa="OPEN"),
         job(id="check", company="C"),
     ])
     q = queue.write(tmp_path, today="2026-12-08")
-    tiers = {i["id"]: i["tier"] for i in q["items"]}
-    assert "check" not in tiers                      # sponsorship needed and no route shown
-    assert q["review_unconfirmed"] == 1
-    assert tiers["in"] in (queue.TIER_APPLY, queue.TIER_ELIGIBLE)
-    assert tiers["open"] in (queue.TIER_APPLY, queue.TIER_ROUTE)
+    abroad = {i["id"]: i for i in q["abroad"]}
+    assert set(abroad) == {"open", "check"} and [i["id"] for i in q["india"]] == ["in"]
+    assert abroad["check"]["tier"] == queue.TIER_SPONSOR
+    assert abroad["check"]["class"] == "REVIEW / CLARIFY"     # listed, never promoted to APPLY NOW
     main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
-    review = (tmp_path / queue.REVIEW_NAME).read_text(encoding="utf-8")
-    assert "\u2014" not in main + review + (tmp_path / queue.JSON_NAME).read_text(encoding="utf-8")
-    assert "Never submit an application" in main and "https://example.com/j1" in main
+    assert "sponsorship to ask" in main and main.index("Outside India") < main.index("India: APPLY NOW")
+    files = [queue.QUEUE_NAME, queue.ABROAD_NAME, queue.REVIEW_NAME, queue.JSON_NAME]
+    assert "\u2014" not in "".join((tmp_path / f).read_text(encoding="utf-8") for f in files)
+    assert "Never submit an application" in main
+
+
+def test_abroad_order_is_level_then_fit_and_top_limits_section_one(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [
+        job(id="senior", company="S", title="Senior Implementation Consultant", visa="OPEN"),
+        job(id="junior", company="J", title="Junior Implementation Consultant"),
+        job(id="weak", company="W", title="Junior Implementation Consultant", description=CUSTOMER[:120]),
+    ])
+    q = queue.write(tmp_path, top=1)
+    order = [i["id"] for i in q["abroad"]]
+    assert order.index("junior") < order.index("senior")
+    assert order[0] == "junior"
+    main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
+    assert main.count("- Job id:") == 1                 # top=1 in section 1; no India jobs
+    assert (tmp_path / queue.ABROAD_NAME).read_text(encoding="utf-8").count("- Job id:") == len(order)
 
 
 def test_applied_skipped_and_no_labels_are_left_out(tmp_path, monkeypatch):
@@ -47,7 +62,7 @@ def test_applied_skipped_and_no_labels_are_left_out(tmp_path, monkeypatch):
     labels = tmp_path / "labels.csv"
     labels.write_text("job_id,title,company,label,reason,labelled_at\nn,T,n,no,,2026-12-01\n", encoding="utf-8")
     q = queue.write(tmp_path, events=events, labels=labels)
-    assert [i["id"] for i in q["items"]] == ["keep"]
+    assert [i["id"] for i in q["abroad"]] == ["keep"]
     assert q["hidden"] == 3
 
 
