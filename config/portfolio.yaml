@@ -19,15 +19,15 @@ projects:
     covers: [integration, prototyping, testing_oversight, process_transformation]
     link: https://github.com/tejashendre/job-copilot
     claim_limit: Personal system built with AI coding assistance. Not a customer deployment. The repository is private (portfolio audit, 18 Nov 2026), so outreach must not link it until a public README or build log exists.
-    statement: "I built Job Copilot, a live system that reads 21,552 employer job boards every day, scores each job against my profile and drafts application material, directing AI coding agents and accepting every change against 920 automated tests."
+    statement: "I directed the build of Job Copilot, a live job-intelligence platform covering 185,000+ listings across 2,900+ job boards that scores each job against my profile and drafts application material, using AI coding agents and accepting every change against 1,064 automated tests."
 
   - id: dictate_local
     name: Dictate Local (offline speech-to-text)
     evidence_type: independent_system
     covers: [prototyping, testing_oversight]
     link: https://github.com/tejashendre/dictate-local
-    claim_limit: Personal system with 20 regression suites and measured quantisation choices. Not a customer deployment.
-    statement: "I built and measured Dictate Local, an offline speech-to-text system with 20 regression suites, acting as problem owner, tester and decision-maker."
+    claim_limit: Personal system with measured quantisation choices (int8 after five precision tests, 73 MB less memory). Not a customer deployment.
+    statement: "I built and measured Dictate Local, an offline speech-to-text system: I evaluated five precision settings and chose int8 quantisation, saving 73 MB of memory with identical output."
 
   - id: zalando_partner
     name: Zalando SE partner consulting (Berlin, Jan to Apr 2026)
@@ -35,15 +35,15 @@ projects:
     covers: [customer_discovery, process_transformation, value_roi, implementation, solution_design]
     link: null
     claim_limit: Partner case diagnosis and cross-functional coordination. Presented workflow-automation use cases; no claim of a deployed AI system.
-    statement: "At Zalando SE in Berlin (January to April 2026) I diagnosed and resolved more than 40 partner cases across catalogue, inventory, billing, contract and compliance, coordinating Legal, Finance and IT, and presented workflow-automation use cases."
+    statement: "At Zalando SE in Berlin (January to April 2026) I diagnosed and resolved more than 40 partner cases across catalogue, inventory, billing, contract and compliance, coordinating Legal, Finance and IT, and presented Gemini automation use cases estimated to save up to 15 aggregate team hours weekly."
 
   - id: advisory_practice
-    name: Independent advisory practice (since Jan 2025)
+    name: Freelance AI & Business Solutions Consultant (since Jan 2025)
     evidence_type: independent_client
-    covers: [customer_discovery, solution_design, ai_adoption, implementation, value_roi]
+    covers: [customer_discovery, solution_design, ai_adoption, implementation, value_roi, prototyping]
     link: null
-    claim_limit: Discovery, diagnosis, options and an execution system the client runs alone, for more than a dozen professionals.
-    statement: "Since January 2025 I have run an independent advisory practice: discovery, diagnosis, options, a recommendation and an execution system the client runs alone, for more than a dozen professionals."
+    claim_limit: Freelance client work (MASTER RESUME 2027). Client results are as the clients reported them (120+ enquiries, 27+ interviews); never present them as measured by Tejas.
+    statement: "Since January 2025 I have worked as a freelance AI and business solutions consultant: I built an AI production engine for an interior design business that produced 45 reels and 11 carousels, and advised 12+ professionals through structured discovery and client-operated AI workflows."
 
   - id: pitchbook_research
     name: PitchBook research (Morningstar, Mar 2023 to Aug 2024)

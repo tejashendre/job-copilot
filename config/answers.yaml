@@ -1,21 +1,21 @@
-# Your standard answers for application forms. Filled by Tejas; the application pack only copies them.
+# Your standard answers for application forms. Filled by Tejas on 8 Dec 2026 (contact details from his resume); the application pack only copies them.
 # An empty value is shown as "not filled in: answer yourself". Nothing here is sent anywhere by the system.
 #
 # Work authorisation is NOT here: it comes from config/eligibility.yaml, per country, and when a market is
 # still unknown the pack says so and writes no answer. No answer about your right to work is ever generated.
 applicant:
-  name: ""               # as you sign a cover note
-  email: ""
-  phone: ""
-  linkedin: ""
-  location: ""           # where you live now, as you would write it on a form
+  name: "Tejas Hendre"   # as you sign a cover note
+  email: "tejas.hendre@edu.escp.eu"   # as on the 2027 resumes
+  phone: "+91 9869609014"   # from the older resume; the 2027 resumes omit it, forms often ask
+  linkedin: "https://www.linkedin.com/in/tejashendre"
+  location: "Mumbai, India"   # where you live now, as you would write it on a form
 
 # Each entry: the words a form question may contain (regular expressions, case-insensitive) and your answer.
 standard_answers:
-  - {id: notice_period,    match: ['notice period', 'when can you start', 'start date', 'availability', 'k.ndigungsfrist', 'pr.avis'], answer: ""}
-  - {id: salary,           match: ['salary expectation', 'expected salary', 'desired salary', 'compensation expectation', 'gehaltsvorstellung', 'pr.tentions salariales'], answer: ""}
-  - {id: linkedin,         match: ['linkedin'], answer: ""}
-  - {id: location,         match: ['where are you (?:currently )?(?:based|located)', 'current location', 'city of residence'], answer: ""}
-  - {id: relocation,       match: ['relocat'], answer: ""}
-  - {id: languages,        match: ['languages? (?:do )?you speak', 'language skills', 'level of (?:english|german|french)'], answer: ""}
+  - {id: notice_period,    match: ['notice period', 'when can you start', 'start date', 'availability', 'k.ndigungsfrist', 'pr.avis'], answer: "Immediately. For roles outside India, as soon as the work visa is issued."}
+  - {id: salary,           match: ['salary expectation', 'expected salary', 'desired salary', 'compensation expectation', 'gehaltsvorstellung', 'pr.tentions salariales'], answer: "Open and flexible, in line with the role's band and the local market. Happy to discuss."}
+  - {id: linkedin,         match: ['linkedin'], answer: "https://www.linkedin.com/in/tejashendre"}
+  - {id: location,         match: ['where are you (?:currently )?(?:based|located)', 'current location', 'city of residence'], answer: "Mumbai, India"}
+  - {id: relocation,       match: ['relocat'], answer: "Yes, I am open to relocating for this role."}
+  - {id: languages,        match: ['languages? (?:do )?you speak', 'language skills', 'level of (?:english|german|french)'], answer: "English (C2), Hindi and Marathi (native), Spanish (B1), German (A1-A2), French (A1)."}
   - {id: how_heard,        match: ['how did you hear', 'where did you (?:hear|find)'], answer: ""}

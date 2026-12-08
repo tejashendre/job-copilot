@@ -1,8 +1,9 @@
-# Capability profile (updated 18 November 2026)
+# Capability profile (updated 8 December 2026, from MASTER RESUME 2027)
 
 Used by S1 ranking and, in phase 3, sent to free AI providers. Public-safe only: it holds
 what a CV already says, never private data. Source of truth: Tejas's Career OS
-(`01_VERIFIED_FACTS_AND_CLAIMS.md`, `08_RESUME_AND_PUBLIC_PROFILES.md`). Tejas edits this file;
+(`01_VERIFIED_FACTS_AND_CLAIMS.md`, `08_RESUME_AND_PUBLIC_PROFILES.md`) and
+`resume/master_resume.tex` (MASTER RESUME 2027). Tejas edits this file;
 code never writes to it.
 
 **Rule for every consumer:** this file decides which jobs are worth showing (generous). It
@@ -10,32 +11,39 @@ never licenses a claim on a CV or form (strict). Soft requirements never block.
 
 ## Proven
 
-- Company and transaction research at PitchBook (Morningstar), Mar 2023 to Aug 2024: 3,000+
-  companies across VC, PE, M&A, SaaS, GenAI and ClimateTech; resolving conflicting sources and
-  deciding which version of a fact was reliable enough to publish; 99 to 100% QA-rated quality.
-- Personal research-workflow improvement with AI: company-profile processing from about 25-30 to
-  5-8 minutes using Perplexity-assisted source discovery, with human verification retained.
-- Partner consulting at Zalando SE (Berlin, Jan to Apr 2026): independently diagnosed and
-  resolved 40+ partner cases across catalogue, inventory, billing, contract and compliance;
-  coordinated Legal, Finance and IT; partner KPI analysis in MicroStrategy and strategic
-  presentations for partner business reviews; presented Gemini workflow-automation use cases.
-- Independent advisory practice since Jan 2025: discovery, diagnosis, options, recommendation
-  and an execution system the client runs alone, for more than a dozen professionals.
-- Job Copilot V4 (2026), a live job-discovery system built with AI coding agents (Claude Code), acting as
-  problem owner, solution designer, tester and decision-maker: a daily pipeline over 21,552 employer job
-  boards on 13 applicant-tracking systems, eligibility rules, local-embedding ranking, a multi-provider LLM
-  router (Groq, Gemini, Cloudflare, OpenRouter) with quota tracking and failover, and human approval gates
-  (it drafts, it never submits). A streaming redesign held peak memory at 0.36 GB with 600,000 stored jobs
-  against a 3 GB budget. Changes ship through reviewed pull requests with 920 offline tests.
-- Dictate Local (offline speech-to-text: model and quantisation choices made by measurement, 20 regression
-  suites), an AI paper-trading simulator with a deploy-blocking audit, and FocusLock, each built with
-  extensive AI coding assistance as problem owner, tester and decision-maker.
-- Further working personal systems built with AI coding assistance (owner statement, 17 Nov 2026): a
-  self-hosted n8n platform and its workflows, including a Telegram financial-analyst bot; SpendSignal AI
-  (procurement risk briefing on the Gemini API); an AI video pipeline with a local MCP server.
-- AI output evaluation and training (Outlier.AI, Oct 2024 to Feb 2025).
-- ESCP Business School MSc Digital Project Management & Consulting (French Grade de Master,
-  2026); BMS Finance, University of Mumbai. English C2.
+- Freelance AI & Business Solutions Consultant (India / Remote, Jan 2025 to present): a reusable AI
+  production engine (Python, Remotion, FFmpeg) for an interior design business, 114 assets, 45 reels and
+  11 carousels with human-in-the-loop approval, during a campaign where the business reported 120+
+  enquiries in one month; advised 12+ professionals through structured discovery and client-operated AI
+  workflows (one client reported 27+ interviews before joining an MNC); mapped a wedding videographer's
+  preferences across 11 films and 391 shots into first-cut automation rules; a Hindi healthcare video
+  workflow with Google Flow through MCP.
+- Partner consulting at Zalando SE (Berlin, Jan to Apr 2026): independently diagnosed and resolved 40+
+  Salesforce partner cases across catalogue, inventory, billing, contracts and compliance; coordinated
+  Legal, Finance, IT and Partner Care; commercial due diligence on 30 prospective brands (8
+  manager-approved onboarding decisions); KPI analysis in MicroStrategy; presented Gemini and Google Apps
+  Script automation with estimated savings of up to 15 aggregate team hours weekly.
+- AI output evaluation and training at Outlier.AI (Oct 2024 to Feb 2025): 100+ LLM responses a week.
+- Company and transaction research at PitchBook (Morningstar), Mar 2023 to Aug 2024: 3,000+ private
+  companies across VC, PE, M&A, SPAC, SaaS, GenAI and ClimateTech; 8-14 metrics per company; due
+  diligence connected with $800M+ in transaction value; reported 99-100% individual SLA and quality.
+- Personal research-workflow improvement with AI: company-profile processing from 25-30 to 5-8 minutes
+  using Perplexity-assisted research with human source verification; coverage from 270+ to 300+
+  companies a month.
+- Job Copilot (2026), a live job-intelligence platform directed with AI coding agents (Claude Code,
+  Codex): 185,000+ listings across 2,900+ job boards, 10,000+ published opportunities, a multi-provider
+  LLM router (Groq, Gemini, Cloudflare, OpenRouter) with failover and structured outputs, CI/CD through
+  GitHub Actions and Oracle Cloud, 1,064 automated tests, 600,000 records under 3 GB of memory, and human
+  approval gates (it drafts, it never submits).
+- Agent execution harness across 12+ projects (Claude Code and Codex); capability routing over 82
+  repositories and 4,926 capabilities.
+- Automation and MCP: n8n and PostgreSQL on Oracle Cloud with token-protected MCP (7 workflows), daily
+  backups and rollback; a 70-node n8n private-capital pipeline with 470 tests and human approval; Trend
+  Samjho (20 RSS feeds, Hindi TTS, 9 subtitle languages, 700+ Python test functions); Dictate Local
+  (offline speech-to-text, int8 chosen after five precision tests, 73 MB less memory).
+- ESCP Business School MSc Digital Project Management & Consulting (French Grade de Master / DEAMIE,
+  2024 to 2026, GPA 3.70/4.00); BMS Finance, University of Mumbai. Languages: English C2, Hindi and
+  Marathi native, Spanish B1, German A1-A2, French A1.
 
 ## Transferable
 

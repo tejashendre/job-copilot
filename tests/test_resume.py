@@ -72,12 +72,12 @@ def test_every_line_on_the_page_is_a_config_line_never_reworded():
 
 def test_matched_work_moves_bullets_up_and_minimums_hold():
     matched = {"testing_oversight": 2}
-    t = rs.select(CFG, "forward_deployed", matched, WEIGHTS, max_bullets=10)
-    assert len(t.kept) == 10
+    t = rs.select(CFG, "forward_deployed", matched, WEIGHTS, max_bullets=12)
+    assert len(t.kept) == 12
     tight = rs.select(CFG, "forward_deployed", matched, WEIGHTS, max_bullets=1)
-    assert len(tight.kept) == 9                            # the entries' minimums win over a smaller budget
+    assert len(tight.kept) == 11                           # the entries' minimums win over a smaller budget
     jc = t.bullets_for("systems", 0)                       # Job Copilot keeps its 2 minimum, testing first
-    assert len(jc) >= 2 and "920 offline tests" in jc[0].text
+    assert len(jc) >= 2 and "1,064 automated tests" in jc[0].text
     for section, sec in CFG["sections"].items():
         if section not in t.order:
             continue
