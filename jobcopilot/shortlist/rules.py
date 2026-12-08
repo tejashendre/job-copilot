@@ -43,6 +43,7 @@ class Assessment:
     project: str = ""               # the single interview pick
     claim_limit: str = ""           # what the interview pick may and may not claim
     level: str = ""                 # early-career | senior | unstated (match/families.py level_of_job)
+    work_answer: str = ""           # the owner's right-to-work sentence from config/eligibility.yaml, if recorded
 
 
 class Rules:
@@ -100,6 +101,32 @@ def publish_score(rules: Rules, title: str, description: str) -> float:
     if rules.cold_re.search(title or "") or rules.other_re.search(title or ""):
         return 0.0
     return rules.score(f"{title or ''}\n{description or ''}")[0]
+
+
+# The owner's answer to a right-to-work question, from a status recorded in config/eligibility.yaml.
+# Also used by the application pack (apply/pack.py). An assumed status is never written as an answer.
+AUTH_ANSWERS = {
+    "confirmed_right_to_work": "Yes: I have the right to work in {where} without sponsorship.",
+    "needs_sponsorship": "I will need visa sponsorship to work in {where}.",
+}
+
+
+def country_name(code: str) -> str:
+    """"GB" -> "United Kingdom"; the first name the shared location parser knows, else the code itself."""
+    from jobcopilot.collect.common import _COUNTRIES
+
+    code = (code or "").upper()
+    name = next((n for n, c in _COUNTRIES.items() if c == code), "")
+    if not name:
+        return code
+    name = name.title().replace("Of", "of")
+    return "the " + name if name.startswith(("United", "Netherlands", "Czech", "Philippines")) else name
+
+
+def work_answer(country: str, owner_status: str) -> str:
+    """The right-to-work sentence for one market, or "" when its status is not recorded."""
+    template = AUTH_ANSWERS.get(owner_status or "")
+    return template.format(where=country_name(country)) if template and country else ""
 
 
 def eligibility_state(visa: str, owner_status: str) -> str:
@@ -189,6 +216,9 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
         if assumed:
             a.questions.append(f"no open visa route found for this posting; confirm your right to work in {where} "
                                "or ask the employer about sponsorship before applying")
+        elif work_answer(job.get("country") or "", owner_status):
+            a.questions.append("no visa route shown in this posting: ask the employer about sponsorship; your "
+                               "right-to-work answer is recorded (config/eligibility.yaml)")
         else:
             a.questions.append(f"confirm your right to work in {where} (config/eligibility.yaml)")
     elif job.get("knockout_question"):
@@ -225,4 +255,6 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     if elig == "route_open":
         a.reasons.append("visa engine found an open route (visa OPEN)"
                          + ("; assumed that you need one, not confirmed in config/eligibility.yaml" if assumed else ""))
+    if not assumed:
+        a.work_answer = work_answer(job.get("country") or "", owner_status)
     return a

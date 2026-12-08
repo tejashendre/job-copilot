@@ -19,15 +19,11 @@ import re
 from dataclasses import dataclass, field
 
 from jobcopilot import config
-from jobcopilot.shortlist.rules import Assessment, Rules
+from jobcopilot.shortlist.rules import AUTH_ANSWERS, Assessment, Rules
 
 OWN = "[Write this yourself: one sentence on why this employer. The system does not invent facts about a company.]"
 NOT_RECORDED = ("Not recorded. Answer this yourself, truthfully. Your right to work in {where} is not confirmed in "
                 "config/eligibility.yaml, so no answer is written for you.")
-AUTH_ANSWERS = {
-    "confirmed_right_to_work": "Yes: I have the right to work in {where} without sponsorship.",
-    "needs_sponsorship": "I will need visa sponsorship to work in {where}.",
-}
 
 
 @dataclass

@@ -96,6 +96,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
   <ul>{% for d in it.duties %}<li>{{ d }}</li>{% else %}<li>No responsibilities section found. Read the posting.</li>{% endfor %}</ul>
   <p><strong>Family:</strong> {{ it.family }}</p>
   <p><strong>Eligibility:</strong> visa {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason[:220] }}{% endif %}</p>
+  {% if a.work_answer %}<p><strong>Right-to-work answer (config/eligibility.yaml):</strong> {{ a.work_answer }}</p>{% endif %}
   {% for q2 in a.questions %}<p class="ask"><strong>Clarify first:</strong> {{ q2 }}</p>{% endfor %}
   {% if a.gaps %}<p><strong>Gaps to be honest about:</strong> {{ a.gaps|join("; ") }}</p>{% endif %}
   <p><strong>Talk about:</strong> {{ a.project or 'no matching project; do not claim one' }}

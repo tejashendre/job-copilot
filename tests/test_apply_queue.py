@@ -100,3 +100,24 @@ def test_posting_that_rules_out_sponsorship_goes_last(tmp_path, monkeypatch):
     q = queue.write(tmp_path)
     assert [i["id"] for i in q["abroad"]] == ["ask", "no"]     # a better fit still goes after the refusal
     assert q["abroad"][1]["eligibility"] == "refused" and q["counts"]["abroad_refused"] == 1
+
+
+def test_right_to_work_answer_comes_from_the_owner_record(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [job(id="de", company="D"), job(id="in", company="I", country="IN"),
+                                   job(id="r", company="R", country="", location_raw="Remote")])
+    q = queue.write(tmp_path)
+    by_id = {i["id"]: i for i in q["abroad"] + q["india"]}
+    assert by_id["de"]["work_answer"] == "I will need visa sponsorship to work in Germany."
+    assert by_id["in"]["work_answer"] == "Yes: I have the right to work in India without sponsorship."
+    main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
+    assert "- Right-to-work answer: I will need visa sponsorship to work in Germany." in main
+    assert "word for word" in main
+
+
+def test_assumed_status_is_never_written_as_an_answer():
+    from jobcopilot.shortlist.rules import Rules, assess
+
+    r = Rules(config.target_profile(), [])
+    assert assess(job(), r, "needs_sponsorship", assumed=True).work_answer == ""
+    assert assess(job(), r, "unknown").work_answer == ""
+    assert assess(job(country="GB"), r, "needs_sponsorship").work_answer.endswith("in the United Kingdom.")
