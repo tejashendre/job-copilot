@@ -7,26 +7,77 @@
 #   needs_sponsorship        you need a visa route; APPLY NOW only where the posting shows one (visa OPEN)
 #   unknown                  not filled in yet (the default)
 #
-# Keys are ISO country codes from config/preferences.yaml. Only Europe is used in this view.
+# Keys are ISO country codes from config/preferences.yaml (every market there is listed below).
+# The apply pack answers a form's right-to-work question only from a status written here:
+#   confirmed_right_to_work  "Yes: I have the right to work in <country> without sponsorship."
+#   needs_sponsorship        "I will need visa sponsorship to work in <country>."
+# A market missing here gets no answer, and the pack tells you to answer it yourself.
 # What the shortlist assumes for a market still marked `unknown`:
 #   needs_sponsorship  the cautious reading: APPLY NOW only where the visa engine found an open route
 #   unknown            nothing is APPLY NOW until the market is filled in
 # The assumption is printed on every shortlist. It never writes an answer on a form.
 assume_when_unknown: needs_sponsorship
 
-# Owner statement, 18 Nov 2026: every market except India needs visa sponsorship.
+# Sources:
+# - Owner statement, 18 Nov 2026: every market except India needs visa sponsorship.
+# - Career OS 01 (verified facts): Indian citizen (FACT-001), based in Mumbai. The German student visa
+#   sticker was valid until 30 November 2026; no German residence card or post-study work permit.
+# - Career OS 04 (mobility): no current French work authorisation (France: Talent route after an
+#   offer, applied for from India); Spain graduate job-search permit gives no right to work (closed
+#   19 Aug 2026); Germany post-study job search cancelled by Tejas, 24 Aug 2026.
+# Re-check this file if any of those change (a permit granted, a new citizenship or residence card).
 status_by_market:
-  DE: needs_sponsorship
-  FR: needs_sponsorship
-  GB: needs_sponsorship
-  NL: needs_sponsorship
-  IE: needs_sponsorship
-  ES: needs_sponsorship
-  IT: needs_sponsorship
-  BE: needs_sponsorship
-  CH: needs_sponsorship
-  SE: needs_sponsorship
-  PL: needs_sponsorship
+  # India: citizen
+  IN: confirmed_right_to_work
+
+  # Europe (preferences.yaml markets.europe): sponsorship needed in every country
+  AL: needs_sponsorship
+  AD: needs_sponsorship
   AT: needs_sponsorship
+  BA: needs_sponsorship
+  BE: needs_sponsorship
+  BG: needs_sponsorship
+  CH: needs_sponsorship
+  CY: needs_sponsorship
+  CZ: needs_sponsorship
+  DE: needs_sponsorship   # student visa ended 30 Nov 2026; no work permit
+  DK: needs_sponsorship
+  EE: needs_sponsorship
+  ES: needs_sponsorship
+  FI: needs_sponsorship
+  FR: needs_sponsorship   # no French work authorisation; Talent route only after an offer
+  GB: needs_sponsorship
+  GR: needs_sponsorship
+  HR: needs_sponsorship
+  HU: needs_sponsorship
+  IE: needs_sponsorship
+  IS: needs_sponsorship
+  IT: needs_sponsorship
+  LI: needs_sponsorship
+  LT: needs_sponsorship
+  LU: needs_sponsorship
+  LV: needs_sponsorship
+  MC: needs_sponsorship
+  MD: needs_sponsorship
+  ME: needs_sponsorship
+  MK: needs_sponsorship
+  MT: needs_sponsorship
+  NL: needs_sponsorship
+  "NO": needs_sponsorship  # quoted: a bare NO is read as false
+  PL: needs_sponsorship
   PT: needs_sponsorship
-  IN: confirmed_right_to_work   # Indian citizen: owner statement, 18 Nov 2026
+  RO: needs_sponsorship
+  RS: needs_sponsorship
+  SE: needs_sponsorship
+  SI: needs_sponsorship
+  SK: needs_sponsorship
+  SM: needs_sponsorship
+  UA: needs_sponsorship
+  XK: needs_sponsorship
+
+  # English-speaking (preferences.yaml markets.english_speaking)
+  US: needs_sponsorship
+  CA: needs_sponsorship
+  AU: needs_sponsorship
+  NZ: needs_sponsorship
+  SG: needs_sponsorship
