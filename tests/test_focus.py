@@ -37,6 +37,14 @@ def test_rows_keep_skip_for_fit_but_never_a_closed_eligibility():
     assert fv.rows(assessed, FAMS, focus="now", hidden={"rev", "f3"}) == []
 
 
+def test_direct_ai_prioritises_deployment_within_each_application_class():
+    assessed = [({"id": "f3ai", "title": "Consultant", "company": "X"}, a("f3ai", score=0.9)),
+                ({"id": "f1", "title": "Deployment Strategist", "company": "Y"}, a("f1", score=0.6))]
+    assert [j["id"] for j, _, _ in fv.rows(assessed, FAMS, focus="ai")] == ["f1", "f3ai"]
+    assessed[1][1].klass = SKIP
+    assert [j["id"] for j, _, _ in fv.rows(assessed, FAMS, focus="ai")] == ["f3ai", "f1"]
+
+
 def test_label_names_the_family_and_its_reason():
     from jobcopilot.match import families as fam
     r = fam.rules()

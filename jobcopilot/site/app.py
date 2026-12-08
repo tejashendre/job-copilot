@@ -18,10 +18,12 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
+from jobcopilot.apply import daily
 from jobcopilot.models import Event
 from jobcopilot.site import labelling, store
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+TEMPLATES.env.globals["daily_shortlist"] = daily.SHORTLIST_PATH
 security = HTTPBasic(auto_error=False)
 COOKIE = "jc_session"
 SESSION_SECONDS = 30 * 24 * 3600
@@ -169,6 +171,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             **view, "since": since, "show_all": listing_all, "nothing_new": nothing_new, "country": country, "visa": visa,
             "remote": remote, "fit": fit, "segment_names": SEGMENTS, "kinds": kinds, "link": link,
             "query": urlencode(query), "labels": labels, "back": back,
+            "daily": daily.progress(events, daily.application_day(store.now_iso())),
             "reasons": labelling.REASONS, "s2": store.load_sidecar("s2.jsonl", data_dir),
             "dossiers": store.load_sidecar("dossiers.jsonl", data_dir)})
         # Opening the page counts as a visit: the next one shows only what arrives after this.
@@ -492,6 +495,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             "markets": [("europe", "Europe"), ("india", "India"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
             "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
+            "daily": daily.progress(store.read_events(store.events_path()), daily.application_day(store.now_iso())),
             "applied": sum(1 for d in decisions.values() if d == "applied"),
             "saved": sum(1 for d in decisions.values() if d == "saved"),
             "unknown_markets": not any(v != "unknown" for v in view["owner"].values()),
@@ -689,6 +693,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         today = date.fromisoformat(store.now_iso()[:10])
         ordered = followup.rows(events, latest, today, urls)
         return TEMPLATES.TemplateResponse(request, "applied.html", {"rows": ordered, "follow_up_days": list(FOLLOW_UP_DAYS),
+                                                                    "daily": daily.progress(events, daily.application_day(store.now_iso())),
                                                                     "active": "applied"})
 
     return app

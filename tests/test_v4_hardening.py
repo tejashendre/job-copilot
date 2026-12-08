@@ -175,9 +175,12 @@ def test_notify_posts_to_telegram_and_never_raises(monkeypatch):
     assert notify.send("hello", client=refused) == "not sent: Telegram answered HTTP 403"
 
 
-def test_digest_lists_counts_and_todays_new_jobs(tmp_path):
+def test_digest_lists_counts_and_todays_new_jobs(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBCOPILOT_SITE_URL", "https://jobs.example")
+    monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
     jobs = [_row("new"), _row("old", company="Old Co", first_seen="2026-11-01T05:00:00+00:00")]
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
     text = notify.digest(tmp_path, "2026-11-15")
     assert "2 roles on the shortlist in every market, 2 APPLY NOW, 1 new today" in text
-    assert "Co new" in text and "Old Co" not in text and "https://x/new" in text
+    assert "Co new" in text and "Old Co" not in text
+    assert "https://jobs.example/jobs/new/pack?back=" in text and "https://x/new" not in text

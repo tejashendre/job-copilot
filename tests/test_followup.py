@@ -42,6 +42,8 @@ def test_digest_lists_follow_ups_due_today(tmp_path, monkeypatch):
     monkeypatch.setenv("JOBCOPILOT_SITE_URL", "https://jobs.example")
     text = notify.digest(tmp_path, "2026-11-18")
     assert "Follow-ups due today (1)" in text
+    assert "0 of 1 applications today (IST)" in text
+    assert "https://jobs.example/shortlist?market=all&focus=ai" in text
     assert "- Deployment Strategist at Northwind (applied 2026-11-13, day 5)" in text
     assert "Acme" not in text and "https://jobs.example/applied" in text
 

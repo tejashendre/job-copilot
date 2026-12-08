@@ -69,10 +69,14 @@ learning:
   min_title_similarity: 0.6      # share of title words in common before a job moves at all
   min_level_labels: 3            # labelled jobs of one level needed before that level is judged
 
+applications:
+  daily_target: 1  # applications you confirm in the portal, by India calendar day
+
 notify:
   # Messages to Tejas's own Telegram chat only: the daily digest and a failed-run alert. Needs
   # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in the environment; without them nothing is sent.
   telegram: true
+  site_url: https://jobs.tejashendre.com
 
 site:
   max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
