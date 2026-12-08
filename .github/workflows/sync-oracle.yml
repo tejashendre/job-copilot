@@ -5,7 +5,8 @@ name: sync-oracle
 # the same secrets as deploy-oracle (VPS_HOST, VPS_USER, VPS_SSH_KEY):
 #   state branch: eval_labels.csv (labels made on the site), events.jsonl (decisions) and
 #                 vps_status.txt (read-only health report from deploy/oracle/status.sh)
-#   data branch:  the VPS's published data/ when its run is newer than the one on the branch
+#   data branch:  the VPS's published data/ when its run is newer than the one on the branch, and
+#                 the apply queue (data/apply_queue*.md), rebuilt on every sync
 # Both branches are one orphan commit, force-pushed, like the data branch always was.
 # The VPS repairs itself (deploy/oracle/watch.sh). Only if the published data is older than STALE_HOURS and
 # no GitHub collect was started in that time does this start the GitHub collect, the costly last resort.
@@ -138,10 +139,6 @@ jobs:
           for f in companies.csv site_jobs.jsonl run_health.json collect_report.txt watchlist.json; do
             if [ -f "/tmp/vps/data/$f" ]; then cp "/tmp/vps/data/$f" data/; fi
           done
-          # Jobs to act on, for a chat assistant to read; a failure here never blocks the publish.
-          python -m jobcopilot apply-queue --data-dir data --today "$(date -u +%F)" \
-            --events /tmp/vps/state/events.jsonl --labels /tmp/vps/state/eval_labels.csv \
-            >> "$GITHUB_STEP_SUMMARY" || echo "- apply queue: not written" >> "$GITHUB_STEP_SUMMARY"
           du -h data/*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -151,6 +148,33 @@ jobs:
           echo "- data branch: updated from the VPS ($(wc -l < data/site_jobs.jsonl) jobs)" >> "$GITHUB_STEP_SUMMARY"
 
       # Runs even when the VPS could not be reached: that is exactly when the fallback is needed.
+      # The apply queue (data/apply_queue*.md) is what a chat assistant reads from GitHub, without the VPS.
+      # It is rebuilt on every sync, not only when the data is newer, so applied and skipped jobs leave it
+      # within one sync. The data branch stays one orphan commit: the queue files are amended into it.
+      - name: Refresh the apply queue on the data branch
+        if: steps.pull.outcome == 'success'
+        run: |
+          set -euo pipefail
+          if ! git fetch --quiet --depth=1 origin data 2>/dev/null; then
+            echo "- apply queue: no data branch yet" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          rm -rf /tmp/queue-branch
+          git worktree add --detach /tmp/queue-branch FETCH_HEAD
+          if ! python -m jobcopilot apply-queue --data-dir /tmp/queue-branch/data --today "$(date -u +%F)" \
+                 --events /tmp/vps/state/events.jsonl --labels /tmp/vps/state/eval_labels.csv >> "$GITHUB_STEP_SUMMARY"; then
+            echo "- apply queue: not written" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          cd /tmp/queue-branch
+          git add data
+          if git diff --cached --quiet; then
+            echo "- apply queue: unchanged" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --amend -m "$(git log -1 --format=%s); apply queue $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force origin HEAD:refs/heads/data
+          echo "- apply queue: refreshed on the data branch" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Start the GitHub collect when no collect finished for STALE_HOURS
         if: always()
         env:
