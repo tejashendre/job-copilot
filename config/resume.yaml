@@ -1,4 +1,5 @@
 # Resume source for per-job tailoring (jobcopilot/apply/resume.py). Edited by Tejas, read by code.
+# Rebuilt 8 Dec 2026 from Tejas's MASTER RESUME 2027 (resume/master_resume.tex) and the live public resume.
 #
 # The tailoring only CHOOSES and ORDERS what is written here: it never rewords a line, never adds one.
 # Every number in this file must appear in config/capability_profile.md or resume/master_resume.tex (tested).
@@ -9,14 +10,12 @@
 
 header:
   name: Tejas Hendre
-  contact:   # [text, link or ""]
-    - ["Mumbai, India", ""]
-    - ["Open to Relocation", ""]
+  contact:   # [text, link or ""]; the 2027 resumes carry no phone number
+    - ["Mumbai, India (Relocation Ready)", ""]
     - ["tejas.hendre@edu.escp.eu", "mailto:tejas.hendre@edu.escp.eu"]
-    - ["+91 9869609014", ""]
-    - ["LinkedIn", "https://linkedin.com/in/tejashendre"]
+    - ["LinkedIn", "https://www.linkedin.com/in/tejashendre"]
+    - ["Portfolio", "https://www.tejashendre.com/"]
     - ["GitHub", "https://github.com/tejashendre"]
-    - ["tejashendre.com", "https://www.tejashendre.com/"]
 
 # How Tejas is portrayed for each role family. The first variant whose title phrases match the job title is
 # used; `default` when none does. Title phrases are language data, edit freely.
@@ -25,134 +24,177 @@ variants:
   forward_deployed:
     label: Forward deployed and applied AI
     title_phrases: [forward deployed, forward-deployed, applied ai, ai engineer, deployment engineer, ai architect]
-    headline: "AI Solutions & Deployment • Agentic Workflows • Business Transformation"
-    summary: "Business-transformation consultant (Zalando, PitchBook) who takes a customer problem from discovery through prototype and implementation to a tested AI workflow: I define requirements, design the solution, direct AI coding agents (Claude Code) through the build and accept the result against tests."
+    headline: "AI Solutions & Implementation • AI Deployment • Agentic AI & Business Transformation"
+    summary: "ESCP MSc graduate combining enterprise consulting and private-market intelligence with applied AI. Translates business needs into working AI solutions through agentic implementation, integration, evaluation and deployment."
     order: [systems, experience, skills, education]
   deployment_strategist:
     label: AI deployment, value and adoption
     title_phrases: [deployment strategist, ai deployment, value engineer, value consultant, ai success, ai adoption, ai strategist, ai strategy]
-    headline: "AI Deployment & Value • Client-Facing Problem Solving • Business Transformation"
-    summary: "Client-facing consultant who turns business problems into AI use cases that are scoped, prototyped and measured: partner consulting at Zalando, an AI-assisted research workflow at PitchBook that cut turnaround from 48 to 24 hours, and live AI systems I designed, directed and tested."
+    headline: "AI Solutions & Implementation Consultant • AI Deployment • Agentic AI & Business Transformation"
+    summary: "ESCP MSc graduate combining enterprise consulting and private-market intelligence with applied AI. Experienced in translating business requirements into working AI systems through rapid prototyping, agent orchestration, API integration, workflow automation and systematic evaluation."
     order: [experience, systems, skills, education]
   solutions_consultant:
     label: Solutions, implementation and onboarding
     title_phrases: [solution consultant, solutions consultant, solution engineer, solutions engineer, solutions architect, solution architect, implementation, onboarding, presales, pre-sales, customer engineer, technical account]
     headline: "Solutions & Implementation Consulting • AI-Enabled Workflows • Stakeholder Management"
-    summary: "Consultant who diagnoses customer and partner problems, coordinates the teams that fix them and implements AI-enabled workflows: 40+ partner cases resolved at Zalando, enterprise research workflows at PitchBook, and AI systems I designed, built with coding agents and tested."
+    summary: "ESCP MSc graduate who diagnoses customer and partner problems, coordinates the teams that fix them and implements AI-enabled workflows: 40+ partner cases resolved at Zalando, enterprise research workflows at PitchBook, and AI systems delivered for freelance clients."
     order: [experience, systems, skills, education]
   transformation:
     label: AI and business transformation
     title_phrases: [transformation, strategy, business analyst, process, operations, consultant, analyst]
     headline: "Strategy & Business Transformation • AI-Enabled Process Change • ESCP Business School"
-    summary: "Management consultant (ESCP MSc, Zalando, PitchBook) who finds where a process loses time or quality and fixes it with structured analysis and, where it helps, AI: an estimated opportunity of up to 15 team hours a week at Zalando, and a research workflow at PitchBook that cut turnaround from 48 to 24 hours."
+    summary: "ESCP MSc graduate combining enterprise consulting and private-market intelligence with applied AI: an estimated opportunity of up to 15 aggregate team hours weekly at Zalando, and company-profile research at PitchBook cut from 25-30 to 5-8 minutes with human source verification."
     order: [experience, systems, projects, skills, education]
 default: deployment_strategist
 
 # At most this many bullets on the page; each entry keeps at least `min` (default 1). When a compiler is
 # present the page is also measured, and the lowest-ranked bullet is dropped until it fits one page.
-max_bullets: 13
+max_bullets: 14
 
 sections:
   systems:
     title: Selected AI Systems
     entries:
-      - heading: Job Copilot V4
-        meta: "Live personal system: Python, Docker, Oracle Cloud, LLM APIs"
+      - heading: Job Copilot
+        link: https://github.com/tejashendre/job-copilot
+        meta: "Live AI job-intelligence platform: Python, LLM APIs, GitHub Actions, Oracle Cloud"
         date: "2026"
         min: 2
         bullets:
-          - text: "Defined requirements and acceptance gates for a daily pipeline that reads **21,552 employer job boards** across **13 applicant-tracking systems**, applies eligibility rules and ranks fit with local embeddings."
+          - text: "Built a live AI-powered job-intelligence platform aggregating **185,000+ job listings across 2,900+ job boards**, with 10,000+ published opportunities and configurable role-matching criteria."
             groups: [solution_design, integration, ai_adoption]
-          - text: "Delivered through reviewed pull requests with **920 offline tests** and human approval gates: the system drafts applications, it never submits them."
+          - text: "Established automated CI/CD deployment through GitHub Actions and Oracle Cloud, supported by **1,064 automated tests** and a scalability benchmark processing 600,000 job records using under 3 GB of memory."
             groups: [testing_oversight, implementation]
-          - text: "Specified a multi-provider LLM router (Groq, Gemini, Cloudflare, OpenRouter) with daily quota tracking, automatic failover, schema validation and caching."
+          - text: "Designed a multi-provider LLM routing architecture integrating Groq, Gemini, Cloudflare and OpenRouter, with quota management, automatic failover, structured output validation and response caching."
             groups: [integration, ai_adoption, solution_design]
-          - text: "Resolved a memory failure through a streaming redesign: **0.36 GB peak memory at 600,000 stored jobs**, against a 3 GB budget."
-            groups: [testing_oversight, solution_design]
-      - heading: Dictate Local
-        link: https://github.com/tejashendre/dictate-local
-        meta: Offline speech-to-text on local hardware
+          - text: "Designed an evidence-grounded opportunity assessment engine combining configurable role requirements, qualification analysis, transparent decision rules and human-approved application preparation."
+            groups: [solution_design, testing_oversight]
+      - heading: Agent Execution Harness & Capability Routing
+        meta: "Claude Code, Codex, context engineering"
         date: "2026"
         bullets:
-          - text: "Chose model and quantisation settings by measurement on limited hardware, acting as problem owner, tester and decision-maker; **20 regression suites**."
-            groups: [prototyping, testing_oversight]
-      - heading: Workflow automations
-        meta: "n8n, APIs, Gemini"
+          - text: "Architected a reusable Claude Code and Codex execution framework across **12+ projects**, converting observed agent failures into reusable execution rules and regression checks."
+            groups: [implementation, ai_adoption, testing_oversight]
+          - text: "Designed a centralized resource-discovery architecture indexing **82 repositories and 4,926 capabilities**, with 91 registered tools for agent-driven retrieval and execution."
+            groups: [integration, solution_design]
+      - heading: Automation, MCP and AI Production Systems
+        meta: "n8n, MCP, Gemini, Remotion, faster-whisper"
         date: "2025 to 2026"
         bullets:
-          - text: "Built and run a self-hosted n8n platform with working workflows, including a Telegram financial-analyst bot; also FocusLock (browser extension) and an AI paper-trading simulator with a deploy-blocking audit."
-            groups: [integration, process_transformation, prototyping]
+          - text: "Deployed n8n and PostgreSQL on Oracle Cloud with token-protected MCP infrastructure exposing **7 reusable workflows** to AI clients, with daily backups, restore testing and rollback procedures."
+            groups: [integration, implementation]
+          - text: "Developed a **70-node n8n workflow architecture** for funding-event detection, structured deal extraction and outreach preparation, with JSON-schema validation, **470 automated tests** and human approval before external outreach."
+            groups: [integration, process_transformation, testing_oversight]
+          - text: "Built Trend Samjho, a prompt-driven production system integrating **20 RSS feeds**, Hindi voice synthesis and subtitles in **9 languages**, with **700+ Python test functions** and human-in-the-loop approval."
+            groups: [prototyping, ai_adoption, testing_oversight]
+          - text: "Built Dictate Local, an offline speech-to-text application; evaluated five numerical precision configurations and selected int8, reducing memory by **73 MB** with identical output in the measured comparison."
+            groups: [prototyping, testing_oversight]
 
   experience:
     title: Professional Experience
     entries:
+      - heading: "AI & Business Solutions Consultant | **Freelance**"
+        place: India / Remote
+        meta: "AI Implementation, Client Advisory & Workflow Automation"
+        date: Jan 2025 to Present
+        min: 2
+        bullets:
+          - text: "Architected a reusable AI production engine using Python, Remotion and FFmpeg for an interior design business, indexing **114 assets** and generating **45 reels and 11 carousels**, supported by nine client review pages."
+            groups: [implementation, prototyping, ai_adoption]
+          - text: "Supported an enquiry-generation campaign during which the business reported **120+ enquiries** over one month."
+            groups: [value_roi]
+          - text: "Integrated multimodal AI, automated media evaluation, budget controls, brand consistency checks and human-in-the-loop approval workflows."
+            groups: [ai_adoption, testing_oversight, integration]
+          - text: "Advised **12+ professionals** through structured discovery, career positioning, competency mapping, job-market research and targeted application strategies."
+            groups: [customer_discovery]
+          - text: "Developed reusable client-operated AI workflows for job-description analysis, resume tailoring and application preparation; one client reported securing **27+ interviews** before joining an MNC."
+            groups: [solution_design, implementation, value_roi]
+          - text: "Reverse-engineered a wedding videographer's editorial preferences across **11 films and 391 shots** into a client-specific first-cut automation framework."
+            groups: [customer_discovery, process_transformation]
+          - text: "Developed a client-specific Hindi healthcare video-generation workflow integrating Google Flow through MCP, AI-generated visuals, voice synthesis, captions and automated video assembly."
+            groups: [prototyping, integration]
       - heading: "Partner Consulting Intern, Fashion Brand Consulting | **Zalando SE**"
         place: Berlin, Germany
-        meta: "Europe's Leading Online Fashion Platform, 27 Markets"
+        meta: "Modern Team"
         date: Jan 2026 to Apr 2026
         min: 2
         bullets:
-          - text: "Resolved **40+ Salesforce partner cases** across catalogue, inventory, billing, contract and compliance workflows, coordinating Legal, Finance, IT, ZPS and Partner Care to clear operational blockers."
+          - text: "Independently diagnosed and resolved **40+ Salesforce partner cases** across catalogue, inventory, billing, contracts and compliance, coordinating Legal, Finance, IT, Zalando Partner Services and Partner Care."
             groups: [customer_discovery, implementation, process_transformation]
-          - text: "Presented Gemini and workflow-automation use cases, identifying an **estimated opportunity of up to 15 aggregate team hours weekly** across recurring manual routines."
+          - text: "Identified recurring manual workflows and presented AI-enabled improvement opportunities using Gemini and Google Apps Script, estimating potential savings of up to **15 aggregate team hours weekly**."
             groups: [ai_adoption, process_transformation, value_roi]
-          - text: "Analysed GMV, NMV, pricing, availability, assortment and stock performance in **MicroStrategy**, translating findings into KPI reporting and strategic presentations for partner reviews."
+          - text: "Conducted commercial due diligence on **30 prospective brands**, assessing pricing, assortment, digital presence and market positioning; supported **8 manager-approved onboarding decisions**."
+            groups: [customer_discovery, value_roi]
+          - text: "Analyzed GMV, NMV, pricing, availability, assortment and stock performance using **MicroStrategy**, translating findings into KPI reports and partner review materials."
             groups: [value_roi]
-          - text: "Assessed prospective Partner Program brands across assortment, pricing, digital presence and market positioning ahead of onboarding decisions."
-            groups: [customer_discovery]
+          - text: "Supported Connected Retail business model transfers to the Partner Program, coordinating contract requirements, logistics, technical onboarding and operational readiness."
+            groups: [implementation]
       - heading: "Data Analyst | **PitchBook Data, a Morningstar company**"
         place: Mumbai, India
-        meta: Private Markets Data & Intelligence
+        meta: Private Markets Data & Investment Intelligence
         date: Mar 2023 to Aug 2024
         min: 2
         bullets:
-          - text: "Redesigned an AI-assisted research workflow with human quality controls, reducing turnaround from **48 to 24 hours** while increasing monthly coverage from **270+ to 300+ companies** and maintaining **99-100% SLA**."
-            groups: [ai_adoption, process_transformation, value_roi, testing_oversight]
-          - text: "Researched and validated **3,000+ private companies** across VC, PE, M&A, SPAC, SaaS, GenAI and ClimateTech, supporting due diligence connected with **$800M+ in transaction value**."
+          - text: "Reduced personal company-profile processing time from **25-30 minutes to 5-8 minutes** using Perplexity-assisted research, structured evidence retrieval and human source verification."
+            groups: [ai_adoption, process_transformation, testing_oversight]
+          - text: "Increased monthly research coverage from **270+ to 300+ private companies**, maintaining reported **99-100% individual SLA** and research-quality performance."
+            groups: [value_roi, process_transformation]
+          - text: "Researched and validated **3,000+ private companies** across VC, PE, M&A, SPAC, SaaS, Generative AI and ClimateTech, supporting due diligence connected with **$800M+** in transaction value."
             groups: [value_roi]
-          - text: "Collaborated with Product, Engineering, Sales, QA and Data Operations to improve enterprise data quality and workflow consistency."
+          - text: "Collaborated with Product, Engineering, Sales, Quality Assurance and Data Operations teams on enterprise data quality, research requirements and workflow consistency."
             groups: [implementation, process_transformation]
-      - heading: "Independent Career Strategy Consultant | Independent Practice"
-        place: Madrid - Berlin / Remote
-        date: Jan 2025 to Mar 2026
+      - heading: "AI Output Evaluator & Trainer | **Outlier.AI**"
+        place: Remote
+        meta: "LLM Evaluation & Human Feedback, Contractor"
+        date: Oct 2024 to Feb 2025
         bullets:
-          - text: "Advised **more than a dozen professionals** through discovery, evidence structuring and option evaluation, delivering execution plans that clients run on their own; clients reported interviews and employment outcomes across **India and Europe**."
-            groups: [customer_discovery, solution_design, implementation]
+          - text: "Evaluated and ranked **100+ AI-generated responses weekly**, assessing factual accuracy, relevance, instruction adherence and response quality in Hindi-language tasks."
+            groups: [testing_oversight, ai_adoption]
       - heading: Earlier Experience
-        date: 2022 to 2023
-        line: "**Nestlé India**, Corporate Affairs & Sustainability Intern | **Infra.Market**, Category Management Intern"
+        date: 2019 to 2023
+        line: "**Nestlé India**, Corporate Affairs & Sustainability Intern | **Infra.Market**, Category Management Intern | **IIFL Securities**, Financial Services Intern"
 
   projects:
-    title: Consulting Projects
+    title: ESCP Consulting Projects
     entries:
-      - heading: Salesforce Insurance CRM Transformation | ESCP Team Project
+      - heading: Salesforce - Insurance CRM Transformation | ESCP Team Project
         link: https://www.canva.com/design/DAG1yEa_LDE/GkXmZVTIYrU1lEIbU7dYpA/view
         bullets:
-          - text: "Contributed to an AI-enabled CRM business case projecting **EUR 1.6B net benefit across 45M customers**."
+          - text: "Developed a strategic business case for an AI-enabled CRM transformation serving **45M customers**, modelling **EUR 1.58B in potential net benefits** and **230.9% ROI**."
             groups: [value_roi, solution_design, ai_adoption]
+      - heading: Inditex - AI-Driven Trend Activation | ESCP Team Project
+        link: https://www.canva.com/design/DAG1yEb4NMA/OpBz64WxAB4VIDprPSFxoQ/view
+        bullets:
+          - text: "Designed an AI-enabled retail transformation strategy projecting a **14% improvement in inventory turnover across 7,000+ stores**."
+            groups: [ai_adoption, process_transformation, value_roi]
+      - heading: BAnCLUBS - AI for VC Deal Flow Automation | ESCP Team Project
+        link: https://www.canva.com/design/DAG1yFWdSRo/dsFqzMp4whSBfZekXbW8ng/view
+        bullets:
+          - text: "Designed an AI-enabled investment screening workflow projecting a **50% reduction in investment decision time across 10+ angel clubs**."
+            groups: [process_transformation, solution_design, ai_adoption]
 
 skills:
   title: Skills
   lines:
-    - label: AI & Automation
-      text: "LLM APIs (Gemini, Groq, OpenRouter), AI coding agents (Claude Code), n8n, REST APIs and webhooks, AI output evaluation, embeddings-based ranking"
+    - label: AI
+      text: "LLM APIs, MCP, agent orchestration, context and harness engineering, document retrieval, model routing, structured outputs, AI evaluation, human-in-the-loop"
       groups: [ai_adoption, integration, prototyping]
-    - label: Technical
-      text: "Python and JavaScript (AI-assisted), Git and GitHub pull requests, Docker, Google Apps Script, Salesforce CRM, MicroStrategy, Excel"
-      groups: [integration, testing_oversight]
-    - label: Business
-      text: "Customer discovery, business analysis, solution design, process improvement, business-case modelling, stakeholder coordination"
+    - label: Implementation
+      text: "Python and JavaScript (agent-directed), Claude Code, Codex, REST APIs, webhooks, n8n, PostgreSQL, Supabase, GitHub Actions, CI/CD, Docker, Oracle Cloud"
+      groups: [integration, implementation, testing_oversight]
+    - label: Enterprise
+      text: "Salesforce CRM, MicroStrategy, Excel, SQL, requirements discovery, process design, ROI modeling, GTM strategy, stakeholder management"
       groups: [customer_discovery, solution_design, process_transformation, value_roi]
     - label: Languages
-      text: "English (C2), Hindi & Marathi (Native), Spanish (B1), German (A2), French (A1)"
+      text: "English (C2), Hindi & Marathi (Native), Spanish (B1), German (A1-A2), French (A1)"
       groups: []
 
 education:
   title: Education
   lines:
-    - left: "**ESCP Business School** | MSc Digital Project Management & Consulting | **GPA 3.70/4.00**"
+    - left: "**ESCP Business School** (French Grade de Master | DEAMIE) | MSc Digital Project Management & Consulting | **GPA 3.70/4.00**"
       right: Madrid & Berlin, 2024 to 2026
-    - left: "**University of Mumbai** | Bachelor of Management Studies, Finance | **CGPA 8.33/10**"
+    - left: "**D. G. Ruparel College, University of Mumbai** | Bachelor of Management Studies, Finance | **CGPA 8.33/10**"
       right: Mumbai, 2017 to 2020
-    - left: "**Credentials:** CS50 HarvardX, McKinsey Forward, Google Project Management, Lean Six Sigma Green Belt, Imperial College Summer School in Business Strategy (50% scholarship); HPAIR Delegate & Impact Challenge Winner"
+    - left: "**Credentials:** McKinsey Forward, Google Project Management, CS50 HarvardX, Lean Six Sigma Green Belt, PMI CAPM (Candidate); Imperial College Summer School in Business Strategy & Consulting (50% scholarship); Harvard HPAIR Delegate & Impact Challenge Winner"
       right: ""

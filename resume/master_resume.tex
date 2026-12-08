@@ -1,8 +1,6 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Author: Tejas Hendre                                 %
-% MASTER RESUME V2                                     %
-% Management Consulting | Business Transformation      %
-% Strategy | Customer & Commercial Transformation      %
+% MASTER RESUME 2026/27                                %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentclass[a4paper,10pt]{article}
@@ -10,6 +8,7 @@
 % =====================================================
 % FONT ENCODING & ATS TEXT EXTRACTION
 % =====================================================
+
 \usepackage[T1]{fontenc}
 
 \input{glyphtounicode}
@@ -18,19 +17,22 @@
 % =====================================================
 % TYPOGRAPHY
 % =====================================================
+
 \usepackage{tgheros}
 \renewcommand{\familydefault}{\sfdefault}
 
+\usepackage{hyperref}
 \usepackage[final]{microtype}
 
-% Avoid awkward word splitting
+% Prevent awkward word splitting
 \hyphenpenalty=10000
 \exhyphenpenalty=10000
-\emergencystretch=0.6em
+\emergencystretch=0.8em
 
 % =====================================================
 % COLOUR SYSTEM
 % =====================================================
+
 \usepackage{xcolor}
 
 \definecolor{headerblue}{HTML}{1F3A5F}
@@ -42,12 +44,13 @@
 % =====================================================
 % PAGE GEOMETRY
 % =====================================================
+
 \usepackage[
     a4paper,
-    left=0.45in,
-    right=0.45in,
-    top=0.10in,
-    bottom=0.10in
+    left=0.32in,
+    right=0.32in,
+    top=0.20in,
+    bottom=0.20in
 ]{geometry}
 
 \pagestyle{empty}
@@ -56,16 +59,19 @@
 % =====================================================
 % DOCUMENT STRUCTURE
 % =====================================================
+
 \usepackage{enumitem}
 \usepackage{titlesec}
-\usepackage{hyperref}
+\usepackage{needspace}
+\AddToHook{cmd/section/before}{\Needspace{4\baselineskip}}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0pt}
+\setlength{\parskip}{1.5pt}
 
 % =====================================================
 % SECTION FORMATTING
 % =====================================================
+
 \titleformat{\section}
     {\color{headerblue}\large\bfseries}
     {}
@@ -73,27 +79,25 @@
     {}
     [\color{headerblue}\titlerule]
 
-% Stronger visual separation between major sections.
 % {left}{space before}{space after}
+
 \titlespacing*{\section}
     {0pt}
-    {0.78em}
-    {0.48em}
+    {0.65em}
+    {0.35em}
 
 % =====================================================
 % BULLET FORMATTING
 % =====================================================
-% topsep controls separation between role metadata and
-% the bullet block.
-%
-% itemsep controls breathing room between achievements.
+
 \setlist[itemize]{
-    leftmargin=1.12em,
-    labelsep=0.42em,
-    topsep=0.22em,
-    itemsep=0.30em,
+    leftmargin=1.10em,
+    labelsep=0.40em,
+    topsep=0.12em,
+    itemsep=0.20em,
     parsep=0pt,
-    partopsep=0pt
+    partopsep=0pt,
+    before={\interlinepenalty=10000\relax}
 }
 
 % =====================================================
@@ -101,23 +105,29 @@
 % =====================================================
 
 % Header to first section
-\newcommand{\headerGap}{\vspace{0.30em}}
+\newcommand{\headerGap}{\par\vspace{3pt}}
 
-% Employer / role to employer / role
-\newcommand{\roleGap}{\vspace{0.55em}}
+% Between professional roles
+\newcommand{\roleGap}{\vspace{0.24em}}
 
-% Education entry to education entry
-\newcommand{\educationGap}{\vspace{0.34em}}
+% Between education entries
+\newcommand{\educationGap}{\vspace{0.20em}}
 
-% Project / engagement to project / engagement
-\newcommand{\projectGap}{\vspace{0.28em}}
+% Between projects or engagements
+\newcommand{\projectGap}{\vspace{0.24em}}
 
-% Compact separation inside non-list content
-\newcommand{\contentGap}{\vspace{0.18em}}
+% Between non-list content blocks
+\newcommand{\contentGap}{\vspace{0.12em}}
+
+% Additional separation between major blocks
+\newcommand{\blockGap}{\vspace{0.20em}}
+
+
 
 % =====================================================
 % HYPERLINK SYSTEM
 % =====================================================
+
 \hypersetup{
     colorlinks=true,
     linkcolor=linkblue,
@@ -136,123 +146,1045 @@
 % =====================================================
 
 \begin{document}
+\raggedright
+
+% =====================================================
+% HEADER & PROFESSIONAL TITLE
+% =====================================================
+
+{\centering
+
+{\LARGE\bfseries\color{headerblue} Tejas Hendre}\par
+
+\textbf{AI Solutions \& Implementation Consultant}
+\textbullet{} Business Transformation
+\textbullet{} Agent Orchestration\par
+
+(Relocation Ready) Mumbai, India
+\textbar{} \href{mailto:tejas.hendre@edu.escp.eu}{tejas.hendre@edu.escp.eu}
+\textbar{} \href{https://www.linkedin.com/in/tejashendre}{LinkedIn}
+\textbar{} \href{https://www.tejashendre.com/}{Portfolio}
+\textbar{} \href{https://github.com/tejashendre}{GitHub}
+\textbar{} \href{https://www.youtube.com/@CareerswithTJ}{YouTube}
+
+\par}
+
+\headerGap
+
+% =====================================================
+% CORE COMPETENCIES
+% =====================================================
+
+\textbf{Core Competencies:}
+Customer Discovery
+\textbullet{} Solution Design
+\textbullet{} Rapid Prototyping
+\textbullet{} Workflow Automation
+\textbullet{} AI Deployment
+\textbullet{} Business Transformation
+\textbullet{} Stakeholder Management
+
 
 
 % =====================================================
-% Header
+% PROFESSIONAL SUMMARY
 % =====================================================
 
-\begin{center}
+\section*{Summary}
 
-\textbf{\LARGE Tejas Hendre} \\[0.30em]
-\textbf{Management Consultant} \textbullet{} Strategy \& Business Transformation \textbullet{} Customer \& Commercial Transformation \\[0.22em]
-Mumbai, India \textbar{} Open to Relocation \textbar{} \href{mailto:tejas.hendre@edu.escp.eu}{tejas.hendre@edu.escp.eu} \textbar{} +91 9869609014 \textbar{} \href{https://linkedin.com/in/tejashendre}{LinkedIn} \textbar{} \href{https://www.tejashendre.com/}{tejashendre.com}
+ESCP MSc graduate combining enterprise consulting,
+private-market intelligence and applied AI solution
+development. Experienced in translating business
+requirements into working AI systems through rapid
+prototyping, agent orchestration, API integration,
+workflow automation and systematic evaluation.
 
-\end{center}
 % =====================================================
-% Professional Experience
+% PROFESSIONAL EXPERIENCE
 % =====================================================
-\section{Professional Experience}
 
-\textbf{Partner Consulting Intern, Fashion Brand Consulting} \textbar{} \textbf{Zalando SE} \hfill \textbf{Berlin, Germany} \\
-\textit{Europe's Leading Online Fashion Platform, 27 Markets} \hfill \textit{Jan 2026 to Apr 2026}
+\section*{Professional Experience}
 
-\begin{itemize}
-    \item Resolved \textbf{40+ Salesforce partner cases} across catalogue, inventory, billing, contract and compliance workflows, coordinating Legal, Finance, IT, ZPS and Partner Care to clear operational blockers.
-    \item Assessed prospective Partner Program brands across assortment, pricing, digital presence and market positioning, producing structured evaluations ahead of onboarding decisions.
-    \item Analysed GMV, NMV, pricing, availability, assortment and stock performance in \textbf{MicroStrategy}, translating findings into KPI reporting and strategic presentations for partner reviews.
-    \item Presented Gemini and workflow-automation use cases, identifying an \textbf{estimated opportunity of up to 15 aggregate team hours weekly} across recurring manual routines.
-\end{itemize}
-
-\vspace{0.3em}
-
-\textbf{Independent Career Strategy and Profile Optimization Consultant} \hfill \textbf{Madrid - Berlin / Remote} \\
-\textit{Independent Practice} \hfill \textit{Jan 2025 to Mar 2026}
-
-\begin{itemize}
-    \item Advised \textbf{more than a dozen professionals} on ambiguous positioning and career-transition problems, using discovery, evidence structuring and option evaluation to develop practical market strategies and execution plans.
-    \item Rebuilt fragmented career histories into coherent market identities and implementation systems; clients reported interviews, employment outcomes across \textbf{India and Europe}, and compensation gains.
-\end{itemize}
-
-\vspace{0.3em}
-
-\textbf{Data Analyst} \textbar{} \textbf{PitchBook Data, a Morningstar company} \hfill \textbf{Mumbai, India} \\
-\textit{Private Markets Data \& Intelligence} \hfill \textit{Mar 2023 to Aug 2024}
-
-\begin{itemize}
-    \item Redesigned an AI-assisted research workflow with human quality controls, reducing turnaround from \textbf{48 to 24 hours} while increasing monthly coverage from \textbf{270+ to 300+ companies} and maintaining \textbf{99--100\% SLA}.
-    \item Researched and validated \textbf{3,000+ private companies} across VC, PE, M\&A, SPAC, SaaS, GenAI and ClimateTech, evaluating \textbf{8--14 investment-relevant metrics} per company.
-    \item Produced research supporting institutional investment and commercial due diligence connected with \textbf{\$800M+ in transaction value}.
-    \item Collaborated with Product, Engineering, Sales, QA and Data Operations to improve enterprise data quality and workflow consistency.
-\end{itemize}
-
-\vspace{0.3em}
-
-\textbf{Earlier Experience} \hfill \textit{2022 to 2023} \\
-\textbf{Nestlé India}, \textit{Corporate Affairs \& Sustainability Intern} \textbar{} \textbf{Infra.Market}, \textit{Category Management Intern}
-
-% --------- Selected Projects ---------
-\section*{Projects}
+\textbf{AI \& Business Solutions Consultant}
+\textbar{} \textbf{Freelance}
+\hfill \textbf{India / Remote} \\
+\textit{AI Implementation, Client Advisory \& Workflow Automation}
+\hfill \textit{Jan 2025 - Present}
 
 \begin{itemize}
 
-    \item \textbf{Job Copilot, AI-Assisted Workflow System:}
-    Specified fit logic, evidence checks, risk flags, and human-approval gates; completed \textbf{62/62 acceptance tests} and corrected two scoring failures through regression testing.
+% CLIENT 01: INTERIOR DESIGN
+% GTM, Growth, AI Implementation, Multimodal AI
+\item Developed an enquiry-focused GTM strategy for
+an interior design business, benchmarking a competitor
+with \textbf{239K followers}, establishing four content
+pillars, production requirements, publishing calendars
+and commercial KPI tracking.
 
-    \item \textbf{\href{https://www.canva.com/design/DAG1yEa_LDE/GkXmZVTIYrU1lEIbU7dYpA/view}{Salesforce Insurance CRM Transformation \textbar{} ESCP Team Project:}}
-    Contributed to an AI-enabled CRM business case projecting \textbf{EUR 1.6B net benefit across 45M customers}.
+\item Architected a reusable AI production engine using
+Python, Remotion and FFmpeg, indexing \textbf{114 assets}
+and generating \textbf{45 reels and 11 carousels},
+supported by nine client review pages.
+
+\item Integrated multimodal AI, depth-based image animation,
+Google Veo, Nano Banana and automated media evaluation,
+with budget controls, brand consistency checks and
+human-in-the-loop approval workflows.
+
+\item Supported an enquiry-generation campaign during
+which the business reported \textbf{120+ enquiries}
+over one month.
+
+\item Established responsible-AI production rules for client marketing, separating authentic project photography from AI-generated creative assets, with content verification and client approval before publication.
+
+% CLIENT 02: CAREER CONSULTING
+% RAG, Context Engineering, Customer Enablement
+
+\item Advised \textbf{12+ professionals} through structured
+discovery, career positioning, competency mapping,
+job-market research and targeted application strategies
+across LinkedIn and Naukri.
+
+\item Designed a document-grounded AI career advisory
+system integrating structured knowledge bases,
+requirement-driven evidence retrieval, context engineering,
+reusable LaTeX templates and one-shot resume generation.
+
+\item Developed reusable client-operated AI workflows
+for job-description analysis, resume tailoring,
+profile optimization and application preparation,
+enabling clients to independently execute the methodology.
+
+\item Supported a client who reported securing
+\textbf{27+ interviews} before joining an MNC;
+developed recruiter-discovery and profile optimization
+strategies using search appearances and recruiter-action metrics.
+
+\item Developed recruiter-discovery and profile
+optimization frameworks using search visibility,
+keyword performance and recruiter-action analytics,
+including a recorded client baseline of
+\textbf{1,392 search appearances and a 5.82\%
+recruiter-action rate}.
+
+% Existing four bullets
+
+% CLIENT 03: WEDDING VIDEOGRAPHY
+% Requirements Engineering, Preference Modelling
+
+\item Reverse-engineered a wedding videographer's
+editorial preferences across \textbf{11 films and
+391 shots}, analyzing pacing, shot selection,
+narrative structure and music synchronization.
+
+\item Converted creative preferences into a structured
+editorial specification, identifying a \textbf{1.5-second
+median shot duration} and \textbf{65.3\% beat alignment}
+within 0.1 seconds, to guide repeatable AI-assisted editing.
+
+\item Designed a client-specific first-cut automation
+framework translating reference footage, editorial
+rules and style configurations into reusable
+production instructions.
+
+
+% CLIENT 04: HEALTHCARE
+% MCP, Multimodal AI, Revenue Operations
+
+\item Developed a client-specific Hindi healthcare
+video-generation workflow integrating Google Flow
+through MCP, AI-generated visuals, voice synthesis,
+captions and automated video assembly.
+
+\item Designed a reusable prompt-driven production
+workflow with automated quality evaluation,
+enabling consistent generation of healthcare
+marketing content from structured instructions.
+
+\item Developed a \textbf{six-document business
+development and revenue operations handbook},
+structuring lead management, customer communication,
+CRM workflows and commercial operating processes.
+
 
 \end{itemize}
 
-% --------- Education ---------
+
+
+% =====================================================
+% ZALANDO SE
+% =====================================================
+
+\textbf{Partner Consulting Intern}
+\textbar{} \textbf{Zalando SE}
+\hfill \textbf{Berlin, Germany} \\
+\textit{Fashion Brand Consulting - Modern Team}
+\hfill \textit{Jan 2026 - Apr 2026}
+
+\begin{itemize}
+
+% PARTNER CONSULTING & PROBLEM SOLVING
+
+\item Independently diagnosed and resolved
+\textbf{40+ Salesforce partner cases} across catalogue,
+inventory, billing, contracts and compliance,
+coordinating operational issue resolution with
+internal teams and marketplace partners.
+
+% COMMERCIAL DUE DILIGENCE
+
+\item Conducted commercial due diligence on
+\textbf{30 prospective brands}, assessing pricing,
+assortment, digital presence, sales channels,
+sustainability and market positioning; supported
+\textbf{8 manager-approved onboarding decisions}.
+
+% BUSINESS INTELLIGENCE & COMMERCIAL ANALYTICS
+
+\item Analyzed GMV, NMV, pricing, availability,
+assortment and stock performance using
+\textbf{MicroStrategy}, identifying commercial
+growth opportunities and operational improvement areas.
+
+% COMMERCIAL STRATEGY & ACCOUNT PLANNING
+
+\item Supported partner account planning through
+forecast inputs, budget preparation, sales targets,
+marketing investment, promotional opportunities,
+market expansion and cross-sell follow-ups.
+
+% STRATEGIC COMMUNICATION
+
+\item Translated commercial performance data into
+strategic brand presentations, KPI reports and
+partner review materials, supporting data-driven
+recommendations and stakeholder discussions.
+
+% DIGITAL TRANSFORMATION & MIGRATION
+
+\item Supported Connected Retail business model
+transfers to the Partner Program, coordinating
+contract requirements, logistics, technical onboarding,
+operational readiness and partner communication.
+
+% CROSS-FUNCTIONAL STAKEHOLDER MANAGEMENT
+
+\item Coordinated Legal, Finance, IT, Zalando Partner
+Services and Partner Care to address partner lifecycle
+issues, operational dependencies and marketplace
+trading blockers.
+
+% AI ADOPTION & PROCESS IMPROVEMENT
+
+\item Identified recurring manual workflows and
+presented AI-enabled improvement opportunities using
+Gemini and Google Apps Script, estimating potential
+savings of up to \textbf{15 aggregate team hours weekly}.
+
+\end{itemize}
+
+
+% =====================================================
+% PITCHBOOK DATA, MORNINGSTAR
+% =====================================================
+
+\textbf{Data Analyst}
+\textbar{} \textbf{PitchBook Data, a Morningstar company}
+\hfill \textbf{Mumbai, India} \\
+\textit{Private Markets Data \& Investment Intelligence}
+\hfill \textit{Mar 2023 - Aug 2024}
+
+\begin{itemize}
+
+% PRIVATE MARKETS RESEARCH & DATA ANALYTICS
+
+\item Researched and validated \textbf{3,000+ private
+companies}, covering venture capital, private equity,
+M\&A, SPAC, SaaS, Generative AI and ClimateTech;
+processed 15-16 company profiles daily.
+
+% FINANCIAL RESEARCH & ANALYTICAL DEPTH
+
+\item Extracted and validated \textbf{8-14 investment-relevant
+metrics per company}, including funding rounds,
+valuations, ownership structures, investors,
+management teams, transactions and competitive
+positioning.
+
+% SECTOR INTELLIGENCE & EMERGING TECHNOLOGIES
+
+\item Conducted sector-specific research on
+\textbf{400+ companies} across Generative AI,
+Sustainability and ClimateTech, strengthening
+private-market intelligence on emerging technologies,
+investment activity and market developments.
+
+% APPLIED AI & WORKFLOW OPTIMIZATION
+
+\item Reduced personal company-profile processing
+time from \textbf{25-30 minutes to 5-8 minutes}
+using Perplexity-assisted research, structured
+evidence retrieval and human source verification
+before internal database entry.
+
+% OPERATIONAL PRODUCTIVITY & QUALITY MANAGEMENT
+
+\item Increased monthly research coverage from
+\textbf{270+ to 300+ private companies} through
+AI-assisted research and workflow improvements,
+maintaining reported \textbf{99-100\% individual
+SLA and research-quality performance}.
+
+% COMPLEX PROBLEM SOLVING & EVIDENCE VALIDATION
+
+\item Resolved \textbf{2-3 complex research cases daily},
+rising to 5-6 during peak periods, triangulating
+conflicting regulatory filings, company disclosures,
+investor materials and alternative information sources.
+
+% DATA STRUCTURING & KNOWLEDGE MANAGEMENT
+
+\item Transformed fragmented financial and transaction
+information into structured, validated datasets,
+supporting \textbf{1,500+ annual platform updates}
+across company, investor and deal records.
+
+% INVESTMENT INTELLIGENCE & COMMERCIAL IMPACT
+
+\item Delivered private-market research supporting
+institutional investment analysis and commercial
+due diligence connected with \textbf{\$800M+}
+in transaction value.
+
+% ENTERPRISE SYSTEMS & WORKFLOW IMPROVEMENT
+
+\item Utilized Salesforce, internal research platforms,
+Confluence and AI-assisted information retrieval
+to streamline research workflows, improve evidence
+accessibility and maintain data consistency.
+
+% CROSS-FUNCTIONAL COLLABORATION
+
+\item Collaborated with Product, Engineering, Sales,
+Quality Assurance and Data Operations teams on
+enterprise data quality, research requirements,
+workflow consistency and information accuracy.
+
+\item Applied Microsoft Copilot within Confluence
+for AI-assisted information retrieval, retaining
+human validation and source verification across
+private-market research workflows.
+
+\end{itemize}
+
+
+% =====================================================
+% OUTLIER.AI
+% =====================================================
+
+\textbf{AI Output Evaluator \& Trainer}
+\textbar{} \textbf{Outlier.AI}
+\hfill \textbf{Remote} \\
+\textit{LLM Evaluation \& Human Feedback - Contractor}
+\hfill \textit{Oct 2024 - Feb 2025}
+
+\begin{itemize}
+
+\item Evaluated and ranked \textbf{100+ AI-generated
+responses weekly}, assessing factual accuracy,
+relevance, instruction adherence and response quality.
+
+\item Designed prompts and evaluated LLM responses
+against task-specific rubrics, identifying factual
+errors, reasoning inconsistencies and deviations
+from user requirements.
+
+\item Provided structured human feedback for model
+training and evaluation, contributing to
+Hindi-language AI response quality.
+
+\end{itemize}
+
+
+% =====================================================
+% NESTLE INDIA
+% =====================================================
+
+\textbf{Corporate Affairs \& Sustainability Intern}
+\textbar{} \textbf{Nestl\'e India}
+\hfill \textbf{Remote, India} \\
+\textit{CSR Research \& Sustainability Strategy}
+\hfill \textit{Dec 2022 - Jan 2023}
+
+\begin{itemize}
+
+\item Selected as \textbf{1 of 3 interns from
+4,600+ applicants} to contribute to corporate
+affairs, sustainability and CSR research.
+
+\item Benchmarked six CSR and sustainability
+initiatives, reviewing climate-related programs
+and community development practices across
+Southern India.
+
+\item Conducted sustainability research aligned
+with \textbf{10 United Nations Sustainable
+Development Goals (SDGs)}, synthesizing findings
+into a structured research report.
+
+\end{itemize}
+
+
+% =====================================================
+% INFRA.MARKET
+% =====================================================
+
+\textbf{Category Management Intern}
+\textbar{} \textbf{Infra.Market}
+\hfill \textbf{Mumbai, India} \\
+\textit{E-Commerce Operations \& Commercial Analytics}
+\hfill \textit{Sep 2022 - Nov 2022}
+
+\begin{itemize}
+
+\item Structured and segmented \textbf{5,000+ product records}
+using Excel, reducing database access time by \textbf{25\%}
+and supporting digital catalogue development.
+
+\item Developed structured customer databases and
+data-driven segmentation strategies, improving
+customer satisfaction by \textbf{60\%}.
+
+\item Collaborated with the Founder's Strategy Team
+to understand B2C market requirements, customer
+segments and commercial opportunities.
+
+\end{itemize}
+
+
+% =====================================================
+% IIFL SECURITIES
+% =====================================================
+
+\textbf{Financial Services \& Customer Acquisition Intern}
+\textbar{} \textbf{IIFL Securities}
+\hfill \textbf{Mumbai, India} \\
+\textit{Financial Advisory Support \& Customer Acquisition}
+\hfill \textit{May 2019 - Jul 2019}
+
+\begin{itemize}
+
+\item Onboarded \textbf{4 new Demat account clients},
+improving customer satisfaction by \textbf{15\%}
+through personalized customer engagement.
+
+\item Conducted financial research and developed
+tailored investment strategies for three clients,
+achieving an \textbf{8\% improvement in portfolio returns}.
+
+\item Collaborated with development teams to identify
+usability issues in the InvestorQ application,
+providing feedback to support customer experience
+improvements.
+
+\end{itemize}
+
+% =====================================================
+% AI SYSTEMS & AUTOMATION PORTFOLIO
+% =====================================================
+
+\section*{AI Systems \& Automation Portfolio
+\hfill \href{https://www.tejashendre.com/}{[View Portfolio]}}
+
+\begin{itemize}
+
+% =====================================================
+% PROJECT 01: JOB COPILOT
+% AI Products, Data Engineering, LLM Integration, Deployment
+% =====================================================
+
+\item \textbf{\href{https://github.com/tejashendre/job-copilot}
+{Job Copilot}:}
+Built a live AI-powered job-intelligence platform
+aggregating \textbf{185,000+ job listings across 2,900+
+job boards}, with 10,000+ published opportunities
+and configurable role-matching criteria.
+
+\item Designed a multi-provider LLM routing architecture
+integrating Groq, Gemini, Cloudflare and OpenRouter,
+with quota management, automatic failover,
+structured output validation and response caching.
+
+\item Established automated CI/CD deployment through
+GitHub Actions and Oracle Cloud, supported by
+\textbf{1,064 automated tests} and a scalability
+benchmark processing 600,000 job records using
+under 3 GB of memory.
+
+\item Designed an evidence-grounded opportunity
+assessment engine combining configurable role
+requirements, qualification analysis, transparent
+decision rules and human-approved application
+preparation.
+
+\item Translated observed classification and scoring
+failures into regression tests, refining requirement
+interpretation, multilingual job-description analysis
+and auditable recommendation logic.
+
+% =====================================================
+% PROJECT 02: AGENT EXECUTION HARNESS
+% Context Engineering, Harness Engineering, Governance
+% =====================================================
+
+\item \textbf{Agent Execution Harness:}
+Architected a reusable Claude Code and Codex execution
+framework across \textbf{12+ projects}, integrating
+persistent project memory, context engineering,
+model selection, reasoning-effort controls and
+10 modular instruction sets.
+
+\item Designed automated context-budget management,
+evidence retrieval, acceptance criteria and
+validation mechanisms, converting observed agent
+failures into reusable execution rules and
+regression checks.
+
+\item Designed persistent project-context management
+through structured memory files, decision records,
+execution logs and retrieval rules, enabling
+continuity across agent sessions and development tools.
+
+% =====================================================
+% PROJECT 03: AI CAPABILITY ROUTING SYSTEM
+% Retrieval, Tool Selection, Agent Orchestration
+% =====================================================
+
+\item \textbf{AI Capability Retrieval \& Routing System:}
+Designed a centralized resource-discovery architecture
+indexing \textbf{82 repositories and 4,926 capabilities},
+with 91 registered tools for agent-driven retrieval
+and execution.
+
+\item Implemented deterministic routing across four
+production lanes, connecting semantic asset matching,
+storyboard compilation, reusable skills and
+Remotion component generation; recorded
+\textbf{26 passing tests} in the routing update.
+
+% =====================================================
+% PROJECT 04: TREND SAMJHO
+% Multimodal AI, Agentic Workflows, Evaluation
+% =====================================================
+
+\item \textbf{Trend Samjho - AI Production Harness:}
+Built a one-shot, prompt-driven production system
+integrating scheduled n8n research across
+\textbf{20 RSS feeds}, Google Trends, financial data,
+content scoring and agent-assisted video generation.
+
+\item Developed a reusable execution architecture
+combining 21 skills, 25 production capabilities,
+Hindi voice synthesis, Whisper-based speech
+verification, Remotion rendering and automated
+multilingual packaging.
+
+\item Established a systematic AI evaluation framework
+with \textbf{700+ Python test functions}, editorial
+quality gates, audio validation, visual review,
+budget controls and human-in-the-loop approval.
+
+\item Designed a continuous improvement mechanism
+using \textbf{50 lesson cards}, per-episode feedback
+records and audience-retention analysis to
+incorporate previous production failures and
+performance insights into subsequent executions.
+
+\item Generated multilingual content packages with
+subtitles in \textbf{9 languages}, reducing reported
+video-production time from approximately
+\textbf{2.5 hours to 1 hour} through reusable
+production workflows.
+
+\item Designed deterministic JavaScript-based research
+scoring and prioritization, reserving LLM inference
+for tasks requiring language understanding and
+creative reasoning.
+
+\item Implemented artifact-level validation through
+\textbf{12 automated review checks and 7 file hashes},
+with mandatory human approvals for scripts,
+visual plans and final outputs.
+
+% =====================================================
+% PROJECT 05: CAREERS WITH TJ
+% Applied AI, Multilingual Education, Public Communication
+% =====================================================
+
+\item \textbf{\href{https://www.youtube.com/@CareerswithTJ}
+{Careers with TJ}:}
+Developed AI-assisted educational content workflows
+covering career development, technology and
+professional opportunities, integrating research,
+script generation, Hindi narration and
+multimedia production.
+
+\item Integrated Sarvam Bulbul v4 for Hindi speech
+generation, experimenting with expressive narration,
+multilingual AI and audience-specific communication.
+
+% =====================================================
+% PROJECT 06: DICTATE LOCAL
+% Local Inference, Model Optimization, Privacy
+% =====================================================
+
+\item \textbf{\href{https://github.com/tejashendre/dictate-local}
+{Dictate Local}:}
+Developed an offline Windows speech-to-text application
+using faster-whisper, voice activity detection,
+domain-specific vocabulary and spoken commands,
+keeping audio processing local for privacy.
+
+\item Benchmarked local model performance, inference
+accuracy and numerical precision, optimizing
+hardware utilization to operate under
+\textbf{500 MB VRAM}, supported by 20
+failure-driven regression test suites.
+
+\item Evaluated five numerical precision configurations
+and selected int8 quantization, reducing memory
+consumption by \textbf{73 MB} relative to the prior
+configuration while preserving identical output
+in the measured comparison.
+
+\item Documented AI-assisted development, architectural
+decisions, performance benchmarks and failure-driven
+testing in a public
+\href{https://github.com/tejashendre/dictate-local/blob/main/BUILD_LOG.md}
+{engineering build log}, covering 12.2 hours of
+development across 22 sessions.
+% =====================================================
+% PROJECT 07: FOCUSLOCK
+% Browser Extensions, Product Design, Local Privacy
+% =====================================================
+
+\item \textbf{\href{https://github.com/tejashendre/focuslock}
+{FocusLock}:} Developed an offline Manifest V3 Chrome
+extension enforcing automated 25-minute focus and
+5-minute break cycles, single-tab restrictions,
+persistent session state and isolated UI components.
+
+\item Designed state persistence across browser
+service-worker suspensions and isolated the
+interface using Shadow DOM, maintaining offline
+operation with zero external network requests.
+
+% =====================================================
+% PROJECT 08: ORACLE CLOUD & MCP INFRASTRUCTURE
+% Cloud Deployment, DevOps, Security, Integration
+% =====================================================
+
+\item \textbf{Self-Hosted AI Infrastructure:}
+Deployed n8n and PostgreSQL on Oracle Cloud ARM
+infrastructure with \textbf{4 CPU cores and 23 GiB RAM},
+secured through Cloudflare Tunnel and Access
+without exposing public service ports.
+
+\item Implemented token-protected Model Context Protocol
+(MCP) infrastructure exposing \textbf{7 reusable workflows}
+to AI clients, enabling agent-driven tool execution
+and integration with external automation systems.
+
+\item Established operational reliability through daily
+database backups, 14-day retention, restore testing,
+SSH key rotation and PostgreSQL version migration
+with rollback procedures.
+
+% =====================================================
+% PROJECT 09: PRIVATE CAPITAL PIPELINE
+% Financial Intelligence, Supabase, n8n, LLM Evaluation
+% =====================================================
+
+\item \textbf{Private Capital Intelligence Pipeline:}
+Developed a \textbf{70-node n8n workflow architecture}
+integrating six regional RSS feeds, Gemini,
+Supabase, JavaScript and Gmail for funding-event
+detection, structured deal extraction and
+commercial outreach preparation.
+
+\item Designed four integrated subsystems for financial
+intelligence collection, approval-based dispatch,
+reply monitoring and infrastructure health checks,
+with structured CRM records and human approval
+before external outreach.
+
+\item Benchmarked Gemini against NVIDIA-hosted
+gpt-oss-20b for structured financial-data extraction,
+implementing JSON-schema validation, secure API
+access and \textbf{470 automated tests}.
+
+\item Adapted the pipeline's automated resource
+collection and research architecture into
+multimodal production workflows, subsequently
+extending its integration capabilities through MCP.
+
+\item Benchmarked API performance with recorded
+\textbf{p95 latency of 11-22 ms}, alongside
+model comparison, schema validation and
+automated regression testing.
+
+% =====================================================
+% PROJECT 10: ALGORITHMIC PAPER TRADING
+% Financial Systems, Risk Management, Decision Architecture
+% =====================================================
+
+\item \textbf{\href{https://trader.tejashendre.com}
+{Algorithmic Paper Trading Agent}:}
+Developed a Next.js and Redis-based simulated trading
+platform integrating technical indicators,
+multi-timeframe strategy evaluation, virtual trade
+execution and structured performance analytics.
+
+\item Separated deterministic financial decision-making
+from LLM-generated explanations, implementing
+risk-admission checks, stale-data refusal and
+automated strategy validation.
+
+\item Established regression testing and deployment
+health checks, with recorded development snapshots
+covering \textbf{558 tests and 156 strategy checks}.
+
+% =====================================================
+% PROJECT 11: TELEGRAM FINANCIAL ANALYST
+% APIs, Conversational AI, Financial Research
+% =====================================================
+
+\item \textbf{Telegram AI Financial Analyst:}
+Developed a conversational financial-intelligence
+bot integrating real-time market research,
+LLM APIs and Telegram, delivering structured
+financial information through a conversational
+interface.
+
+\item Implemented model fallback and troubleshooting
+mechanisms to address API authentication failures
+and improve service continuity.
+
+% =====================================================
+% PROJECT 12: SPENDSIGNAL AI
+% Financial Analytics, SaaS Cost Optimization
+% =====================================================
+
+\item \textbf{SpendSignal AI:} Developed a CFO
+risk early-warning radar using Python, Streamlit
+and Gemini, synthesizing macroeconomic indicators,
+supplier financial signals and cost-inflation trends
+into structured executive briefings.
+
+\item Designed automated source triangulation and
+golden-dataset evaluation to assess the reliability
+of AI-generated financial risk intelligence.
+
+% =====================================================
+% PROJECT 13: COMPETITOR INTELLIGENCE
+% Market Research, Commercial Strategy, Automation
+% =====================================================
+
+\item \textbf{AI Competitor Intelligence Pipeline:}
+Designed automated research workflows integrating
+Python, n8n and LLM APIs to collect competitor
+information, synthesize market developments and
+generate executive-level strategic briefings.
+
+% =====================================================
+% PROJECT 14: FINANCIAL API AGGREGATOR
+% Data Integration, Financial Analytics
+% =====================================================
+
+\item \textbf{Financial Market Data Automation:}
+Developed n8n workflows aggregating
+\textbf{5 financial data APIs}, covering Nifty,
+Bitcoin, oil and other market indicators,
+for automated financial analytics briefings.
+
+% =====================================================
+% PROJECT 15: JOB APPLICATION AUTOMATION
+% Business Process Automation, Google Workspace
+% =====================================================
+
+\item \textbf{Job Application Tracking Automation:}
+Built an n8n workflow parsing Gmail application
+confirmations, updating Google Sheets records
+and creating Google Calendar follow-up reminders.
+
+% =====================================================
+% PROJECT 16: LINKEDIN CONTENT AUTOMATION
+% LLM APIs, Marketing Automation
+% =====================================================
+
+\item \textbf{LinkedIn Content Automation:}
+Developed n8n workflows integrating Perplexity
+and OpenAI APIs for research, content generation
+and publication scheduling.
+
+% =====================================================
+% PROJECT 17: PERSONAL PORTFOLIO
+% Web Development, Product Demonstration
+% =====================================================
+
+\item \textbf{\href{https://www.tejashendre.com/}
+{Professional Portfolio Platform}:}
+Developed a centralized digital portfolio
+documenting consulting engagements, technical
+projects, live applications and multimedia
+demonstrations across \textbf{30 project pages}.
+
+\end{itemize}
+
+
+% =====================================================
+% ESCP CONSULTING PROJECTS
+% =====================================================
+
+\section*{ESCP Consulting Projects
+\hfill \href{https://www.tejashendre.com/work}{[View Case Studies]}}
+
+\textbf{Strategy Consultant - Academic Client Engagements}
+\hfill \textbf{Madrid \& Berlin} \\
+\textit{Enterprise Transformation, AI Strategy \& Commercial Consulting}
+\hfill \textit{Oct 2024 - Jun 2025}
+
+\begin{itemize}
+
+% =====================================================
+% PROJECT 01: SALESFORCE
+% CRM Transformation, Value Engineering, Enterprise AI
+% =====================================================
+
+\item \textbf{\href{https://www.canva.com/design/DAG1yEa_LDE/GkXmZVTIYrU1lEIbU7dYpA/view}
+{Salesforce - Insurance CRM Transformation}:}
+Developed a strategic business case for an AI-enabled
+CRM transformation serving \textbf{45M customers},
+modelling \textbf{EUR 1.58B in potential net benefits}
+and \textbf{230.9\% ROI}.
+
+\item Designed a CRM optimization roadmap leveraging
+Salesforce Sales Cloud and Service Cloud to automate
+workflows, streamline lead management, improve
+customer engagement and enhance operational scalability.
+
+\item Evaluated enterprise process transformation,
+data flows, customer journeys and automation
+opportunities, translating business requirements
+into technology recommendations and a quantified
+investment case.
+
+% =====================================================
+% PROJECT 02: INDITEX
+% Retail Strategy, Predictive Analytics, AI Adoption
+% =====================================================
+
+\item \textbf{\href{https://www.canva.com/design/DAG1yEb4NMA/OpBz64WxAB4VIDprPSFxoQ/view}
+{Inditex - AI-Driven Trend Activation}:}
+Designed an AI-enabled retail transformation strategy
+projecting a \textbf{14\% improvement in inventory
+turnover across 7,000+ stores}.
+
+\item Designed a store-specific AI assistant integrating
+predictive analytics, natural language interfaces
+and real-time dashboards to support inventory
+decisions, trend activation and operational agility.
+
+\item Translated retail business challenges into
+AI use cases and implementation recommendations
+connecting store-level decision-making,
+commercial performance and inventory optimization.
+
+% =====================================================
+% PROJECT 03: TELECOM ADTECH
+% Go-to-Market Strategy, Pricing, Market Intelligence
+% =====================================================
+
+\item \textbf{\href{https://www.canva.com/design/DAG1yNrR-bU/iRoddHdrcjYg6VQ12b8bXA/view}{Telefonica - Telecom AdTech GTM \& Pricing Strategy}:}
+Developed go-to-market and pricing analysis for a
+privacy-focused AdTech solution, modelling
+\textbf{EUR 29.16M in potential annual savings}.
+
+\item Evaluated competitive positioning, regulatory
+requirements, market dynamics and monetization
+opportunities across European and US markets.
+
+\item Developed value-based pricing recommendations
+and commercial positioning for the proposed
+AdTech solution, connecting market research,
+customer requirements and financial modelling.
+
+
+% =====================================================
+% PROJECT 04: BANCLUBS
+% AI Investment Workflows, CRM, Process Transformation
+% =====================================================
+
+\item \textbf{\href{https://www.canva.com/design/DAG1yFWdSRo/dsFqzMp4whSBfZekXbW8ng/view}
+{BAnCLUBS - AI for VC Deal Flow Automation}:}
+Designed an AI-enabled investment screening workflow
+projecting a \textbf{50\% reduction in investment
+decision time across 10+ angel clubs}.
+
+\item Designed a scalable investment operations
+architecture leveraging Salesforce Einstein and
+Power Automate to streamline startup evaluation,
+deal scoring, investor voting and reporting.
+
+\item Translated fragmented investment processes into
+structured workflow requirements, automation
+opportunities and technology recommendations,
+supporting consistent decision-making across
+angel investment networks.
+
+\end{itemize}
+
+
+% =====================================================
+% EDUCATION
+% =====================================================
+
 \section*{Education}
 
-\textbf{ESCP Business School} \textbar{}
-\textit{FT \#4 European Business School} \hfill \textbf{Madrid \& Berlin} \\
-MSc in Digital Project Management \& Consulting \textbar{} \textbf{GPA: 3.70/4.00} \hfill \textit{2024 to 2026} \\
-French Grade de Master / DEAMIE
+\textbf{ESCP Business School} \textbar{} (\textit{French Grade de Master \textbar{} DEAMIE})
+\hfill \textbf{Madrid \& Berlin} \\
+MSc in Digital Project Management \& Consulting
+\textbar{} \textbf{GPA: 3.70/4.00}
+\hfill \textit{2024 - 2026}
 
-\textbf{Imperial College Business School} \textbar{}
-\textit{QS \#2 World, \#1 UK \& Europe} \hfill
-\textbf{London, UK} \\
-Summer School in Business Strategy \& Consulting \textbar{} \textbf{50\% Scholarship} \hfill \textit{2021}
+% OPTIONAL: INTERNATIONAL TECHNOLOGY EXPOSURE
+\textbf{Silicon Valley Seminar:}
+Explored AI, innovation and technology ecosystems through engagements at Salesforce HQ, Stanford and UC Berkeley.
 
-\textbf{D. G. Ruparel College, University of Mumbai} \hfill \textbf{Mumbai, India} \\
+% OPTIONAL: MASTER'S THESIS
+\textbf{Master's Thesis:}
+The New Loyalty: Moonlighting and the Redefinition of Trust for India's Gen Z Workforce. \\
+Conducted 10 semi-structured interviews and thematic analysis, developing a conceptual framework on workplace trust.
+
+\textbf{Imperial College Business School}
+\hfill \textbf{London, UK} \\
+Summer School in Business Strategy \& Consulting
+\textbar{} \textbf{50\% Scholarship}
+\hfill \textit{2021}
+
+\textbf{D. G. Ruparel College, University of Mumbai}
+\hfill \textbf{Mumbai, India} \\
 Bachelor of Management Studies, Finance
-\textbar{}
-\textbf{CGPA: 8.33/10}
-\hfill
-\textit{2017 to 2020}
+\textbar{} \textbf{CGPA: 8.33/10}
+\hfill \textit{2017 - 2020}
 
-% --------- Skills & Certifications ---------
+
+% =====================================================
+% SKILLS & CERTIFICATIONS
+% =====================================================
+
+
 \section*{Skills \& Certifications}
 
-\textbf{Business \& Commercial:}
-Business Analysis, Partner Operations, Process Improvement, Commercial Analysis, Stakeholder Coordination, Research \& Synthesis, Business-Case Modelling \\
-\textbf{Enterprise Systems \& Analytics:}
-Salesforce CRM, CRM Workflows, MicroStrategy, Microsoft Excel, KPI Analysis \\
-\textbf{AI \& Workflow Exposure:}
-ChatGPT, Claude Code, AI Output Evaluation, Google Apps Script, n8n \& APIs  (Basic) \\
+\textbf{AI \& Agent Architecture:}
+LLMs, Agentic AI, RAG, MCP, Context Engineering,
+Prompt Engineering, Agent Orchestration, Harness Engineering,
+Tool Routing, Model Routing, Structured Outputs,
+AI Evaluation, Multimodal AI, Human-in-the-Loop.
+
+\textbf{Engineering \& Automation:}
+Python, JavaScript, TypeScript, REST APIs, Webhooks,
+JSON, n8n, Next.js, Git, GitHub Actions, CI/CD,
+Docker, PostgreSQL, Redis, Supabase,
+Oracle Cloud, Cloudflare.
+
+\textbf{Applied AI Systems:}
+Whisper, Ollama, Local Inference, Model Benchmarking,
+Google Flow, Remotion, FFmpeg, TTS, STT.
+
+\textbf{Enterprise \& Consulting:}
+Salesforce CRM, MicroStrategy, Excel, SQL, Power BI,
+Tableau, Microsoft 365, SharePoint, Power Automate,
+Business Analysis, Requirements Discovery, Process Design,
+GTM Strategy, ROI Modeling, Stakeholder Management,
+Agile, Scrum.
+
+\textbf{AI Evaluation \& Reliability:}
+Golden Datasets, Regression Testing, Acceptance Testing,
+LLM-as-Judge, Model Benchmarking, Schema Validation,
+Guardrails, Failure Recovery.
+
+\textbf{Deployment \& Infrastructure:}
+Linux, SSH, CI/CD, API Authentication,
+Cloud Security, Health Monitoring, Backup \& Recovery,
+Rate Limiting, Failover, Local Inference, Quantization.
+
+\textbf{Product \& Solution Delivery:}
+Product Ownership, Requirements Engineering,
+Proof of Concept, Solution Architecture,
+Customer Enablement, Human Approval Workflows,
+Feedback Loops, KPI Tracking.
+
+\textbf{Research \& Commercial Intelligence:}
+Private Markets, Financial Analysis, Market Intelligence,
+Competitive Benchmarking, Source Triangulation,
+Qualitative Research, Thematic Analysis,
+Business Case Modeling.
+
+\textbf{Certifications:}
+McKinsey Forward, Google Project Management,
+CS50 HarvardX, Lean Six Sigma Green Belt,
+PMI CAPM (Candidate).
+
+% ADDITIONAL CREDENTIAL INVENTORY:
+% INSIDE LVMH
+% Google Data Analytics
+% Lean Six Sigma Black Belt
+% BCG Strategy Consulting Virtual Experience
+% Google Cloud Digital Leader Coursework
+% Google Generative AI Leader Coursework
+
 \textbf{Languages:}
-English (C2), Hindi \& Marathi (Native), Spanish (B1), German (A1 to A2), French (A1) \\
-\textbf{Credentials:}
-McKinsey Forward, Google Project Management, CS50 HarvardX, Lean Six Sigma Green Belt (Simplilearn), INSIDE LVMH, CAPM (In Progress)
+English (C2), Hindi \& Marathi (Native),
+Spanish (B1), German (A1-A2), French (A1).
 
-% --------- Leadership & Interests ---------
-\section*{Leadership \& Interests}
+% =====================================================
+% LEADERSHIP & EXTRACURRICULAR ACTIVITIES
+% =====================================================
 
-\begin{itemize}
+\section*{Leadership \& Extracurricular Activities}
 
-    \item \textbf{HPAIR Delegate \& Impact Challenge Winner:} Selected among \textbf{180+} international delegates at Harvard University.
+\textbf{\href{https://www.linkedin.com/feed/update/urn:li:activity:7297661181656244224/}{Harvard HPAIR Delegate \& Impact Challenge Winner}:} 
+Selected from \textbf{180+} global delegates; won the team challenge for developing a Kenyan education non-profit financing strategy.
 
-    \item \textbf{Rotaract Club Co-Founder:}
-    Scaled the organisation from \textbf{8 to 40+ members}, launched \textbf{10+} social-impact projects.
+\textbf{ESCP Student Ambassador:} 
+Collaborated with Career Services on recruitment \& career events, engaging \textbf{50+} companies.
 
-    \item \textbf{ESCP Student Ambassador:}
-    Supported Career Services at career fairs and employer events engaging \textbf{50+ companies}.
-    
-     \item\textbf{Interests:} PADI-Certified Scuba Diving, Salsa \& Bachata Dance, Finance \& Markets, E-sports, Formula 1
-     
-    \end{itemize} 
+\textbf{Rotaract Co-Founder \& HR Director:} 
+Scaled membership from \textbf{8 to 40+ members} and launched 10+ community projects.
+
+\textbf{Rotaract Social Impact Leadership:}
+Analyzed member participation across 30 projects
+and coordinated community initiatives, including
+the collection and distribution of approximately
+800 litres of milk to an old-age home.
+
+\textbf{Technical Achievement:}
+Secured first rank in the Professional Certification
+Course in Smartphone Repairing at Kohinoor
+Technical Institute.
+
+\textbf{World Business Forum Speaker Aide:} Supported keynote speakers and event coordination at WOBI Madrid 2024.
+
+\textbf{GMAT Club School Forum Moderator:} Moderated 100+ discussions and coordinated admissions information sessions.
+
+\textbf{Public Speaking:} Semi-finalist, ESCP Voice of the World Competition.
+
+\textbf{Continuous Learning:}
+200+ MOOCs, 1800+ Blinkist Audibooks and 2,500+ day Duolingo streak.
+
+\textbf{Interests:}
+PADI-Certified Scuba Diving, Salsa \& Bachata,
+E-sports, Formula 1, Finance \& Markets.
 
 \end{document}

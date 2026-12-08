@@ -64,7 +64,9 @@ def test_every_statement_fact_is_in_the_capability_profile(rules):
             assert number in text, (item["id"], number)
 
 
-def test_cover_note_leaves_the_employer_line_to_the_owner_and_uses_verified_evidence_only(rules):
+def test_cover_note_leaves_the_employer_line_to_the_owner_and_uses_verified_evidence_only(rules, monkeypatch):
+    monkeypatch.setattr(config, "answers", lambda: {"applicant": {}, "standard_answers": [
+        {"id": "notice_period", "match": ["notice period"], "answer": ""}]})   # an owner who has filled nothing in
     pack = build(rules, description=DUTIES + " Automate workflows with n8n and build video prototypes.")
     note = pack.cover_note
     assert note.startswith("Dear Acme team,") and "Implementation Consultant" in note
@@ -106,6 +108,8 @@ def test_a_confirmed_status_is_copied_and_nothing_else(rules, status, words):
 
 
 def test_standard_answers_are_copied_from_the_owners_file_and_empty_ones_say_so(rules, monkeypatch):
+    monkeypatch.setattr(config, "answers", lambda: {"applicant": {}, "standard_answers": [
+        {"id": "notice_period", "match": ["notice period"], "answer": ""}]})   # an owner who has filled nothing in
     pack = build(rules)
     notice = next(q for q in pack.questions if "notice" in q["label"])
     assert notice["source"] == "not filled in" and "answer yourself" in notice["answer"]
