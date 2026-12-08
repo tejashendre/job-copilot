@@ -80,6 +80,12 @@ def main(argv: list[str] | None = None) -> int:
     sl.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-11-15")
     sl.add_argument("--market", default="europe", choices=["europe", "india", "english", "remote", "all"],
                     help="which view to write (default: europe)")
+    aq = sub.add_parser("apply-queue", help="jobs to act on, outside India first, for a chat assistant to read; writes data/apply_queue*.md and apply_queue.json")
+    aq.add_argument("--data-dir", default=None, help="folder holding site_jobs.jsonl (default: data/)")
+    aq.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-12-08")
+    aq.add_argument("--events", default="", help="decisions file (events.jsonl); applied and skipped jobs are left out")
+    aq.add_argument("--labels", default="", help="labels file (eval_labels.csv); jobs labelled no are left out")
+    aq.add_argument("--top", type=int, default=150, help="jobs outside India in section 1 of apply_queue.md (default 150)")
     es = sub.add_parser("eval-shortlist", help="score the shortlist against config/eval_labels.csv (counts with sample sizes)")
     es.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl or site_jobs.jsonl (default: data/)")
     nt = sub.add_parser("notify", help="send Tejas the daily digest or a failure alert on Telegram (off unless configured)")
@@ -252,6 +258,16 @@ def main(argv: list[str] | None = None) -> int:
         counts = ", ".join(f"{k} {v}" for k, v in sorted(res["counts"].items()))
         print(f"{args.market}: {res['pool']} jobs in view ({res['published']} published); classes: {counts or 'none'}")
         print(f"shown: {len(res['shown'])}; written: {res['path']}")
+    elif args.command == "apply-queue":
+        from jobcopilot.config import DATA_DIR
+        from jobcopilot.shortlist import queue
+
+        data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
+        q = queue.write(data_dir, today=args.today, events=Path(args.events) if args.events else None,
+                        labels=Path(args.labels) if args.labels else None, top=args.top)
+        c = q["counts"]
+        print(f"outside India {c['abroad']} ({c['abroad_route']} with a route shown, {c['abroad_sponsor']} sponsorship "
+              f"to ask, {c['abroad_refused']} posting rules it out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
     elif args.command == "eval-shortlist":
         from jobcopilot.config import DATA_DIR
         from jobcopilot.shortlist import evaluate

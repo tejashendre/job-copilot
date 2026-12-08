@@ -23,6 +23,21 @@ from jobcopilot.models import Event
 from jobcopilot.site import labelling, store
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+
+def _fit_filter(score: float) -> dict:
+    """Jinja filter: the desired-work score as a fit percentage with a colour band (shortlist/rules.py fit)."""
+    from jobcopilot import config
+    from jobcopilot.shortlist.rules import Rules, fit
+
+    global _FIT_RULES
+    if _FIT_RULES is None:
+        _FIT_RULES = Rules(config.target_profile(), [])
+    return fit(_FIT_RULES, score)
+
+
+_FIT_RULES = None
+TEMPLATES.env.filters["fit"] = _fit_filter
 TEMPLATES.env.globals["daily_shortlist"] = daily.SHORTLIST_PATH
 security = HTTPBasic(auto_error=False)
 COOKIE = "jc_session"
@@ -581,6 +596,35 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         job, pack = _pack(job_id)
         return PlainTextResponse(ap.as_text(pack), headers={
             "Content-Disposition": f'attachment; filename="application-pack-{job_id}.txt"'})
+
+    queue_cache: dict = {}
+
+    @app.get("/apply-queue/{name}")
+    def apply_queue(name: str, _: None = Depends(auth)):
+        """The apply queue (shortlist/queue.py) from the live data and decisions, as a file for a chat assistant.
+        Building it reads every job (about 15 s), so it is kept until the jobs, decisions or labels change."""
+        from fastapi.responses import PlainTextResponse
+
+        from jobcopilot.shortlist import queue as aq
+
+        names = {aq.QUEUE_NAME: 0, aq.ABROAD_NAME: 1, aq.REVIEW_NAME: 2}
+        if name not in names:
+            raise HTTPException(status_code=404)
+
+        def _mark(path: Path) -> tuple:
+            try:
+                st = path.stat()
+                return (str(path), st.st_mtime_ns, st.st_size)
+            except OSError:
+                return (str(path),)
+
+        jobs_path = store.jobs_file(data_dir)
+        key = (_mark(jobs_path), _mark(store.events_path()), _mark(store.labels_path()))
+        if queue_cache.get("key") != key:
+            q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()))
+            queue_cache.update(key=key, files=aq.render(q, store.now_iso()[:10]))
+        return PlainTextResponse(queue_cache["files"][names[name]], media_type="text/markdown; charset=utf-8",
+                                 headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/jobs/{job_id}/resume.tex")
     def resume_tex(job_id: str, _: None = Depends(auth)):

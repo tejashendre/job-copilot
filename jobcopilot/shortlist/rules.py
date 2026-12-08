@@ -64,6 +64,7 @@ class Rules:
         self.low = float(th.get("low_match", 0.15))
         self.review_min = float(th.get("review_min", 0.25))
         self.apply_min = float(th.get("apply_match", 0.35))
+        self.strong = float(th.get("strong_match", 0.50))
         cap = th.get("max_shown")
         self.max_shown = None if cap is None else int(cap)  # None: no cap
         self.portfolio = portfolio_items
@@ -77,6 +78,21 @@ class Rules:
                 hits[name] = n
             total += min(n, 2) * weight
         return round(total / self.max_score, 4), hits
+
+
+# Fit colours, best first: (name, emoji, word). The bands come from config thresholds (Rules.fit).
+FIT_BANDS = (("green", "\U0001F7E2", "strong"), ("yellow", "\U0001F7E1", "good"),
+             ("orange", "\U0001F7E0", "partial"), ("red", "\U0001F534", "weak"))
+
+
+def fit(rules: Rules, score: float) -> dict:
+    """The desired-work score as a fit percentage with a colour band: green from strong_match, yellow from
+    apply_match (the APPLY NOW line), orange from review_min, red below. An inference from posting words only."""
+    s = float(score or 0)
+    i = 0 if s >= rules.strong else 1 if s >= rules.apply_min else 2 if s >= rules.review_min else 3
+    colour, emoji, word = FIT_BANDS[i]
+    return {"pct": round(s * 100), "colour": colour, "emoji": emoji, "word": word,
+            "text": f"{emoji} {round(s * 100)}% fit ({word})"}
 
 
 def publish_score(rules: Rules, title: str, description: str) -> float:

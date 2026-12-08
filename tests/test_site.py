@@ -404,3 +404,11 @@ def test_pages_are_compressed_and_files_are_parsed_once_until_they_change(client
     assert calls == []                               # served from memory: the file did not change
     client.post("/jobs/a/save", auth=AUTH)           # a decision changes events.jsonl, and is seen at once
     assert "Role a" not in client.get("/?all=1", auth=AUTH).text
+
+
+def test_apply_queue_download_needs_login_and_serves_the_queue(client):
+    assert client.get("/apply-queue/apply_queue.md").status_code == 401
+    r = client.get("/apply-queue/apply_queue.md", auth=AUTH)
+    assert r.status_code == 200 and r.text.startswith("# Apply queue")
+    assert "attachment" in r.headers["content-disposition"]
+    assert client.get("/apply-queue/abroad_secret.md", auth=AUTH).status_code == 404
