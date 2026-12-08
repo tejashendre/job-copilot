@@ -23,7 +23,7 @@ from jobcopilot import config
 from jobcopilot.visa.signals import SignalMatcher
 
 from jobcopilot.shortlist.build import _clean, india_markets, read_jobs, responsibilities, rows, view
-from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW, fit
+from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW, country_name, fit, work_answer
 
 QUEUE_NAME = "apply_queue.md"
 ABROAD_NAME = "apply_queue_abroad.md"
@@ -48,8 +48,9 @@ ELIGIBILITY = {"eligible": "right to work confirmed by the owner for this market
 GUIDE = """\
 How to use this file (for the assistant reading it):
 - These are drafts for the owner to send by hand. Never submit an application or send a message.
-- Never state or imply a work-authorisation status. Where a job lists a question about the right to work
-  or sponsorship, leave it for the owner to answer.
+- For any question about the right to work or visa sponsorship, use the job's "Right-to-work answer" line
+  word for word (the owner's own record, config/eligibility.yaml). Never state or imply anything else about
+  the owner's work authorisation. Where the line says "not recorded", leave the question to the owner.
 - Soft requirements (years, degree, preferred tools) never rule a job out; list them as gaps.
 - Use only facts the owner gives you. Do not invent metrics, dates or employer facts.
 - Fit and class are rule-based inferences from the posting text, not facts about the employer.
@@ -93,6 +94,21 @@ def refusals(matcher: SignalMatcher, visa_reason: str) -> list[str]:
     return matcher.find(" . ".join(quotes)).negative if quotes else []
 
 
+def remote_answer(place: str) -> str:
+    """A remote role with no country: the answer depends on where the role is based, so both recorded answers
+    are given (config/eligibility.yaml), never a guess about the hiring country."""
+    if place != "REMOTE":
+        return ""
+    status = config.eligibility_status()
+    can = [c for c, v in status.items() if v == "confirmed_right_to_work"]
+    others = {v for c, v in status.items() if c not in can}
+    if not can or others != {"needs_sponsorship"}:
+        return ""
+    names = ", ".join(country_name(c) for c in sorted(can))
+    return (f"depends on where the role is based. If in {names}: {work_answer(can[0], 'confirmed_right_to_work')} "
+            "Anywhere else: I will need visa sponsorship to work there.")
+
+
 def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
     v = view(jobs, market="all")
     india = india_markets()
@@ -112,6 +128,7 @@ def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
             "visa": (j.get("visa") or "").upper(), "visa_reason": _clean(j.get("visa_reason")),
             "score": round(a.desired_score, 2), "fit": fit(v["rules"], a.desired_score), "why": [_clean(r) for r in a.reasons],
             "questions": [_clean(q) for q in a.questions], "gaps": [_clean(g) for g in a.gaps],
+            "work_answer": a.work_answer or remote_answer(j.get("country") or ""),
             "eligibility": "refused" if refused else a.eligibility, "posting_refuses": bool(refused), "duties": responsibilities(j.get("description") or ""),
             "posted": (j.get("posted_at") or j.get("first_seen") or "")[:10], "url": j.get("url", ""),
         })
@@ -135,6 +152,7 @@ def _block(n: int, i: dict) -> list[str]:
            f"- Where: {where}",
            f"- Fit: {i['fit']['text']} | class: {i['class']} | level: {i['level']}",
            f"- Eligibility: {ELIGIBILITY.get(i['eligibility'], i['eligibility'])}",
+           f"- Right-to-work answer: {i['work_answer'] or 'not recorded in config/eligibility.yaml: the owner answers'}",
            f"- Visa engine: {i['visa'] or 'unknown'}" + (f" ({i['visa_reason']})" if i["visa_reason"] else ""),
            f"- Posted: {i['posted'] or 'unknown'}",
            f"- Apply link: {i['url']}"]
