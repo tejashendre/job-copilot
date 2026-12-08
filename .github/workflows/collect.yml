@@ -178,6 +178,12 @@ jobs:
           mkdir -p /tmp/data-branch/data
           cp data/companies.csv data/site_jobs.jsonl data/run_health.json /tmp/data-branch/data/
           cp collect_report.txt /tmp/data-branch/data/collect_report.txt
+          # Jobs to act on, for a chat assistant to read; decisions and labels come from the state branch.
+          git fetch --quiet --depth=1 origin state 2>/dev/null \
+            && git show FETCH_HEAD:events.jsonl > /tmp/events.jsonl 2>/dev/null \
+            && git show FETCH_HEAD:eval_labels.csv > /tmp/eval_labels.csv 2>/dev/null || true
+          python -m jobcopilot apply-queue --data-dir /tmp/data-branch/data --today "$(date -u +%F)" \
+            --events /tmp/events.jsonl --labels /tmp/eval_labels.csv || echo "apply queue: not written"
           cd /tmp/data-branch
           du -h data/*
           git config user.name "github-actions[bot]"

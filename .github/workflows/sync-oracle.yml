@@ -41,6 +41,12 @@ jobs:
         with:
           ref: main
 
+      # The apply queue (shortlist/queue.py) needs the package; about 20 seconds.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet -e .
+
       - name: Read status, state and data from the VPS
         id: pull
         env:
@@ -132,6 +138,10 @@ jobs:
           for f in companies.csv site_jobs.jsonl run_health.json collect_report.txt watchlist.json; do
             if [ -f "/tmp/vps/data/$f" ]; then cp "/tmp/vps/data/$f" data/; fi
           done
+          # Jobs to act on, for a chat assistant to read; a failure here never blocks the publish.
+          python -m jobcopilot apply-queue --data-dir data --today "$(date -u +%F)" \
+            --events /tmp/vps/state/events.jsonl --labels /tmp/vps/state/eval_labels.csv \
+            >> "$GITHUB_STEP_SUMMARY" || echo "- apply queue: not written" >> "$GITHUB_STEP_SUMMARY"
           du -h data/*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
