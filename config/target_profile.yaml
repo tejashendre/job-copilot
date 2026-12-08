@@ -60,4 +60,6 @@ thresholds:
                          # the 25 labelled jobs then in view: 0.25 showed 3 of 6 relevant (4 shown), 0.20 shows
                          # 5 of 6 (8 shown), and all 14 jobs under 0.15 were labelled no. Small sample.
   apply_match: 0.35      # APPLY NOW needs at least this, plus confirmed eligibility
+  strong_match: 0.50     # fit colour green from here (design choice, 8 Dec 2026, not measured); yellow from
+                         # apply_match, orange from review_min, red below. Shown as a fit percentage.
   max_shown: null        # no cap (Tejas, 15 Nov 2026): every job above the thresholds is shown. Set a number to cap.

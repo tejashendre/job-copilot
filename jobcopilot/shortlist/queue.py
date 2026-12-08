@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 from jobcopilot.shortlist.build import _clean, india_markets, read_jobs, responsibilities, rows, view
-from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW
+from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW, fit
 
 QUEUE_NAME = "apply_queue.md"
 ABROAD_NAME = "apply_queue_abroad.md"
@@ -45,7 +45,10 @@ How to use this file (for the assistant reading it):
   or sponsorship, leave it for the owner to answer.
 - Soft requirements (years, degree, preferred tools) never rule a job out; list them as gaps.
 - Use only facts the owner gives you. Do not invent metrics, dates or employer facts.
-- Score and class are rule-based inferences from the posting text, not facts about the employer.
+- Fit and class are rule-based inferences from the posting text, not facts about the employer.
+- Fit % is the share of the owner's desired work the posting describes. Colours:
+  \U0001F7E2 green = strong, \U0001F7E1 yellow = good (the APPLY NOW line), \U0001F7E0 orange = partial,
+  \U0001F534 red = weak. Work from green down; for orange, read the posting before drafting.
 """
 
 
@@ -90,7 +93,7 @@ def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
             "place": _clean(j.get("country")), "location": _clean(j.get("location_raw")),
             "other_locations": extra, "class": a.klass, "level": a.level or "unstated",
             "visa": (j.get("visa") or "").upper(), "visa_reason": _clean(j.get("visa_reason")),
-            "score": round(a.desired_score, 2), "why": [_clean(r) for r in a.reasons],
+            "score": round(a.desired_score, 2), "fit": fit(v["rules"], a.desired_score), "why": [_clean(r) for r in a.reasons],
             "questions": [_clean(q) for q in a.questions], "gaps": [_clean(g) for g in a.gaps],
             "eligibility": a.eligibility, "duties": responsibilities(j.get("description") or ""),
             "posted": (j.get("posted_at") or j.get("first_seen") or "")[:10], "url": j.get("url", ""),
@@ -109,10 +112,10 @@ def _block(n: int, i: dict) -> list[str]:
     where = i["place"] + (f" ({i['location']})" if i["location"] and i["location"] != i["place"] else "")
     if i["other_locations"]:
         where += f", plus {i['other_locations']} more location(s)"
-    out = [f"### {n}. {i['title']} - {i['company']}",
+    out = [f"### {n}. {i['fit']['emoji']} {i['fit']['pct']}% - {i['title']} - {i['company']}",
            f"- Job id: `{i['id']}`",
            f"- Where: {where}",
-           f"- Class: {i['class']} | level: {i['level']} | desired-work score: {i['score']}",
+           f"- Fit: {i['fit']['text']} | class: {i['class']} | level: {i['level']}",
            f"- Eligibility: {ELIGIBILITY.get(i['eligibility'], i['eligibility'])}",
            f"- Visa engine: {i['visa'] or 'unknown'}" + (f" ({i['visa_reason']})" if i["visa_reason"] else ""),
            f"- Posted: {i['posted'] or 'unknown'}",

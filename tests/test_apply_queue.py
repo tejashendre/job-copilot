@@ -72,3 +72,21 @@ def test_no_personal_evidence_in_the_ai_files(tmp_path, monkeypatch):
     names = [i.get("name", "") for i in config.portfolio() if i.get("name")]
     text = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8") + (tmp_path / queue.JSON_NAME).read_text(encoding="utf-8")
     assert names and not any(n in text for n in names)
+
+
+def test_fit_is_a_percentage_with_a_colour_from_the_config_lines():
+    from jobcopilot.shortlist.rules import Rules, fit
+
+    r = Rules(config.target_profile(), [])
+    assert fit(r, 0.67)["pct"] == 67 and fit(r, 0.67)["colour"] == "green"
+    assert fit(r, r.apply_min)["colour"] == "yellow"
+    assert fit(r, r.review_min)["colour"] == "orange"
+    assert fit(r, 0.1)["colour"] == "red"
+
+
+def test_queue_shows_fit_percent_and_colour(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [job(visa="OPEN")])
+    q = queue.write(tmp_path)
+    i = q["abroad"][0]
+    main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
+    assert f"{i['fit']['emoji']} {i['fit']['pct']}% - " in main and "% fit (" in main

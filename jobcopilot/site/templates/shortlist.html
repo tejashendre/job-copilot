@@ -20,6 +20,8 @@ body { font: 16px/1.45 system-ui, sans-serif; max-width: 54rem; margin: 0 auto 2
 .job h2 { font-size: 1.08rem; margin: .25rem 0 .1rem; } .job h2 a { color: #0b4f9e; }
 .meta { color: #555; font-size: .9rem; }
 .badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .78rem; font-weight: 600; margin-right: .2rem; }
+.fit { display: inline-block; padding: 0 .45rem; border-radius: 4px; font-weight: 700; color: #fff; }
+.fit-green { background: #1a7f37; } .fit-yellow { background: #9a6700; } .fit-orange { background: #bc4c00; } .fit-red { background: #cf222e; }
 .apply { background: #cfeed6; } .review { background: #fdeebc; } .stretch { background: #dde7f7; } .newb { background: #1b1b1b; color: #fff; }
 .note { background: #f4f4f4; border-radius: 6px; padding: .5rem .75rem; font-size: .88rem; }
 .ask { color: #8a4b00; margin: .3rem 0; } .inf { color: #555; font-size: .85rem; }
@@ -38,6 +40,9 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
 <body>
 {% include "_nav.html" %}
 {% include "_daily.html" %}
+<p>For ChatGPT or Claude: <a href="/apply-queue/apply_queue.md">apply queue</a> (best 150 outside India, then India APPLY NOW) ·
+<a href="/apply-queue/apply_queue_abroad.md">every job outside India</a> ·
+<a href="/apply-queue/apply_queue_review.md">India review list</a>. Built from the latest data; drafts only.</p>
 <div class="tabs" role="tablist" aria-label="Market">
 {% for key, name in markets %}<a href="{{ link(market=key if key != 'europe' else '', country='', page='') }}"{% if key == market %} class="on"{% endif %}>{{ name }}</a>{% endfor %}
 </div>
@@ -85,7 +90,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
   {% if it.boost > 0 %}<span class="badge apply">like roles you chose</span>{% elif it.boost < 0 %}<span class="badge stretch">like roles you refused</span>{% endif %}
   <h2>{% if (j.url or '').startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer" target="_blank">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</h2>
   <div class="meta"><strong>{{ j.company }}</strong> - {{ j.location_raw or j.country }}{% if it.extra %} (+{{ it.extra }} more location{{ 's' if it.extra != 1 }}){% endif %}
-    - match {{ '%.2f'|format(a.desired_score) }}{% if j.salary_eur_year %} - about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}<br>
+    - {% set f = a.desired_score|fit %}<span class="fit fit-{{ f.colour }}" title="share of your desired work the posting describes">{{ f.pct }}% fit ({{ f.word }})</span>{% if j.salary_eur_year %} - about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}<br>
     first seen {{ (j.first_seen or 'unknown')[:10] }}{% if j.posted_at %}, posted {{ j.posted_at[:10] }}{% endif %}{% if j.last_seen %}, last confirmed open {{ j.last_seen[:10] }}{% endif %}</div>
   <p><strong>What the job is (from the posting):</strong></p>
   <ul>{% for d in it.duties %}<li>{{ d }}</li>{% else %}<li>No responsibilities section found. Read the posting.</li>{% endfor %}</ul>
