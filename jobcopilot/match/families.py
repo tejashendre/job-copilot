@@ -59,6 +59,9 @@ class Rules:
     early_titles: list
     early_max_years: int
     senior_min_years: int
+    senior_titles: list = field(default_factory=list)
+    early_phrases: list = field(default_factory=list)     # posting wording that reads early-career
+    senior_phrases: list = field(default_factory=list)    # posting wording that reads senior
     index: dict = field(default_factory=dict)   # first word -> normalised phrases, for found_phrases()
     description_chars: int = 0        # posting characters read; 0 = all
 
@@ -74,7 +77,10 @@ class Rules:
                    [(e.get("reason", ""), _phrase_re(e.get("title_phrases"))) for e in raw.get("exclude") or []],
                    _phrase_re(raw.get("ai_phrases")), _phrase_re(lv.get("early_career_titles")),
                    int(lv.get("early_career_max_years", 2)), int(lv.get("senior_min_years", 5)))
-        groups = [r.ai, r.early_titles, *(pats for _, pats in r.exclude),
+        r.senior_titles = _phrase_re(lv.get("senior_titles"))
+        r.early_phrases = _phrase_re(lv.get("early_career_phrases"))
+        r.senior_phrases = _phrase_re(lv.get("senior_phrases"))
+        groups = [r.ai, r.early_titles, r.senior_titles, r.early_phrases, r.senior_phrases, *(pats for _, pats in r.exclude),
                   *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties", "priority"))]
         r.description_chars = int(raw.get("description_chars", 0) or 0)
         for n in {n for pats in groups for _, n in pats}:
@@ -109,9 +115,15 @@ def _hits(pats, found: set[str]) -> list[str]:
     return [p for p, n in pats if n in found]
 
 
-def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str]:
+def level_of(title_norm: str, seniority: str, years, r: Rules, posting: set[str] = frozenset()) -> tuple[str, str]:
+    """Level evidence in order: the title, the years asked, then the posting's wording (`posting`: the phrases
+    found in the description). The wording decides only when one side has more hits than the other."""
     if seniority in ("senior", "executive"):
         return "senior", f"title reads {seniority}"
+    in_title = found_phrases(title_norm, r.index)
+    senior_words = _hits(r.senior_titles, in_title)
+    if senior_words:
+        return "senior", "title says " + ", ".join(senior_words)
     try:
         y = int(years) if years not in (None, "") else None
     except (TypeError, ValueError):
@@ -120,12 +132,26 @@ def level_of(title_norm: str, seniority: str, years, r: Rules) -> tuple[str, str
         return "senior", f"asks {y} years"
     if seniority in ("junior", "intern"):
         return "early-career", f"title reads {seniority}"
-    words = _hits(r.early_titles, found_phrases(title_norm, r.index))
+    words = _hits(r.early_titles, in_title)
     if words:
         return "early-career", "title says " + ", ".join(words)
     if y is not None and 0 < y <= r.early_max_years:
         return "early-career", f"asks {y} years"
-    return "unstated", "no level evidence in the title or the years asked"
+    early, senior = _hits(r.early_phrases, posting), _hits(r.senior_phrases, posting)
+    if len(senior) > len(early):
+        return "senior", "posting says " + ", ".join(senior[:3])
+    if len(early) > len(senior):
+        return "early-career", "posting says " + ", ".join(early[:3])
+    return "unstated", "no level evidence in the title, the years asked or the posting"
+
+
+def level_of_job(job: dict, r: Rules | None = None) -> tuple[str, str]:
+    """Level of a published job (a site_jobs.jsonl row): title, seniority, years asked and description."""
+    r = r or rules()
+    text = job.get("description") or ""
+    text = text[:r.description_chars] if r.description_chars else text
+    return level_of(normalise(job.get("title") or ""), job.get("seniority") or "", job.get("years_asked"), r,
+                    found_phrases(normalise(text), r.index))
 
 
 class Memo:
@@ -153,9 +179,10 @@ def classify(title: str, description: str = "", *, seniority: str = "", years=No
     t = normalise(title)
     tg = found_phrases(t, r.index)
     text = description[:r.description_chars] if r.description_chars else description
-    td = tg | found_phrases(normalise(text), r.index)   # title and posting; a phrase never spans the two
+    tp = found_phrases(normalise(text), r.index)        # the posting alone
+    td = tg | tp                                        # title and posting; a phrase never spans the two
     ai = len(set(_hits(r.ai, td)))
-    level, why_level = level_of(t, seniority or "", years, r)
+    level, why_level = level_of(t, seniority or "", years, r, tp)
     for reason, pats in r.exclude:
         hit = _hits(pats, tg)
         if hit:

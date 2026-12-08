@@ -197,7 +197,8 @@ def test_research_and_device_titles_are_technical_stretch(rules, title):
 @pytest.mark.parametrize("title", ["AI Deployment Strategist, Science - EMEA", "Chief of Staff", "Thrive Implementation Lead",
                                    "AI Onboarding Specialist", "Legal AI Implementation Consultant"[6:]])
 def test_target_titles_are_not_caught_by_the_new_lists(rules, title):
-    assert assess(job(title=title), rules, "confirmed_right_to_work").klass == APPLY_NOW
+    # never dropped by the exclusion lists; a level word ("Lead", "Chief") may move it to REVIEW, still shown
+    assert assess(job(title=title), rules, "confirmed_right_to_work").klass in (APPLY_NOW, REVIEW)
 
 
 def test_same_employer_spelled_two_ways_is_one_row(rules):
@@ -208,4 +209,21 @@ def test_same_employer_spelled_two_ways_is_one_row(rules):
 
 def test_senior_title_is_a_gap_not_a_drop(rules):
     a = assess(job(seniority="senior"), rules, "confirmed_right_to_work")
-    assert a.klass == APPLY_NOW and any("senior" in g for g in a.gaps)
+    assert a.klass == REVIEW and any("senior" in g for g in a.gaps)    # shown for review, never dropped
+
+
+def test_a_senior_level_moves_apply_now_to_review_and_never_hides_the_job(rules):
+    senior = assess(job(title="Senior Solutions Engineer"), rules, "confirmed_right_to_work")
+    assert senior.klass == REVIEW and senior.level == "senior"
+    assert any(r.startswith("level reads senior") and "never blocks" in r for r in senior.reasons)
+    assert assess(job(years_asked=8), rules, "confirmed_right_to_work").klass == REVIEW
+    early = assess(job(title="Solutions Associate"), rules, "confirmed_right_to_work")
+    assert early.klass == APPLY_NOW and early.level == "early-career"
+
+
+def test_entry_level_roles_sort_first_inside_a_class(rules):
+    jobs = [job(id="a", title="Solutions Engineer"), job(id="b", title="Solutions Associate"),
+            job(id="c", title="Senior Solutions Engineer")]
+    assessed = [(j, assess(j, rules, "confirmed_right_to_work")) for j in jobs]
+    ids = [j["id"] for j, _, _ in sb.rows(assessed, rules, classes=(APPLY_NOW, REVIEW))]
+    assert ids.index("b") < ids.index("a")

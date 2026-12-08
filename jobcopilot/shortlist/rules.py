@@ -20,6 +20,7 @@ REVIEW = "REVIEW / CLARIFY"
 STRETCH = "TECHNICAL STRETCH"
 SKIP = "SKIP"
 CLASS_ORDER = {APPLY_NOW: 0, REVIEW: 1, STRETCH: 2, SKIP: 3}
+LEVEL_ORDER = {"early-career": 0, "": 1, "unstated": 1, "senior": 2}   # inside a class: entry-level roles first
 
 
 def _pattern(phrases: list[str]) -> re.Pattern:
@@ -41,6 +42,7 @@ class Assessment:
     evidence: list[str] = field(default_factory=list)     # evidence items that cover the matched groups
     project: str = ""               # the single interview pick
     claim_limit: str = ""           # what the interview pick may and may not claim
+    level: str = ""                 # early-career | senior | unstated (match/families.py level_of_job)
 
 
 class Rules:
@@ -180,6 +182,13 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     else:
         a.klass = REVIEW
         a.reasons.append(f"match below the APPLY NOW line ({rules.apply_min}): read the posting before deciding")
+    from jobcopilot.match import families
+    a.level, why_level = families.level_of_job(job)
+    if a.level == "senior" and a.klass == APPLY_NOW:   # soft: the job stays on the list, a human decides
+        a.klass = REVIEW
+        a.reasons.append(f"level reads senior ({why_level}): soft, never blocks; read the posting before applying")
+    elif a.level == "early-career" and a.klass != SKIP:
+        a.reasons.append(f"level reads early-career ({why_level})")
     if cold_desc and a.klass != SKIP:
         a.questions.append("description mentions " + ", ".join(cold_desc) + "; check whether the job is outbound or consultative")
     if a.klass == REVIEW and elig == "unconfirmed":
