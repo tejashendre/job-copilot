@@ -71,6 +71,11 @@ def eligibility_assumption() -> str:
     return str(load_yaml("eligibility.yaml").get("assume_when_unknown") or "unknown")
 
 
+def eligibility_apply_when_silent() -> bool:
+    """Owner's choice (config/eligibility.yaml): apply where the posting says nothing about visas. Default off."""
+    return bool(load_yaml("eligibility.yaml").get("apply_when_posting_silent", False))
+
+
 def eligibility_status() -> dict[str, str]:
     """Owner's right to work per market (config/eligibility.yaml). Missing markets are `unknown`."""
     return {str(k).upper(): str(v) for k, v in (load_yaml("eligibility.yaml").get("status_by_market") or {}).items()}

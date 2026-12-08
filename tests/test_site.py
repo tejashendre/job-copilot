@@ -303,6 +303,9 @@ def shortlist_client(tmp_path, monkeypatch):
     monkeypatch.setenv("JOBCOPILOT_SITE_PASSWORD", "pw")
     monkeypatch.setenv("JOBCOPILOT_EVENTS_PATH", str(tmp_path / "events.jsonl"))
     monkeypatch.setenv("JOBCOPILOT_LABELS_PATH", str(tmp_path / "labels.csv"))
+    from jobcopilot import config as _config
+    monkeypatch.setattr(_config, "eligibility_apply_when_silent", lambda: False)   # these tests read the strict rule
+
     def sj(i, visa, title, country, description=DUTIES):
         return Job(id=i, ats="greenhouse", board="b", external_id=i, company=f"Co {i}", title=title,
                    url=f"https://x/{i}", visa=visa, s1_score=0.5, s0_pass=True, country=country,

@@ -35,7 +35,7 @@ class Assessment:
     desired_score: float
     groups: dict[str, int]          # desired-work group -> hits (capped at 2 per group in the score)
     tech_hits: int
-    eligibility: str                # eligible | route_open | unconfirmed | closed
+    eligibility: str                # eligible | route_open | sponsor_ask | unconfirmed | closed
     reasons: list[str] = field(default_factory=list)      # facts and the rule that applied
     questions: list[str] = field(default_factory=list)    # what Tejas must clarify
     gaps: list[str] = field(default_factory=list)         # asked by the posting, not evidenced in the profile
@@ -44,6 +44,7 @@ class Assessment:
     claim_limit: str = ""           # what the interview pick may and may not claim
     level: str = ""                 # early-career | senior | unstated (match/families.py level_of_job)
     work_answer: str = ""           # the owner's right-to-work sentence from config/eligibility.yaml, if recorded
+    posting_refuses: bool = False   # the visa engine quoted a phrase ruling sponsorship out (negative signal)
 
 
 class Rules:
@@ -66,6 +67,12 @@ class Rules:
         self.review_min = float(th.get("review_min", 0.25))
         self.apply_min = float(th.get("apply_match", 0.35))
         self.strong = float(th.get("strong_match", 0.50))
+        # Owner decision (config/eligibility.yaml apply_when_posting_silent): a posting silent on visas is applied to.
+        from jobcopilot import config as _config
+        from jobcopilot.visa.signals import SignalMatcher
+
+        self.apply_silent = _config.eligibility_apply_when_silent()
+        self.visa_signals = SignalMatcher(_config.visa_signals())
         cap = th.get("max_shown")
         self.max_shown = None if cap is None else int(cap)  # None: no cap
         self.portfolio = portfolio_items
@@ -129,15 +136,27 @@ def work_answer(country: str, owner_status: str) -> str:
     return template.format(where=country_name(country)) if template and country else ""
 
 
-def eligibility_state(visa: str, owner_status: str) -> str:
-    """Owner facts decide eligibility. The posting's visa verdict can only close or open a route."""
+def eligibility_state(visa: str, owner_status: str, *, silent_ok: bool = False, refused: bool = False) -> str:
+    """Owner facts decide eligibility. The posting's visa verdict can only close or open a route.
+    `silent_ok` (config/eligibility.yaml apply_when_posting_silent, a recorded status only): a posting that says
+    nothing about visas is one to apply to while asking about sponsorship (sponsor_ask), unless it rules
+    sponsorship out (`refused`)."""
     if (visa or "").upper() == "CLOSED":
         return "closed"
     if owner_status == "confirmed_right_to_work":
         return "eligible"
     if owner_status == "needs_sponsorship" and (visa or "").upper() == "OPEN":
         return "route_open"
+    if owner_status == "needs_sponsorship" and silent_ok and not refused:
+        return "sponsor_ask"
     return "unconfirmed"
+
+
+def refusals(rules: "Rules", visa_reason: str) -> list[str]:
+    """Negative sponsorship phrases (config/visa_rules.yaml signals) among the quotes the visa engine kept from the
+    full posting. The published description is cut, so the engine's quotes are what is kept."""
+    quotes = re.findall(r'"([^"]+)"', visa_reason or "")
+    return rules.visa_signals.find(" . ".join(quotes)).negative if quotes else []
 
 
 def pick_project(rules: Rules, matched: set[str]) -> tuple[str, str, list[str]]:
@@ -168,7 +187,9 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     tech_title = rules.tech_title_re.findall(title)
     cold_desc = sorted({c.lower() for c in rules.cold_re.findall(job.get("description") or "")} - {c.lower() for c in cold_title})
     visa = (job.get("visa") or "").upper()
-    elig = eligibility_state(visa, owner_status)
+    refused = refusals(rules, job.get("visa_reason") or "")
+    elig = eligibility_state(visa, owner_status, silent_ok=rules.apply_silent and not assumed, refused=bool(refused))
+    answer = "" if assumed else work_answer(job.get("country") or "", owner_status)
     matched = set(hits)
     project, limit, evidence = pick_project(rules, matched)
     uncovered = sorted(g for g in matched if not any(g in (i.get("covers") or []) for i in rules.portfolio))
@@ -213,7 +234,10 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     elif elig == "unconfirmed":
         a.klass = REVIEW
         where = job.get("country") or "this country"
-        if assumed:
+        if refused:
+            a.questions.append("the posting rules out sponsorship (" + ", ".join(f'"{q}"' for q in refused)
+                               + "): apply only if that does not exclude you")
+        elif assumed:
             a.questions.append(f"no open visa route found for this posting; confirm your right to work in {where} "
                                "or ask the employer about sponsorship before applying")
         elif work_answer(job.get("country") or "", owner_status):
@@ -221,7 +245,7 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
                                "right-to-work answer is recorded (config/eligibility.yaml)")
         else:
             a.questions.append(f"confirm your right to work in {where} (config/eligibility.yaml)")
-    elif job.get("knockout_question"):
+    elif job.get("knockout_question") and not answer:   # a recorded answer answers the knockout question
         a.klass = REVIEW
     elif score >= rules.apply_min:
         a.klass = APPLY_NOW
@@ -238,7 +262,8 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     # can leave too little of the duties to clear the APPLY NOW line (Sarvam Deployment Strategist I, 8 Dec 2026).
     first = fr.entry_level_apply_family
     if (first and a.klass == REVIEW and fam.primary == first and fam.title_hits.get(first) and a.level == "early-career"
-            and elig in ("eligible", "route_open") and not job.get("knockout_question") and score >= rules.review_min):
+            and elig in ("eligible", "route_open", "sponsor_ask") and (answer or not job.get("knockout_question"))
+            and score >= rules.review_min):
         a.klass = APPLY_NOW
         a.reasons = [r for r in a.reasons if not r.startswith("match below the APPLY NOW line")]
         a.reasons.append(f"entry-level {first} role (title: {', '.join(fam.title_hits[first])}): the REVIEW line "
@@ -252,9 +277,13 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
         a.questions.append("description mentions " + ", ".join(cold_desc) + "; check whether the job is outbound or consultative")
     if a.klass == REVIEW and elig == "unconfirmed":
         a.reasons.append("eligibility not confirmed for this market")
+    if elig == "sponsor_ask":
+        a.questions.append("the posting says nothing about visas: apply, and ask the employer about sponsorship")
+        a.reasons.append("posting silent on visas: applied to by your choice (config/eligibility.yaml "
+                         "apply_when_posting_silent)")
     if elig == "route_open":
         a.reasons.append("visa engine found an open route (visa OPEN)"
                          + ("; assumed that you need one, not confirmed in config/eligibility.yaml" if assumed else ""))
-    if not assumed:
-        a.work_answer = work_answer(job.get("country") or "", owner_status)
+    a.work_answer = answer
+    a.posting_refuses = bool(refused)
     return a

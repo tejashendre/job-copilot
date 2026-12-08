@@ -266,8 +266,8 @@ def main(argv: list[str] | None = None) -> int:
         q = queue.write(data_dir, today=args.today, events=Path(args.events) if args.events else None,
                         labels=Path(args.labels) if args.labels else None, top=args.top)
         c = q["counts"]
-        print(f"outside India {c['abroad']} ({c['abroad_route']} with a route shown, {c['abroad_sponsor']} sponsorship "
-              f"to ask, {c['abroad_refused']} posting rules it out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
+        print(f"outside India {c['abroad']} ({c['abroad_apply']} apply now, {c['abroad_review']} to review, "
+              f"{c['abroad_refused']} posting rules sponsorship out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
     elif args.command == "eval-shortlist":
         from jobcopilot.config import DATA_DIR
         from jobcopilot.shortlist import evaluate

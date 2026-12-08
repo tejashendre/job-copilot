@@ -88,9 +88,24 @@ def test_confirmed_right_to_work_allows_apply_now(rules):
     assert assess(job(), rules, "confirmed_right_to_work").klass == APPLY_NOW
 
 
-def test_sponsorship_needed_needs_an_open_route(rules):
+def test_sponsorship_needed_needs_an_open_route_when_silent_postings_are_off(rules, monkeypatch):
+    monkeypatch.setattr(rules, "apply_silent", False)
     assert assess(job(visa="OPEN"), rules, "needs_sponsorship").klass == APPLY_NOW
     assert assess(job(visa="CHECK"), rules, "needs_sponsorship").klass == REVIEW
+
+
+def test_silent_posting_is_apply_now_with_the_sponsorship_question_when_the_owner_chose_it(rules, monkeypatch):
+    monkeypatch.setattr(rules, "apply_silent", True)
+    a = assess(job(visa="CHECK", country="DE"), rules, "needs_sponsorship")
+    assert a.klass == APPLY_NOW and a.eligibility == "sponsor_ask"
+    assert any("ask the employer about sponsorship" in q for q in a.questions)
+    assert a.work_answer == "I will need visa sponsorship to work in Germany."
+    refused = job(visa="CHECK", visa_reason='DE: x; posting says "we do not sponsor visas"')
+    r = assess(refused, rules, "needs_sponsorship")
+    assert r.klass == REVIEW and r.posting_refuses             # a posting that rules sponsorship out stays REVIEW
+    assert assess(job(visa="CHECK"), rules, "needs_sponsorship", assumed=True).klass == REVIEW   # never on an assumption
+    knock = assess(job(visa="CHECK", knockout_question="Are you authorized to work in Germany?"), rules, "needs_sponsorship")
+    assert knock.klass == APPLY_NOW                            # the recorded answer answers the knockout question
 
 
 def test_closed_visa_route_is_skipped_whatever_the_owner_status(rules):
