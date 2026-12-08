@@ -137,7 +137,7 @@ def render(q: dict, today: str = "") -> tuple[str, str]:
 
 
 def _clean_text(text: str) -> str:
-    return text.replace("—", "-").rstrip() + "\n"
+    return text.replace("\u2014", "-").rstrip() + "\n"
 
 
 def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels: Path | None = None) -> dict:
@@ -146,5 +146,5 @@ def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels
     (data_dir / QUEUE_NAME).write_text(main, encoding="utf-8")
     (data_dir / REVIEW_NAME).write_text(review, encoding="utf-8")
     (data_dir / JSON_NAME).write_text(json.dumps({k: v for k, v in q.items()}, ensure_ascii=False, indent=1)
-                                      .replace("—", "-") + "\n", encoding="utf-8")
+                                      .replace("\u2014", "-") + "\n", encoding="utf-8")
     return q

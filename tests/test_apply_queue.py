@@ -9,7 +9,7 @@ CUSTOMER = ("You will run customer discovery with business stakeholders, map the
 
 def job(**kw):
     base = {"id": "j1", "title": "Implementation Consultant", "company": "Acme", "country": "DE", "visa": "CHECK",
-            "description": CUSTOMER + " — a dash.", "knockout_question": "", "years_asked": None,
+            "description": CUSTOMER + " \u2014 a dash.", "knockout_question": "", "years_asked": None,
             "languages_required": [], "location_raw": "Berlin", "url": "https://example.com/j1",
             "first_seen": "2026-11-10T00:00:00+00:00"}
     base.update(kw)
@@ -35,7 +35,7 @@ def test_tiers_follow_eligibility_and_unrouted_reviews_are_only_counted(tmp_path
     assert tiers["open"] in (queue.TIER_APPLY, queue.TIER_ROUTE)
     main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
     review = (tmp_path / queue.REVIEW_NAME).read_text(encoding="utf-8")
-    assert "—" not in main + review + (tmp_path / queue.JSON_NAME).read_text(encoding="utf-8")
+    assert "\u2014" not in main + review + (tmp_path / queue.JSON_NAME).read_text(encoding="utf-8")
     assert "Never submit an application" in main and "https://example.com/j1" in main
 
 
