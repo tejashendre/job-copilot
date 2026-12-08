@@ -67,14 +67,15 @@ class Rules:
         fams = {}
         for code, f in (raw.get("families") or {}).items():
             fams[str(code)] = {"name": f.get("name", ""), "titles": _phrase_re(f.get("title_phrases")),
-                               "ambiguous": _phrase_re(f.get("ambiguous_titles")), "duties": _phrase_re(f.get("duty_phrases"))}
+                               "ambiguous": _phrase_re(f.get("ambiguous_titles")), "duties": _phrase_re(f.get("duty_phrases")),
+                               "priority": _phrase_re(f.get("priority_title_phrases"))}
         lv = raw.get("levels") or {}
         r = cls(int(raw.get("title_weight", 3)), int(raw.get("duty_cap", 6)), int(raw.get("duty_min", 3)), fams,
                    [(e.get("reason", ""), _phrase_re(e.get("title_phrases"))) for e in raw.get("exclude") or []],
                    _phrase_re(raw.get("ai_phrases")), _phrase_re(lv.get("early_career_titles")),
                    int(lv.get("early_career_max_years", 2)), int(lv.get("senior_min_years", 5)))
         groups = [r.ai, r.early_titles, *(pats for _, pats in r.exclude),
-                  *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties"))]
+                  *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties", "priority"))]
         r.description_chars = int(raw.get("description_chars", 0) or 0)
         for n in {n for pats in groups for _, n in pats}:
             r.index.setdefault(n.split()[0], []).append(n)
@@ -162,9 +163,12 @@ def classify(title: str, description: str = "", *, seniority: str = "", years=No
     scores, th, dh = {}, {}, {}
     for code, f in r.families.items():
         duties = _hits(f["duties"], td)
-        titles = _hits(f["titles"], tg)
+        priority = _hits(f["priority"], tg)
+        titles = _hits(f["titles"], tg) + priority
         titles += [a for a in _hits(f["ambiguous"], tg) if duties and a not in titles]
         score = (r.title_weight if titles else 0) + min(len(duties), r.duty_cap)
+        if priority:
+            score += r.duty_cap + 1  # explicit specialisation wins over general-title duty overlap
         if score:
             scores[code], th[code], dh[code] = score, titles, duties
     fam = Family(NONE, "no title or duty evidence for any family", scores, th, dh, ai, level, why_level)

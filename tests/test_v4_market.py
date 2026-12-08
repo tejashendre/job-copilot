@@ -114,8 +114,8 @@ def test_digest_puts_a_new_role_at_a_watched_employer_first(tmp_path):
     jobs = [row("plain", company="Plain Co"), row("watched", company="Watched Co", board="star")]
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
     (tmp_path / watchlist.FILE).write_text(json.dumps({"greenhouse:star": {"matches": 1}}), encoding="utf-8")
-    lines = notify.digest(tmp_path, "2026-11-15").split("\n")
-    assert "[watched employer]" in lines[1] and "Watched Co" in lines[1] and "Plain Co" in lines[2]
+    roles = [line for line in notify.digest(tmp_path, "2026-11-15").splitlines() if line.startswith("- ")]
+    assert "[watched employer]" in roles[0] and "Watched Co" in roles[0] and "Plain Co" in roles[1]
 
 
 # The site.

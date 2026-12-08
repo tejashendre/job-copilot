@@ -12,6 +12,7 @@ body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem aut
 </head>
 <body>
 {% set active = active or "applied" %}{% include "_nav.html" %}
+{% include "_daily.html" %}
 <h1>Applied</h1>
 <p class="meta">{{ rows|length }} applications recorded. Follow up on day {{ follow_up_days|join(" and day ") }}, then stop.
 This page only reminds you: nothing is sent.</p>

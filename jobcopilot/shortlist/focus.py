@@ -48,7 +48,9 @@ def rows(assessed: list, fams: dict[str, fam.Family], *, focus: str, family: str
                 or (country and j.get("country") != country) or (family and f.primary != family) or not keep(f, focus)):
             continue
         picked.append((j, a))
-    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
+    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass],
+                              focus == "ai" and fams[p[0].get("id")].primary != "F1",
+                              -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
     return _merge_same_role(picked)
 
 

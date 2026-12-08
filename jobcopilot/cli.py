@@ -259,12 +259,12 @@ def main(argv: list[str] | None = None) -> int:
 
         print(evaluate.run(Path(args.data_dir) if args.data_dir else DATA_DIR, store.read_labels(store.labels_path())))
     elif args.command == "notify":
-        from datetime import datetime, timezone
-
         from jobcopilot import notify
+        from jobcopilot.apply.daily import application_day
         from jobcopilot.config import DATA_DIR
+        from jobcopilot.site.store import now_iso
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = application_day(now_iso()).isoformat()
         text = (f"Job Copilot {today}: the daily collect FAILED. {args.failure}" if args.failure
                 else notify.digest(Path(args.data_dir) if args.data_dir else DATA_DIR, today))
         print(text)
