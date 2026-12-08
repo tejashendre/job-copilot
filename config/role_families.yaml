@@ -21,6 +21,7 @@ duty_min: 3
 # Characters of the posting read for duty and AI phrases. 1500 is what the site shows and what the F.1 shadow
 # report and config/family_labels.csv were measured on (the published file keeps 1,500); reading the full
 # 2,000 stored characters made the collect save stage too slow on CI (slice F.2). 0 = all.
+entry_level_apply_family: F1   # an early-career role whose title names this family reaches APPLY NOW from the REVIEW line
 description_chars: 1500
 
 families:
@@ -162,6 +163,23 @@ ai_phrases: [ai, artificial intelligence, llm, llms, generative ai, genai, machi
 
 # Level evidence. A title without "Senior" is not junior: level is "unstated" unless there is evidence.
 levels:
-  early_career_titles: [associate, analyst, junior, graduate, entry level, coordinator, trainee, assistant]
+  # Level is evidence for ranking only: a senior level moves a job from APPLY NOW to REVIEW, never hides it.
+  # Order: title, then years asked, then the posting's own wording. Word lists measured on the 8 Dec 2026
+  # site file (10,078 jobs): count of companies asking <=2 years against >=5 years, per title word or phrase.
+  # "assistant" was dropped (11 vs 22: "Assistant Vice President"); "manager" is not used (145 vs 818, mixed).
+  early_career_titles: [associate, analyst, junior, graduate, entry level, entry-level, coordinator, trainee,
+    representative, new grad, early career, fresher, apprentice]
+  senior_titles: [senior, sr, lead, principal, staff, architect, head, director, leader, expert, vp, vice president,
+    chief]
+  # Posting wording. The description decides only when the title and the years asked say nothing, and only
+  # when one side has more hits than the other.
+  early_career_phrases: [early career, early-career, entry level, entry-level, recent graduate, recent graduates,
+    new grad, new grads, new graduate, graduate programme, graduate program, fresh graduate, freshers,
+    a junior, as an associate, you will learn, grow into, career in, first role, no prior experience,
+    0-2 years, 0 to 2 years, 1-2 years]
+  senior_phrases: [technical leadership, deep technical expertise, lead end-to-end, technical strategy,
+    technical direction, lead complex, seeking a senior, seeking an experienced, experienced senior, will lead the,
+    lead the development, lead a team, manage a team, people management, line management, direct reports,
+    mentor junior, mentoring junior, team lead, proven track record, thought leader, trusted advisor]
   early_career_max_years: 2   # years asked at or below this count as early-career evidence (starting value)
   senior_min_years: 5         # years asked at or above this count as senior evidence (starting value)

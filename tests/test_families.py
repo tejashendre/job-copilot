@@ -166,3 +166,16 @@ def test_memo_classifies_a_repeated_posting_once_with_the_same_answer():
     first = memo.primary(*args)
     assert memo.primary(*args) == first == fam.classify(*args).primary and memo.repeats == 1
     assert memo.primary(args[0], args[1], seniority="senior") == first and memo.repeats == 1   # other key
+
+
+def test_level_reads_wider_titles_and_the_posting_wording():
+    assert fam.classify("Applied AI Architect", "Customers.").level == "senior"          # title word, no "Senior"
+    assert fam.classify("Sales Representative", "Customers.").level == "early-career"
+    assert fam.classify("Assistant Vice President", "x").level != "early-career"      # "assistant" is not entry
+    lead = fam.classify("Deployment Specialist", "You will provide technical leadership and manage a team.")
+    assert lead.level == "senior" and "technical leadership" in lead.level_reason
+    grad = fam.classify("Deployment Specialist", "Ideal for a recent graduate: you will learn from the team.")
+    assert grad.level == "early-career" and grad.level_reason.startswith("posting says")
+    tie = fam.classify("Deployment Specialist", "A recent graduate with a proven track record.")
+    assert tie.level == "unstated"                                                    # one each way: no verdict
+    assert fam.classify("Business Associate", "technical leadership").level == "early-career"   # the title decides first

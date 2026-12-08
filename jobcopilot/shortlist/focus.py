@@ -10,7 +10,7 @@ Labels, decisions, evaluations and application records are untouched: this only 
 from __future__ import annotations
 
 from jobcopilot.match import families as fam
-from jobcopilot.shortlist.rules import CLASS_ORDER
+from jobcopilot.shortlist.rules import CLASS_ORDER, LEVEL_ORDER
 
 FOCUS = {"now": "Employment Now", "ai": "Direct AI Career"}
 PRIMARY = tuple(f"F{i}" for i in range(1, 10))
@@ -50,6 +50,7 @@ def rows(assessed: list, fams: dict[str, fam.Family], *, focus: str, family: str
         picked.append((j, a))
     picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass],
                               focus == "ai" and fams[p[0].get("id")].primary != "F1",
+                              LEVEL_ORDER.get(p[1].level, 1),
                               -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
     return _merge_same_role(picked)
 

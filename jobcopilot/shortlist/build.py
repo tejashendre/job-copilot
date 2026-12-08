@@ -15,7 +15,7 @@ from jobcopilot import config
 from jobcopilot.collect.common import _COUNTRIES as _COUNTRY_NAMES
 from jobcopilot.collect.common import country_from_location, country_iso
 from jobcopilot.enrich.location import location_to_country
-from jobcopilot.shortlist.rules import CLASS_ORDER, APPLY_NOW, REVIEW, Rules, assess
+from jobcopilot.shortlist.rules import CLASS_ORDER, LEVEL_ORDER, APPLY_NOW, REVIEW, Rules, assess
 
 OUT_NAME = "shortlist_europe.md"
 
@@ -264,7 +264,8 @@ def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), 
     picked = [(j, a) for j, a in assessed
               if a.klass in classes and j.get("id") not in hidden and (not country or j.get("country") == country)
               and (a.klass != REVIEW or a.desired_score >= rules.review_min)]
-    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
+    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], LEVEL_ORDER.get(p[1].level, 1),
+                               -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
     out = _merge_same_role(picked)
     return out if rules.max_shown is None else out[:rules.max_shown]
 
