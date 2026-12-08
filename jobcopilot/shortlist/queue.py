@@ -6,8 +6,9 @@ Reads data/site_jobs.jsonl and writes, next to it:
   apply_queue_review.md  REVIEW jobs in India (a market where the owner has confirmed right to work)
   apply_queue.json       every listed job with its fields
 Outside India the owner applies everywhere the profile fits, so a REVIEW job with no visa route in the
-posting is listed too, marked "sponsorship to ask". Order outside India: early-career before unstated
-before senior, then the desired-work score; a visa route the posting shows breaks a tie. Classes come from the same rules as the shortlist page (shortlist/rules.py) and are
+posting is listed too, marked "sponsorship to ask"; one whose posting rules sponsorship out (the visa engine's
+quote matches a negative signal) is marked so and goes last. Otherwise early-career before unstated before
+senior, then the desired-work score; a visa route the posting shows breaks a tie. Classes come from the same rules as the shortlist page (shortlist/rules.py) and are
 not changed here: no job becomes APPLY NOW on an assumption. TECHNICAL STRETCH and SKIP are not listed.
 Jobs the owner applied to or skipped, or labelled "no", are left out. No AI call, nothing sent. Drafts only.
 """
@@ -15,7 +16,11 @@ Jobs the owner applied to or skipped, or labelled "no", are left out. No AI call
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+
+from jobcopilot import config
+from jobcopilot.visa.signals import SignalMatcher
 
 from jobcopilot.shortlist.build import _clean, india_markets, read_jobs, responsibilities, rows, view
 from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW, fit
@@ -36,7 +41,9 @@ TIERS = (TIER_APPLY, TIER_ROUTE, TIER_ELIGIBLE, TIER_SPONSOR)
 # which this file never copies: the assistant gets the state, not the owner's records.
 ELIGIBILITY = {"eligible": "right to work confirmed by the owner for this market",
                "route_open": "the posting or the visa engine shows an open visa route",
-               "unconfirmed": "sponsorship to ask: the posting shows no visa route; ask the employer"}
+               "unconfirmed": "sponsorship to ask: the posting shows no visa route; ask the employer",
+               "refused": "the posting rules out sponsorship or asks for existing work authorisation (see the "
+                          "visa engine quote); apply only if that does not exclude you"}
 
 GUIDE = """\
 How to use this file (for the assistant reading it):
@@ -74,19 +81,29 @@ def tier_of(a) -> str:
 
 
 def _abroad_key(i: dict) -> tuple:
-    """Outside India: early-career before unstated before senior, then fit; a route shown breaks a tie."""
-    return (LEVEL_ORDER.get(i["level"], 1), -i["score"], i["tier"] == TIER_SPONSOR)
+    """Outside India: a posting that rules out sponsorship goes last; then early-career before unstated before
+    senior, then fit; a route shown breaks a tie."""
+    return (i["posting_refuses"], LEVEL_ORDER.get(i["level"], 1), -i["score"], i["tier"] == TIER_SPONSOR)
+
+
+def refusals(matcher: SignalMatcher, visa_reason: str) -> list[str]:
+    """The negative sponsorship phrases (config/visa_rules.yaml signals) the visa engine quoted from the posting.
+    The engine reads the full posting text; the published description is cut, so its quotes are what is kept."""
+    quotes = re.findall(r'"([^"]+)"', visa_reason or "")
+    return matcher.find(" . ".join(quotes)).negative if quotes else []
 
 
 def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
     v = view(jobs, market="all")
     india = india_markets()
+    matcher = SignalMatcher(config.visa_signals())
     shown = rows(v["assessed"], v["rules"], hidden=frozenset(hidden or ()))
     items = []
     for j, a, extra in shown:
         t = tier_of(a)
         if not t:
             continue
+        refused = refusals(matcher, j.get("visa_reason") or "") if t == TIER_SPONSOR else []
         items.append({
             "tier": t, "india": j.get("country") in india,
             "id": j.get("id", ""), "company": _clean(j.get("company")), "title": _clean(j.get("title")),
@@ -95,13 +112,14 @@ def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
             "visa": (j.get("visa") or "").upper(), "visa_reason": _clean(j.get("visa_reason")),
             "score": round(a.desired_score, 2), "fit": fit(v["rules"], a.desired_score), "why": [_clean(r) for r in a.reasons],
             "questions": [_clean(q) for q in a.questions], "gaps": [_clean(g) for g in a.gaps],
-            "eligibility": a.eligibility, "duties": responsibilities(j.get("description") or ""),
+            "eligibility": "refused" if refused else a.eligibility, "posting_refuses": bool(refused), "duties": responsibilities(j.get("description") or ""),
             "posted": (j.get("posted_at") or j.get("first_seen") or "")[:10], "url": j.get("url", ""),
         })
     abroad = sorted((i for i in items if not i["india"]), key=_abroad_key)   # stable: rows() order breaks ties
     india_items = [i for i in items if i["india"]]
     counts = {"abroad": len(abroad), "abroad_route": sum(i["tier"] != TIER_SPONSOR for i in abroad),
-              "abroad_sponsor": sum(i["tier"] == TIER_SPONSOR for i in abroad),
+              "abroad_sponsor": sum(i["tier"] == TIER_SPONSOR and not i["posting_refuses"] for i in abroad),
+              "abroad_refused": sum(i["posting_refuses"] for i in abroad),
               "india_apply": sum(i["tier"] == TIER_APPLY for i in india_items),
               "india_review": sum(i["tier"] != TIER_APPLY for i in india_items)}
     return {"abroad": abroad, "india": india_items, "counts": counts,
@@ -142,12 +160,12 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD) -> tuple[str, str, s
     c = q["counts"]
     head = [f"Run date: {today or 'not given'}. Published jobs read: {q['published']}; "
             f"already applied, skipped or labelled no: {q['hidden']} (left out).", ""]
-    order = ("Order: early-career, then unstated, then senior level; inside each, the desired-work score; a visa "
+    order = ("Order: jobs whose posting rules sponsorship out go last; otherwise early-career, then unstated, then senior level; inside each, the desired-work score; a visa "
              "route the posting shows breaks a tie. Check the Eligibility line of each job.")
     abroad_top = q["abroad"][:top]
     main = (["# Apply queue", ""] + head + [GUIDE,
              f"Outside India: {c['abroad']} jobs ({c['abroad_route']} with a route shown, {c['abroad_sponsor']} "
-             f"with sponsorship to ask); the best {len(abroad_top)} are below, all of them in {ABROAD_NAME}. "
+             f"with sponsorship to ask, {c['abroad_refused']} whose posting rules sponsorship out, listed last); the best {len(abroad_top)} are below, all of them in {ABROAD_NAME}. "
              f"India: {c['india_apply']} APPLY NOW below, {c['india_review']} to review in {REVIEW_NAME}.", "",
              f"## 1. Outside India: the best {len(abroad_top)} by profile fit", "", order, ""]
             + _blocks(abroad_top)

@@ -267,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
                         labels=Path(args.labels) if args.labels else None, top=args.top)
         c = q["counts"]
         print(f"outside India {c['abroad']} ({c['abroad_route']} with a route shown, {c['abroad_sponsor']} sponsorship "
-              f"to ask); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
+              f"to ask, {c['abroad_refused']} posting rules it out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
     elif args.command == "eval-shortlist":
         from jobcopilot.config import DATA_DIR
         from jobcopilot.shortlist import evaluate

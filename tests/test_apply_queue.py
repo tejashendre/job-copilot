@@ -90,3 +90,13 @@ def test_queue_shows_fit_percent_and_colour(tmp_path, monkeypatch):
     i = q["abroad"][0]
     main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
     assert f"{i['fit']['emoji']} {i['fit']['pct']}% - " in main and "% fit (" in main
+
+
+def test_posting_that_rules_out_sponsorship_goes_last(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [
+        job(id="no", company="N", visa_reason='DE: route; posting says "Visa sponsorship is not available"'),
+        job(id="ask", company="A", description=CUSTOMER[:200]),
+    ])
+    q = queue.write(tmp_path)
+    assert [i["id"] for i in q["abroad"]] == ["ask", "no"]     # a better fit still goes after the refusal
+    assert q["abroad"][1]["eligibility"] == "refused" and q["counts"]["abroad_refused"] == 1
