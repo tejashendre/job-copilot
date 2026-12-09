@@ -40,9 +40,10 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
 <body>
 {% include "_nav.html" %}
 {% include "_daily.html" %}
-<p>For ChatGPT or Claude: <a href="/apply-queue/apply_queue.md">apply queue</a> (best 150 outside India, then India APPLY NOW) ·
+<p>For ChatGPT or Claude: <a href="/apply-queue/apply_queue.md">apply queue</a> (best 150 outside India{% if queue_separate %} and {{ queue_separate|join(', ') }}{% endif %}, then India APPLY NOW) ·
 <a href="/apply-queue/apply_queue_abroad.md">every job outside India</a> ·
-<a href="/apply-queue/apply_queue_review.md">India review list</a>. Built from the latest data; drafts only.</p>
+<a href="/apply-queue/apply_queue_review.md">India review list</a>{% for m in queue_separate %} ·
+<a href="/apply-queue/apply_queue_{{ m|lower }}.md">{{ m }} jobs (listed apart)</a>{% endfor %}. Built from the latest data; drafts only.</p>
 <div class="tabs" role="tablist" aria-label="Market">
 {% for key, name in markets %}<a href="{{ link(market=key if key != 'europe' else '', country='', page='') }}"{% if key == market %} class="on"{% endif %}>{{ name }}</a>{% endfor %}
 </div>

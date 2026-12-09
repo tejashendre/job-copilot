@@ -16,8 +16,9 @@ def job(**kw):
     return base
 
 
-def _setup(tmp_path, monkeypatch, jobs):
+def _setup(tmp_path, monkeypatch, jobs, apart=()):
     monkeypatch.setattr(config, "eligibility_apply_when_silent", lambda: False)   # strict rule unless a test says so
+    monkeypatch.setattr(queue, "separate_markets", lambda: list(apart))
     monkeypatch.setattr(config, "eligibility_status", lambda: {"DE": "needs_sponsorship", "IN": "confirmed_right_to_work"})
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
 
@@ -122,3 +123,18 @@ def test_assumed_status_is_never_written_as_an_answer():
     assert assess(job(), r, "needs_sponsorship", assumed=True).work_answer == ""
     assert assess(job(), r, "unknown").work_answer == ""
     assert assess(job(country="GB"), r, "needs_sponsorship").work_answer.endswith("in the United Kingdom.")
+
+
+def test_separate_market_gets_its_own_file_and_section(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [job(id="de", company="D"), job(id="us", company="U", country="US",
+                                                                   location_raw="New York")], apart=["US"])
+    monkeypatch.setattr(config, "eligibility_status", lambda: {"DE": "needs_sponsorship", "US": "needs_sponsorship",
+                                                               "IN": "confirmed_right_to_work"})
+    q = queue.write(tmp_path)
+    assert [i["id"] for i in q["abroad"]] == ["de"] and [i["id"] for i in q["separate"]["US"]] == ["us"]
+    us = (tmp_path / "apply_queue_us.md").read_text(encoding="utf-8")
+    main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
+    abroad = (tmp_path / queue.ABROAD_NAME).read_text(encoding="utf-8")
+    assert "Job id: `us`" in us and "Job id: `us`" not in abroad
+    assert main.index("## 1.") < main.index("## 2. India") < main.index("## 3. The United States")
+    assert "\u2014" not in us + main

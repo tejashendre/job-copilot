@@ -39,6 +39,14 @@ def _fit_filter(score: float) -> dict:
 _FIT_RULES = None
 TEMPLATES.env.filters["fit"] = _fit_filter
 TEMPLATES.env.globals["daily_shortlist"] = daily.SHORTLIST_PATH
+
+
+def _queue_separate() -> list[str]:
+    from jobcopilot.shortlist.queue import separate_markets
+    return separate_markets()
+
+
+TEMPLATES.env.globals["queue_separate"] = _queue_separate()
 security = HTTPBasic(auto_error=False)
 COOKIE = "jc_session"
 SESSION_SECONDS = 30 * 24 * 3600
@@ -607,7 +615,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         from jobcopilot.shortlist import queue as aq
 
-        names = {aq.QUEUE_NAME: 0, aq.ABROAD_NAME: 1, aq.REVIEW_NAME: 2}
+        names = {aq.QUEUE_NAME, aq.ABROAD_NAME, aq.REVIEW_NAME} | {aq.file_name(m) for m in aq.separate_markets()}
         if name not in names:
             raise HTTPException(status_code=404)
 
@@ -623,7 +631,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         if queue_cache.get("key") != key:
             q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()))
             queue_cache.update(key=key, files=aq.render(q, store.now_iso()[:10]))
-        return PlainTextResponse(queue_cache["files"][names[name]], media_type="text/markdown; charset=utf-8",
+        return PlainTextResponse(queue_cache["files"][name], media_type="text/markdown; charset=utf-8",
                                  headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/jobs/{job_id}/resume.tex")

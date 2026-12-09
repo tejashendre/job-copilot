@@ -1,10 +1,13 @@
 """Apply queue: the jobs worth acting on, written for a chat assistant (ChatGPT, Claude) to read.
 
 Reads data/site_jobs.jsonl and writes, next to it:
-  apply_queue.md         1. the best `top` jobs outside India, by profile fit; 2. India APPLY NOW
-  apply_queue_abroad.md  every APPLY NOW and REVIEW job outside India, in the same order
-  apply_queue_review.md  REVIEW jobs in India (a market where the owner has confirmed right to work)
-  apply_queue.json       every listed job with its fields
+  apply_queue.md          1. the best `top` jobs outside India and the separate markets, by profile fit;
+                          2. India APPLY NOW; 3. the best `separate_top` of each separate market
+  apply_queue_abroad.md   every APPLY NOW and REVIEW job outside India and the separate markets, same order
+  apply_queue_<cc>.md     every APPLY NOW and REVIEW job of one separate market (config/preferences.yaml
+                          apply_queue.separate_markets, for example apply_queue_us.md)
+  apply_queue_review.md   REVIEW jobs in India (a market where the owner has confirmed right to work)
+  apply_queue.json        every listed job with its fields
 Outside India the owner applies everywhere the profile fits: with config/eligibility.yaml
 apply_when_posting_silent, a posting silent on visas can be APPLY NOW (shortlist/rules.py, sponsor_ask), and a
 REVIEW job with no visa route is listed too, marked "sponsorship to ask"; one whose posting rules sponsorship out (the visa engine's
@@ -84,9 +87,10 @@ def tier_of(a) -> str:
 
 
 def _abroad_key(i: dict) -> tuple:
-    """Outside India: a posting that rules out sponsorship goes last; then early-career before unstated before
-    senior, then fit; a route shown breaks a tie."""
-    return (i["posting_refuses"], LEVEL_ORDER.get(i["level"], 1), -i["score"], i["tier"] == TIER_SPONSOR)
+    """Outside India: a posting that rules out sponsorship goes last; APPLY NOW before REVIEW; then early-career
+    before unstated before senior, then fit; a route shown breaks a tie."""
+    return (i["posting_refuses"], i["tier"] != TIER_APPLY, LEVEL_ORDER.get(i["level"], 1), -i["score"],
+            i["tier"] == TIER_SPONSOR)
 
 
 def remote_answer(place: str) -> str:
@@ -104,9 +108,24 @@ def remote_answer(place: str) -> str:
             "Anywhere else: I will need visa sponsorship to work there.")
 
 
+def separate_markets() -> list[str]:
+    """Markets with their own file and section (config/preferences.yaml apply_queue.separate_markets)."""
+    cfg = config.preferences().get("apply_queue") or {}
+    return [str(c).upper() for c in cfg.get("separate_markets") or []]
+
+
+def separate_top() -> int:
+    return int((config.preferences().get("apply_queue") or {}).get("separate_top", 50))
+
+
+def file_name(market: str) -> str:
+    return f"apply_queue_{market.lower()}.md"
+
+
 def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
     v = view(jobs, market="all")
     india = india_markets()
+    apart = separate_markets()
     shown = rows(v["assessed"], v["rules"], hidden=frozenset(hidden or ()))
     items = []
     for j, a, extra in shown:
@@ -126,14 +145,18 @@ def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
             "eligibility": "refused" if refused else a.eligibility, "posting_refuses": bool(refused), "duties": responsibilities(j.get("description") or ""),
             "posted": (j.get("posted_at") or j.get("first_seen") or "")[:10], "url": j.get("url", ""),
         })
-    abroad = sorted((i for i in items if not i["india"]), key=_abroad_key)   # stable: rows() order breaks ties
+    ordered = sorted((i for i in items if not i["india"]), key=_abroad_key)   # stable: rows() order breaks ties
+    abroad = [i for i in ordered if i["place"] not in apart]
+    separate = {m: [i for i in ordered if i["place"] == m] for m in apart}
     india_items = [i for i in items if i["india"]]
     counts = {"abroad": len(abroad), "abroad_apply": sum(i["tier"] == TIER_APPLY for i in abroad),
               "abroad_review": sum(i["tier"] != TIER_APPLY and not i["posting_refuses"] for i in abroad),
               "abroad_refused": sum(i["posting_refuses"] for i in abroad),
               "india_apply": sum(i["tier"] == TIER_APPLY for i in india_items),
-              "india_review": sum(i["tier"] != TIER_APPLY for i in india_items)}
-    return {"abroad": abroad, "india": india_items, "counts": counts,
+              "india_review": sum(i["tier"] != TIER_APPLY for i in india_items),
+              "separate": {m: {"jobs": len(x), "apply": sum(i["tier"] == TIER_APPLY for i in x)}
+                           for m, x in separate.items()}}
+    return {"abroad": abroad, "separate": separate, "india": india_items, "counts": counts,
             "published": len(jobs), "hidden": len(hidden or ())}
 
 
@@ -168,24 +191,47 @@ def _blocks(items: list[dict]) -> list[str]:
     return out or ["None today.", ""]
 
 
-def render(q: dict, today: str = "", top: int = TOP_ABROAD) -> tuple[str, str, str]:
+def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None = None) -> dict[str, str]:
+    """File name -> Markdown text."""
     c = q["counts"]
+    sep_top = separate_top() if sep_top is None else sep_top
     head = [f"Run date: {today or 'not given'}. Published jobs read: {q['published']}; "
             f"already applied, skipped or labelled no: {q['hidden']} (left out).", ""]
-    order = ("Order: jobs whose posting rules sponsorship out go last; otherwise early-career, then unstated, then senior level; inside each, the desired-work score; a visa "
-             "route the posting shows breaks a tie. Check the Eligibility line of each job.")
+    order = ("Order: APPLY NOW first, jobs whose posting rules sponsorship out last; otherwise early-career, then unstated, then "
+             "senior level; inside each, the desired-work score; a visa route the posting shows breaks a tie. "
+             "Check the Eligibility line of each job.")
+    apart = list(q["separate"])
+    apart_names = ", ".join(country_name(m) for m in apart)
     abroad_top = q["abroad"][:top]
-    main = (["# Apply queue", ""] + head + [GUIDE,
-             f"Outside India: {c['abroad']} jobs ({c['abroad_apply']} APPLY NOW, {c['abroad_review']} to review, "
-             f"{c['abroad_refused']} whose posting rules sponsorship out, listed last); the best {len(abroad_top)} are below, all of them in {ABROAD_NAME}. "
-             f"India: {c['india_apply']} APPLY NOW below, {c['india_review']} to review in {REVIEW_NAME}.", "",
-             f"## 1. Outside India: the best {len(abroad_top)} by profile fit", "", order, ""]
+    where = "Outside India" + (f" and {apart_names}" if apart else "")
+    summary = (f"{where}: {c['abroad']} jobs ({c['abroad_apply']} APPLY NOW, {c['abroad_review']} to review, "
+               f"{c['abroad_refused']} whose posting rules sponsorship out, listed last); the best {len(abroad_top)} "
+               f"are in section 1, all of them in {ABROAD_NAME}. India: {c['india_apply']} APPLY NOW in section 2, "
+               f"{c['india_review']} to review in {REVIEW_NAME}.")
+    for m in apart:
+        sc = c["separate"][m]
+        summary += (f" {country_name(m)[:1].upper() + country_name(m)[1:]} (listed apart by your choice, config/preferences.yaml): {sc['jobs']} jobs, "
+                    f"{sc['apply']} APPLY NOW, in {file_name(m)}.")
+    main = (["# Apply queue", ""] + head + [GUIDE, summary, "",
+             f"## 1. {where}: the best {len(abroad_top)} by profile fit", "", order, ""]
             + _blocks(abroad_top)
             + ["## 2. India: APPLY NOW", ""] + _blocks([i for i in q["india"] if i["tier"] == TIER_APPLY]))
-    abroad = (["# Apply queue: every job outside India", ""] + head + [GUIDE, order, ""] + _blocks(q["abroad"]))
-    review = (["# Apply queue: India review list", ""] + head + [GUIDE]
-              + _blocks([i for i in q["india"] if i["tier"] != TIER_APPLY]))
-    return _clean_text("\n".join(main)), _clean_text("\n".join(abroad)), _clean_text("\n".join(review))
+    files = {}
+    for n, m in enumerate(apart, 3):
+        title = country_name(m)[:1].upper() + country_name(m)[1:]
+        main += [f"## {n}. {title} (listed apart): the best {min(sep_top, len(q['separate'][m]))} by "
+                 "profile fit", "", f"All of them are in {file_name(m)}. Their requirements also show what similar "
+                 "roles ask for elsewhere.", ""] + _blocks(q["separate"][m][:sep_top])
+        files[file_name(m)] = _clean_text("\n".join(
+            [f"# Apply queue: {title} (listed apart)", ""] + head + [GUIDE, order, ""]
+            + _blocks(q["separate"][m])))
+    files[QUEUE_NAME] = _clean_text("\n".join(main))
+    files[ABROAD_NAME] = _clean_text("\n".join(
+        [f"# Apply queue: every job {where[0].lower() + where[1:]}", ""] + head + [GUIDE, order, ""]
+        + _blocks(q["abroad"])))
+    files[REVIEW_NAME] = _clean_text("\n".join(["# Apply queue: India review list", ""] + head + [GUIDE]
+                                               + _blocks([i for i in q["india"] if i["tier"] != TIER_APPLY])))
+    return files
 
 
 def _clean_text(text: str) -> str:
@@ -195,10 +241,8 @@ def _clean_text(text: str) -> str:
 def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels: Path | None = None,
           top: int = TOP_ABROAD) -> dict:
     q = build(read_jobs(data_dir / "site_jobs.jsonl"), hidden_ids(events, labels))
-    main, abroad, review = render(q, today, top)
-    (data_dir / QUEUE_NAME).write_text(main, encoding="utf-8")
-    (data_dir / ABROAD_NAME).write_text(abroad, encoding="utf-8")
-    (data_dir / REVIEW_NAME).write_text(review, encoding="utf-8")
+    for name, text in render(q, today, top).items():
+        (data_dir / name).write_text(text, encoding="utf-8")
     (data_dir / JSON_NAME).write_text(json.dumps(q, ensure_ascii=False, indent=1).replace("\u2014", "-") + "\n",
                                       encoding="utf-8")
     return q
