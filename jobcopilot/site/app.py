@@ -605,6 +605,25 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         return PlainTextResponse(ap.as_text(pack), headers={
             "Content-Disposition": f'attachment; filename="application-pack-{job_id}.txt"'})
 
+    licence_cache: dict = {}
+
+    def licence_of(company: str, country: str):
+        """The official sponsor register entry for a job's employer (data/sponsor_registers.json), or None.
+        Reloaded when the file changes (the collect saves it each day)."""
+        from jobcopilot.registry.sponsors import SNAPSHOT_NAME, Registers
+
+        path = store.jobs_file(data_dir).parent / SNAPSHOT_NAME
+        try:
+            mark = path.stat().st_mtime_ns
+        except OSError:
+            return None
+        if licence_cache.get("mark") != mark:
+            licence_cache.update(mark=mark, regs=Registers.load(path))
+        regs = licence_cache.get("regs")
+        return regs.licence(company or "", country or "") if regs else None
+
+    TEMPLATES.env.globals["licence_of"] = licence_of
+
     queue_cache: dict = {}
 
     @app.get("/apply-queue/{name}")
@@ -627,9 +646,13 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
                 return (str(path),)
 
         jobs_path = store.jobs_file(data_dir)
-        key = (_mark(jobs_path), _mark(store.events_path()), _mark(store.labels_path()))
+        key = (_mark(jobs_path), _mark(store.events_path()), _mark(store.labels_path()),
+               _mark(jobs_path.parent / "sponsor_registers.json"))
         if queue_cache.get("key") != key:
-            q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()))
+            from jobcopilot.registry.sponsors import SNAPSHOT_NAME, Registers
+
+            regs = Registers.load(jobs_path.parent / SNAPSHOT_NAME)
+            q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()), regs)
             queue_cache.update(key=key, files=aq.render(q, store.now_iso()[:10]))
         return PlainTextResponse(queue_cache["files"][name], media_type="text/markdown; charset=utf-8",
                                  headers={"Content-Disposition": f'attachment; filename="{name}"'})

@@ -162,6 +162,18 @@ give CHECK, since the engine does not know the candidate's current permit. Posti
 are regular expressions under `signals` in `config/visa_rules.yaml`; matches are quoted in
 `visa_reason`.
 
+Layer 2 registers (slice V.1, 9 Dec 2026): before each collect, `jobcopilot sponsors --discover-limit 0`
+(deploy/collect.sh, the GitHub collect) reads the GOV.UK register of licensed sponsors (Worker licences, about
+125,700 entries, dated in its file name) and the IND public register of recognised sponsors (work, about 13,100
+entries with KVK numbers), flags registry employers (`sponsor_uk`, `sponsor_nl`) for the licence check and saves
+data/sponsor_registers.json (never committed). Until then no employer was flagged (0 of 21,553 on 9 Dec 2026), so
+every UK and NL job read "employer not matched". `registry.sponsors.Registers` looks up a job's own employer name
+(feed jobs included) and returns the register's entry as evidence: UK name, town and routes; NL name and KVK;
+the source page and dates; strength exact, short name (one word of up to 6 letters: check it is the same
+employer) or approximate. A miss is not proof of no licence. The apply queue shows it per job and lists exact
+matches first; `/shortlist` shows it with a source link; `sync-oracle` reads the registers fresh for the queue.
+A licence shows an employer can sponsor, not that it will for the role: the question stays.
+
 ## 6. Matching (M5) and AI router (M6)
 
 ```

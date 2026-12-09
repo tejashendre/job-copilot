@@ -124,6 +124,9 @@ jobs:
             exit 1
           fi
 
+      - name: Sponsor registers
+        run: python -m jobcopilot sponsors --discover-limit 0 || echo "sponsor registers not read"
+
       - name: Collect
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -183,7 +186,8 @@ jobs:
             && git show FETCH_HEAD:events.jsonl > /tmp/events.jsonl 2>/dev/null \
             && git show FETCH_HEAD:eval_labels.csv > /tmp/eval_labels.csv 2>/dev/null || true
           python -m jobcopilot apply-queue --data-dir /tmp/data-branch/data --today "$(date -u +%F)" \
-            --events /tmp/events.jsonl --labels /tmp/eval_labels.csv || echo "apply queue: not written"
+            --events /tmp/events.jsonl --labels /tmp/eval_labels.csv \
+            --registers data/sponsor_registers.json || echo "apply queue: not written"
           cd /tmp/data-branch
           du -h data/*
           git config user.name "github-actions[bot]"

@@ -22,7 +22,13 @@ if ! ls .cache/esco/skills_*.csv >/dev/null 2>&1; then
   python -c "from jobcopilot.enrich import esco; print(esco.download(), 'ESCO skills')"
 fi
 
+# The official sponsor registers (UK licensed sponsors, IND recognised sponsors): flag registry employers for the
+# visa engine's licence check and save data/sponsor_registers.json, the per-job evidence the apply queue and the
+# site show. Flags only (no board discovery); a register that cannot be read leaves the run as it was.
+python -m jobcopilot sponsors --discover-limit 0 > /tmp/sponsors.txt 2>&1 || echo "sponsors: registers not read" >> /tmp/sponsors.txt
+
 python -m jobcopilot collect | tee data/collect_report.txt
+cat /tmp/sponsors.txt >> data/collect_report.txt
 
 # AI steps (ARCHITECTURE section 6): S2 triage with the form pre-read, then S3 dossiers, on the free
 # providers whose keys are in .env. Neither may fail the run: without keys or with every quota spent

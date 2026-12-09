@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
     sp.add_argument("--discover-limit", type=int, default=300,
                     help="probe ATS boards for the first N unmatched sponsors per register (0 = flags only)")
+    sp.add_argument("--registers-only", action="store_true",
+                    help="only download both registers to data/sponsor_registers.json (per-job evidence); no registry")
     nm = sub.add_parser("names", help="fill company names of Ashby and Lever boards still named by token")
     nm.add_argument("--data-dir", default=None, help="folder holding companies.csv (default: data/)")
     nm.add_argument("--limit", type=int, default=None, help="read at most N boards this run")
@@ -85,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     aq.add_argument("--today", default="", help="run date shown in the file, e.g. 2026-12-08")
     aq.add_argument("--events", default="", help="decisions file (events.jsonl); applied and skipped jobs are left out")
     aq.add_argument("--labels", default="", help="labels file (eval_labels.csv); jobs labelled no are left out")
+    aq.add_argument("--registers", default="", help="saved sponsor registers (default: data/sponsor_registers.json)")
     aq.add_argument("--top", type=int, default=150, help="jobs outside India in section 1 of apply_queue.md (default 150)")
     es = sub.add_parser("eval-shortlist", help="score the shortlist against config/eval_labels.csv (counts with sample sizes)")
     es.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl or site_jobs.jsonl (default: data/)")
@@ -138,12 +141,25 @@ def main(argv: list[str] | None = None) -> int:
         from jobcopilot import config
         from jobcopilot.registry import sponsors
 
+        from datetime import date
+
+        from jobcopilot.registry.verify import make_client
+
         data_dir = Path(args.data_dir) if args.data_dir else config.DATA_DIR
-        if not (data_dir / "companies.csv").exists():
-            print(f"no registry: {data_dir / 'companies.csv'} is missing")
-            return 1
+        data_dir.mkdir(parents=True, exist_ok=True)
         print("sponsors:")
-        sponsors.build(data_dir / "companies.csv", discover_limit=args.discover_limit)
+        with make_client() as client:
+            snap = sponsors.fetch_snapshot(client, date.today().isoformat())
+            sponsors.save_snapshot(data_dir / sponsors.SNAPSHOT_NAME, snap)
+            for cc, reg in snap.items():
+                print(f"  {cc} register: {len(reg['rows'])} entries, published {reg['published'] or 'not stated'}")
+            if args.registers_only:
+                return 0 if snap else 1
+            if not (data_dir / "companies.csv").exists():
+                print(f"no registry: {data_dir / 'companies.csv'} is missing")
+                return 1
+            sponsors.build(data_dir / "companies.csv", discover_limit=args.discover_limit, client=client,
+                           snapshot=snap)
     elif args.command == "names":
         from jobcopilot import config
         from jobcopilot.registry import names
@@ -264,7 +280,8 @@ def main(argv: list[str] | None = None) -> int:
 
         data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
         q = queue.write(data_dir, today=args.today, events=Path(args.events) if args.events else None,
-                        labels=Path(args.labels) if args.labels else None, top=args.top)
+                        labels=Path(args.labels) if args.labels else None, top=args.top,
+                        registers=Path(args.registers) if args.registers else None)
         c = q["counts"]
         print(f"outside India {c['abroad']} ({c['abroad_apply']} apply now, {c['abroad_review']} to review, "
               f"{c['abroad_refused']} posting rules sponsorship out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")

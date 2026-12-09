@@ -98,6 +98,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
   <p><strong>Family:</strong> {{ it.family }}</p>
   <p><strong>Eligibility:</strong> visa {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason[:220] }}{% endif %}</p>
   {% if a.work_answer %}<p><strong>Right-to-work answer (config/eligibility.yaml):</strong> {{ a.work_answer }}</p>{% endif %}
+  {% set lic = licence_of(j.company, j.country) %}{% if lic %}<p><strong>Sponsor licence:</strong> found on the {{ lic.register }} as "{{ lic.entry }}"{% if lic.detail %} ({{ lic.detail }}){% endif %}{% if lic.strength != 'exact' %}, {{ lic.strength }} match: check it is this employer{% endif %}. <a href="{{ lic.source }}" rel="noopener noreferrer" target="_blank">Source</a>{% if lic.published %}, published {{ lic.published }}{% endif %}. Still ask whether they sponsor this role.</p>{% endif %}
   {% for q2 in a.questions %}<p class="ask"><strong>Clarify first:</strong> {{ q2 }}</p>{% endfor %}
   {% if a.gaps %}<p><strong>Gaps to be honest about:</strong> {{ a.gaps|join("; ") }}</p>{% endif %}
   <p><strong>Talk about:</strong> {{ a.project or 'no matching project; do not claim one' }}
