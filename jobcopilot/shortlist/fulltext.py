@@ -9,6 +9,8 @@ with a file were cut). Here each listed job is read again, once, from its board'
   ashby, recruitee  the board once per run, then the job by id
   smartrecruiters, workday, bamboohr, rippling: enrich/descriptions.refetch_description (its 6,000 characters)
 
+A board that answers 404 or 410 for the job, or a board read whole that no longer lists it, means the job is
+closed: it is remembered as {"id", "text": "", "closed": date} and the apply queue leaves it out (slice Q.4).
 Other boards keep the published text, and the job's file says it was cut. Results are kept in
 data/job_texts.jsonl ({"id", "text", "read"}, or {"id", "text": "", "failed": date} for a job whose read failed,
 tried again on a later day), so a posting is read once; entries for jobs no longer listed are
@@ -78,6 +80,14 @@ def recruitee_texts(payload: dict) -> dict[str, str]:
             for j in payload["offers"] if isinstance(j, dict)}
 
 
+class Closed(BoardError):
+    """The employer's board says the job is gone."""
+
+
+def _closed_status(exc: BoardError) -> bool:
+    return str(exc).startswith(("HTTP 404 ", "HTTP 410 "))
+
+
 class Reader:
     """Reads postings for one run; boards read once are kept for the run."""
 
@@ -86,7 +96,18 @@ class Reader:
         self.boards: dict[tuple[str, str], dict[str, str]] = {}
 
     def text(self, job: dict) -> str:
-        """The posting text of a site_jobs.jsonl job, or "" when its board is not supported. Raises BoardError."""
+        """The posting text of a site_jobs.jsonl job, or "" when its board is not supported. Raises Closed when
+        the board says the job is gone, BoardError on any other failure."""
+        try:
+            return self._text(job)
+        except Closed:
+            raise
+        except BoardError as exc:
+            if _closed_status(exc):
+                raise Closed(str(exc)) from exc
+            raise
+
+    def _text(self, job: dict) -> str:
         ats, board, ext = job.get("ats", ""), job.get("board", ""), str(job.get("external_id", ""))
         if not board or not ext:
             return ""
@@ -101,7 +122,9 @@ class Reader:
                     self.boards[key] = ashby_texts(get_json(ASHBY_BOARD.format(board=board), client=self.client))
                 else:
                     self.boards[key] = recruitee_texts(get_json(RECRUITEE_BOARD.format(board=board), client=self.client))
-            return self.boards[key].get(ext, "")
+            if ext not in self.boards[key]:
+                raise Closed(f"{ats}:{board} no longer lists job {ext}")
+            return self.boards[key][ext]
         if ats in REFETCH:
             from jobcopilot.enrich.descriptions import refetch_description
             from jobcopilot.models import Job
@@ -117,7 +140,7 @@ def load(path: Path) -> dict[str, dict]:
             for line in fh:
                 if line.strip():
                     row = json.loads(line)
-                    if row.get("id") and (row.get("text") or row.get("failed")):
+                    if row.get("id") and (row.get("text") or row.get("failed") or row.get("closed")):
                         out[row["id"]] = row
     except (OSError, ValueError):
         return {}
@@ -135,12 +158,13 @@ def save(path: Path, cache: dict[str, dict], keep: set[str]) -> int:
 
 
 def fill(jobs: list[dict], path: Path, *, today: str, fetch: Callable[[dict], str] | None = None,
-         budget: float = DEFAULT_BUDGET, clock: Callable[[], float] = time.monotonic) -> dict:
+         budget: float = DEFAULT_BUDGET, clock: Callable[[], float] = time.monotonic,
+         keep_closed: set[str] | None = None) -> dict:
     """Reads the posting of each job in `jobs` not yet in the cache file at `path`, then saves the cache with
-    exactly these jobs. `fetch(job) -> text` (tests); by default a Reader over one httpx client.
-    Returns {"cached", "read", "failed", "unsupported", "left", "texts": {id: text}}."""
+    these jobs, plus the closed marks of `keep_closed` (jobs still published). `fetch(job) -> text` (tests); by default a Reader over one httpx client.
+    Returns {"cached", "read", "failed", "closed", "unsupported", "left", "texts": {id: text}, "closed_ids": set}."""
     cache = load(path)
-    out = {"cached": 0, "read": 0, "failed": 0, "unsupported": 0, "left": 0}
+    out = {"cached": 0, "read": 0, "failed": 0, "closed": 0, "unsupported": 0, "left": 0}
     client = None
     if fetch is None:
         client = httpx.Client(timeout=TIMEOUT, follow_redirects=True)
@@ -152,6 +176,9 @@ def fill(jobs: list[dict], path: Path, *, today: str, fetch: Callable[[dict], st
             row = cache.get(jid) or {}
             if row.get("text"):
                 out["cached"] += 1
+                continue
+            if row.get("closed"):
+                out["closed"] += 1
                 continue
             if row.get("failed") == today:
                 out["failed"] += 1
@@ -165,6 +192,11 @@ def fill(jobs: list[dict], path: Path, *, today: str, fetch: Callable[[dict], st
                 continue
             try:
                 text = (fetch(j) or "").strip()
+            except Closed:
+                cache[jid] = {"id": jid, "text": "", "closed": today}
+                out["closed"] += 1
+                misses = 0
+                continue
             except (BoardError, httpx.HTTPError, ValueError, KeyError, TypeError):
                 text = ""
             if text:
@@ -179,6 +211,8 @@ def fill(jobs: list[dict], path: Path, *, today: str, fetch: Callable[[dict], st
     finally:
         if client is not None:
             client.close()
-    save(path, cache, {j.get("id", "") for j in jobs})
+    keep = {j.get("id", "") for j in jobs} | {i for i in keep_closed or () if (cache.get(i) or {}).get("closed")}
+    save(path, cache, keep)
     out["texts"] = {i: r["text"] for i, r in cache.items() if r.get("text")}
+    out["closed_ids"] = {i for i, r in cache.items() if r.get("closed")}
     return out

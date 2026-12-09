@@ -251,7 +251,8 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None 
     sep_top = separate_top() if sep_top is None else sep_top
     with_jd = _mark_jd(q, top, sep_top)
     head = [f"Run date: {today or 'not given'}. Published jobs read: {q['published']}; "
-            f"already applied, skipped or labelled no: {q['hidden']} (left out).", ""]
+            f"already applied, skipped or labelled no: {q['hidden']}; closed on the employer's own board: "
+            f"{q.get('closed', 0)} (both left out).", ""]
     order = ("Order: APPLY NOW first, jobs whose posting rules sponsorship out last; then employers found by exact name "
              "on an official sponsor register (UK, Netherlands); otherwise early-career, then unstated, then "
              "senior level; inside each, the desired-work score; a visa route the posting shows breaks a tie. "
@@ -338,17 +339,29 @@ def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels
 
     regs = Registers.load(registers or data_dir / SNAPSHOT_NAME)
     jobs = read_jobs(data_dir / "site_jobs.jsonl")
-    q = build(jobs, hidden_ids(events, labels), regs, read_texts(data_dir / TEXTS_NAME))
+    hidden = hidden_ids(events, labels)
+    closed = {i for i, r in fulltext.load(data_dir / TEXTS_NAME).items() if r.get("closed")}
+    texts = read_texts(data_dir / TEXTS_NAME)
+    q = build(jobs, hidden | closed, regs, texts)
     if fetch_texts:
         by_id = {j.get("id", ""): j for j in jobs}
         chosen = [by_id[i["id"]] for i in _mark_jd(q, top, separate_top()) if i["id"] in by_id]
         res = fulltext.fill(chosen, data_dir / TEXTS_NAME, today=today, fetch=fetch,
-                            budget=fulltext.DEFAULT_BUDGET if budget is None else budget)
+                            budget=fulltext.DEFAULT_BUDGET if budget is None else budget,
+                            keep_closed={j.get("id", "") for j in jobs})
         texts = res.pop("texts")
-        for i in q["abroad"] + q["india"] + [j for x in q["separate"].values() for j in x]:
-            if texts.get(i["id"]):
-                i["text"], i["text_cut"] = texts[i["id"]], False
+        newly = res.pop("closed_ids") - closed
+        if newly:   # jobs whose board says they are gone leave the queue; the next ones move up
+            closed |= newly
+            q = build(jobs, hidden | closed, regs, texts)
+        else:
+            for i in q["abroad"] + q["india"] + [j for x in q["separate"].values() for j in x]:
+                if texts.get(i["id"]):
+                    i["text"], i["text_cut"] = texts[i["id"]], False
         q["texts"] = res
+    listed = {j.get("id", "") for j in jobs}
+    q["closed"] = len(closed & listed)
+    q["hidden"] = len(hidden - closed)
     jd_dir = data_dir / JD_DIR
     jd_dir.mkdir(exist_ok=True)
     for old in jd_dir.glob("*.md"):   # applied and skipped jobs leave with their files

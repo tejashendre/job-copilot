@@ -290,7 +290,8 @@ def main(argv: list[str] | None = None) -> int:
               f"{c['abroad_refused']} posting rules sponsorship out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
         t = q.get("texts")
         print(f"job files: {q['jd_files']} in data/jd/, {q['jd_cut']} with a cut posting"
-              + (f"; full texts: {t['cached']} kept, {t['read']} read now, {t['failed']} failed, "
+              + (f"; closed on their board and left out: {q['closed']}"
+                 f"; full texts: {t['cached']} kept, {t['read']} read now, {t['failed']} failed, "
                  f"{t['unsupported']} on a board not supported, {t['left']} left for the next run" if t else ""))
     elif args.command == "eval-shortlist":
         from jobcopilot.config import DATA_DIR

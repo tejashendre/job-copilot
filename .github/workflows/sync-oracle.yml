@@ -15,8 +15,10 @@ name: sync-oracle
 on:
   schedule:
     # The VPS collect starts at 05:17 UTC and takes 25 to 60 minutes. GitHub starts scheduled runs late and
-    # sometimes drops one (the 09:47 run was missing on 15 Nov 2026), so three chances a day, about 1 minute each.
-    - cron: "23 7,13,20 * * *"
+    # sometimes drops one (the 09:47 run was missing on 15 Nov 2026). 1 to 9 Dec 2026: 3 runs planned a day, 1 or 2
+    # started, hours late (9 Dec: one run at 04:52, none after), so the apply queue was up to a day old. Six chances a
+    # day now, about 2 minutes each with the posting reads of the apply queue.
+    - cron: "23 1,5,9,13,17,21 * * *"
   workflow_dispatch:
 
 permissions:
