@@ -187,7 +187,7 @@ jobs:
             && git show FETCH_HEAD:eval_labels.csv > /tmp/eval_labels.csv 2>/dev/null || true
           python -m jobcopilot apply-queue --data-dir /tmp/data-branch/data --today "$(date -u +%F)" \
             --events /tmp/events.jsonl --labels /tmp/eval_labels.csv \
-            --registers data/sponsor_registers.json || echo "apply queue: not written"
+            --registers data/sponsor_registers.json --fetch-texts || echo "apply queue: not written"
           cd /tmp/data-branch
           du -h data/*
           git config user.name "github-actions[bot]"

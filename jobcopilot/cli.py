@@ -89,6 +89,9 @@ def main(argv: list[str] | None = None) -> int:
     aq.add_argument("--labels", default="", help="labels file (eval_labels.csv); jobs labelled no are left out")
     aq.add_argument("--registers", default="", help="saved sponsor registers (default: data/sponsor_registers.json)")
     aq.add_argument("--top", type=int, default=150, help="jobs outside India in section 1 of apply_queue.md (default 150)")
+    aq.add_argument("--fetch-texts", action="store_true",
+                    help="read the full posting of each job that gets a data/jd/<id>.md file from its employer's job board, "
+                         "kept in data/job_texts.jsonl (network; the sync runs it)")
     es = sub.add_parser("eval-shortlist", help="score the shortlist against config/eval_labels.csv (counts with sample sizes)")
     es.add_argument("--data-dir", default=None, help="folder holding jobs_live.jsonl or site_jobs.jsonl (default: data/)")
     nt = sub.add_parser("notify", help="send Tejas the daily digest or a failure alert on Telegram (off unless configured)")
@@ -281,10 +284,14 @@ def main(argv: list[str] | None = None) -> int:
         data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
         q = queue.write(data_dir, today=args.today, events=Path(args.events) if args.events else None,
                         labels=Path(args.labels) if args.labels else None, top=args.top,
-                        registers=Path(args.registers) if args.registers else None)
+                        registers=Path(args.registers) if args.registers else None, fetch_texts=args.fetch_texts)
         c = q["counts"]
         print(f"outside India {c['abroad']} ({c['abroad_apply']} apply now, {c['abroad_review']} to review, "
               f"{c['abroad_refused']} posting rules sponsorship out); India apply now {c['india_apply']}, review {c['india_review']}; left out {q['hidden']}")
+        t = q.get("texts")
+        print(f"job files: {q['jd_files']} in data/jd/, {q['jd_cut']} with a cut posting"
+              + (f"; full texts: {t['cached']} kept, {t['read']} read now, {t['failed']} failed, "
+                 f"{t['unsupported']} on a board not supported, {t['left']} left for the next run" if t else ""))
     elif args.command == "eval-shortlist":
         from jobcopilot.config import DATA_DIR
         from jobcopilot.shortlist import evaluate

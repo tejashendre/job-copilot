@@ -63,6 +63,10 @@ apply_queue:
   # Owner, 9 Dec 2026: US roles are very hard to get under today's visa policy; keep them, but separately.
   separate_markets: [US]
   separate_top: 50               # rows of each separate market in apply_queue.md; the full list is in its own file
+  # Slice Q.3: every job in apply_queue.md and every APPLY NOW job gets data/jd/<id>.md (the whole posting) on the
+  # data branch. This link opens it without the VPS while the repository is public; {id} is the job id.
+  # Once the repository is private, a chat assistant reads the same path through its GitHub connector instead.
+  description_url: "https://raw.githubusercontent.com/tejashendre/job-copilot/data/data/jd/{id}.md"
 
 learning:
   # Ranking learned from the labels and the Apply / Save / Skip decisions (match/learn.py). It only

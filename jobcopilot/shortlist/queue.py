@@ -7,7 +7,11 @@ Reads data/site_jobs.jsonl and writes, next to it:
   apply_queue_<cc>.md     every APPLY NOW and REVIEW job of one separate market (config/preferences.yaml
                           apply_queue.separate_markets, for example apply_queue_us.md)
   apply_queue_review.md   REVIEW jobs in India (a market where the owner has confirmed right to work)
-  apply_queue.json        every listed job with its fields
+  apply_queue.json        every listed job with its fields (without the posting text)
+  jd/<id>.md              one file per job listed in apply_queue.md and per APPLY NOW job: the job's lines
+                          plus the whole posting, read from the employer's board (shortlist/fulltext.py, kept in
+                          data/job_texts.jsonl), else the published copy marked as cut; for the assistant to
+                          tailor from (slice Q.3)
 Outside India the owner applies everywhere the profile fits: with config/eligibility.yaml
 apply_when_posting_silent, a posting silent on visas can be APPLY NOW (shortlist/rules.py, sponsor_ask), and a
 REVIEW job with no visa route is listed too, marked "sponsorship to ask"; one whose posting rules sponsorship out (the visa engine's
@@ -23,6 +27,8 @@ import json
 from pathlib import Path
 
 from jobcopilot import config
+from jobcopilot.collect.publish import SITE_DESCRIPTION_LIMIT
+from jobcopilot.models import STORED_DESCRIPTION_LIMIT
 
 from jobcopilot.shortlist.build import _clean, india_markets, read_jobs, responsibilities, rows, view
 from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW, country_name, fit, work_answer
@@ -31,6 +37,8 @@ QUEUE_NAME = "apply_queue.md"
 ABROAD_NAME = "apply_queue_abroad.md"
 REVIEW_NAME = "apply_queue_review.md"
 JSON_NAME = "apply_queue.json"
+JD_DIR = "jd"
+TEXTS_NAME = "job_texts.jsonl"   # full posting texts read by shortlist/fulltext.py
 TOP_ABROAD = 150   # rows in section 1 of apply_queue.md; the full list is in apply_queue_abroad.md
 
 TIER_APPLY = "apply"               # APPLY NOW
@@ -57,6 +65,7 @@ How to use this file (for the assistant reading it):
   the owner's work authorisation. Where the line says "not recorded", leave the question to the owner.
 - Soft requirements (years, degree, preferred tools) never rule a job out; list them as gaps.
 - Use only facts the owner gives you. Do not invent metrics, dates or employer facts.
+- Tailor from the job's "Full job description" file: it holds the whole posting, not a summary.
 - Fit and class are rule-based inferences from the posting text, not facts about the employer.
 - Fit % is the share of the owner's desired work the posting describes. Colours:
   \U0001F7E2 green = strong, \U0001F7E1 yellow = good (the APPLY NOW line), \U0001F7E0 orange = partial,
@@ -124,8 +133,27 @@ def file_name(market: str) -> str:
     return f"apply_queue_{market.lower()}.md"
 
 
-def build(jobs: list[dict], hidden: set[str] | None = None, registers=None) -> dict:
-    """`registers`: registry.sponsors.Registers, the saved UK and NL sponsor registers, or None."""
+def description_url() -> str:
+    """Where a job's file can be opened from outside the site: config/preferences.yaml
+    apply_queue.description_url with {id}, or ""."""
+    return str((config.preferences().get("apply_queue") or {}).get("description_url") or "")
+
+
+def jd_name(job_id: str) -> str:
+    return f"{JD_DIR}/{job_id}.md"
+
+
+def read_texts(path: Path) -> dict[str, str]:
+    """Job id -> full posting text from data/job_texts.jsonl; {} when the file is missing."""
+    from jobcopilot.shortlist import fulltext
+
+    return {i: r["text"] for i, r in fulltext.load(path).items() if r.get("text")}
+
+
+def build(jobs: list[dict], hidden: set[str] | None = None, registers=None, texts: dict[str, str] | None = None) -> dict:
+    """`registers`: registry.sponsors.Registers, the saved UK and NL sponsor registers, or None.
+    `texts`: job id -> full posting text (data/job_texts.jsonl); a job without one keeps its own description."""
+    texts = texts or {}
     v = view(jobs, market="all")
     india = india_markets()
     apart = separate_markets()
@@ -148,6 +176,10 @@ def build(jobs: list[dict], hidden: set[str] | None = None, registers=None) -> d
             "licence": registers.licence(j.get("company") or "", j.get("country") or "") if registers else None,
             "eligibility": "refused" if refused else a.eligibility, "posting_refuses": bool(refused), "duties": responsibilities(j.get("description") or ""),
             "posted": (j.get("posted_at") or j.get("first_seen") or "")[:10], "url": j.get("url", ""),
+            "text": texts.get(j.get("id", "")) or j.get("description") or "",
+            # the published copy is cut at 1,500 characters and the working file at 2,000
+            "text_cut": not texts.get(j.get("id", "")) and len(j.get("description") or "") in (
+                SITE_DESCRIPTION_LIMIT, STORED_DESCRIPTION_LIMIT),
         })
     ordered = sorted((i for i in items if not i["india"]), key=_abroad_key)   # stable: rows() order breaks ties
     abroad = [i for i in ordered if i["place"] not in apart]
@@ -180,6 +212,10 @@ def _block(n: int, i: dict) -> list[str]:
            f"- Visa engine: {i['visa'] or 'unknown'}" + (f" ({i['visa_reason']})" if i["visa_reason"] else ""),
            f"- Posted: {i['posted'] or 'unknown'}",
            f"- Apply link: {i['url']}"]
+    if i.get("jd"):
+        url = description_url()
+        out.append(f"- Full job description: `data/{i['jd']}` on the data branch"
+                   + (f": {url.replace('{id}', i['id'])}" if url else ""))
     if i["duties"]:
         out.append("- What the role does: " + " / ".join(i["duties"]))
     if i["why"]:
@@ -213,6 +249,7 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None 
     """File name -> Markdown text."""
     c = q["counts"]
     sep_top = separate_top() if sep_top is None else sep_top
+    with_jd = _mark_jd(q, top, sep_top)
     head = [f"Run date: {today or 'not given'}. Published jobs read: {q['published']}; "
             f"already applied, skipped or labelled no: {q['hidden']} (left out).", ""]
     order = ("Order: APPLY NOW first, jobs whose posting rules sponsorship out last; then employers found by exact name "
@@ -254,7 +291,36 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None 
         + _blocks(q["abroad"])))
     files[REVIEW_NAME] = _clean_text("\n".join(["# Apply queue: India review list", ""] + head + [GUIDE]
                                                + _blocks([i for i in q["india"] if i["tier"] != TIER_APPLY])))
+    for i in with_jd:
+        files[i["jd"]] = jd_text(i, today)
     return files
+
+
+def jd_text(i: dict, today: str = "") -> str:
+    """One job's file: its queue lines, then the whole posting as published by the employer."""
+    body = (i.get("text") or "").strip()
+    lines = _block(0, {**i, "jd": ""})
+    lines[0] = f"# {i['fit']['emoji']} {i['fit']['pct']}% - {i['title']} - {i['company']}"
+    note = ("Cut: only the start of this posting could be read here. Open the apply link and paste the rest."
+            if i.get("text_cut") else "The posting text as the employer published it (rule-based lines above are inferences).")
+    return _clean_text("\n".join(
+        lines + [f"Run date: {today or 'not given'}.", "", GUIDE, "## Full job description", "",
+                 note, "", body or "No posting text was published for this job: open the apply link.", ""]))
+
+
+def _mark_jd(q: dict, top: int, sep_top: int) -> list[dict]:
+    """The jobs that get a file: every job in apply_queue.md and every APPLY NOW job. Sets item["jd"]."""
+    chosen = q["abroad"][:top] + [i for i in q["india"] if i["tier"] == TIER_APPLY]
+    for m, x in q["separate"].items():
+        chosen += x[:sep_top]
+    chosen += [i for i in q["abroad"] + [j for x in q["separate"].values() for j in x] if i["tier"] == TIER_APPLY]
+    out, seen = [], set()
+    for i in chosen:
+        if i["id"] and i["id"] not in seen:
+            seen.add(i["id"])
+            i["jd"] = jd_name(i["id"])
+            out.append(i)
+    return out
 
 
 def _clean_text(text: str) -> str:
@@ -262,14 +328,45 @@ def _clean_text(text: str) -> str:
 
 
 def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels: Path | None = None,
-          top: int = TOP_ABROAD, registers: Path | None = None) -> dict:
-    """`registers`: the saved sponsor registers (default data/sponsor_registers.json, used when present)."""
+          top: int = TOP_ABROAD, registers: Path | None = None, fetch_texts: bool = False,
+          fetch=None, budget: float | None = None) -> dict:
+    """`registers`: the saved sponsor registers (default data/sponsor_registers.json, used when present).
+    `fetch_texts`: read the full posting of each job that gets a file from its employer's board
+    (shortlist/fulltext.py; `fetch` and `budget` for tests); otherwise only texts already in data/job_texts.jsonl."""
     from jobcopilot.registry.sponsors import SNAPSHOT_NAME, Registers
+    from jobcopilot.shortlist import fulltext
 
     regs = Registers.load(registers or data_dir / SNAPSHOT_NAME)
-    q = build(read_jobs(data_dir / "site_jobs.jsonl"), hidden_ids(events, labels), regs)
-    for name, text in render(q, today, top).items():
+    jobs = read_jobs(data_dir / "site_jobs.jsonl")
+    q = build(jobs, hidden_ids(events, labels), regs, read_texts(data_dir / TEXTS_NAME))
+    if fetch_texts:
+        by_id = {j.get("id", ""): j for j in jobs}
+        chosen = [by_id[i["id"]] for i in _mark_jd(q, top, separate_top()) if i["id"] in by_id]
+        res = fulltext.fill(chosen, data_dir / TEXTS_NAME, today=today, fetch=fetch,
+                            budget=fulltext.DEFAULT_BUDGET if budget is None else budget)
+        texts = res.pop("texts")
+        for i in q["abroad"] + q["india"] + [j for x in q["separate"].values() for j in x]:
+            if texts.get(i["id"]):
+                i["text"], i["text_cut"] = texts[i["id"]], False
+        q["texts"] = res
+    jd_dir = data_dir / JD_DIR
+    jd_dir.mkdir(exist_ok=True)
+    for old in jd_dir.glob("*.md"):   # applied and skipped jobs leave with their files
+        old.unlink()
+    files = render(q, today, top)
+    for name, text in files.items():
         (data_dir / name).write_text(text, encoding="utf-8")
-    (data_dir / JSON_NAME).write_text(json.dumps(q, ensure_ascii=False, indent=1).replace("\u2014", "-") + "\n",
-                                      encoding="utf-8")
+    q["jd_files"] = sum(1 for n in files if n.startswith(JD_DIR + "/"))
+    q["jd_cut"] = sum(1 for i in q["abroad"] + q["india"] + [j for x in q["separate"].values() for j in x]
+                      if i.get("jd") and i.get("text_cut"))
+    (data_dir / JSON_NAME).write_text(json.dumps(strip_text(q), ensure_ascii=False, indent=1).replace("\u2014", "-")
+                                      + "\n", encoding="utf-8")
     return q
+
+
+def strip_text(q: dict) -> dict:
+    """The queue without the posting texts (they are in jd/<id>.md), for apply_queue.json."""
+    def slim(items):
+        return [{k: v for k, v in i.items() if k not in ("text", "text_cut")} for i in items]
+    return {**q, "abroad": slim(q["abroad"]), "india": slim(q["india"]),
+            "separate": {m: slim(x) for m, x in q["separate"].items()}}

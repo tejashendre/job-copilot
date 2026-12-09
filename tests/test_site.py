@@ -415,3 +415,16 @@ def test_apply_queue_download_needs_login_and_serves_the_queue(client):
     assert r.status_code == 200 and r.text.startswith("# Apply queue")
     assert "attachment" in r.headers["content-disposition"]
     assert client.get("/apply-queue/abroad_secret.md", auth=AUTH).status_code == 404
+
+
+def test_apply_queue_serves_one_file_per_listed_job(shortlist_client):
+    client = shortlist_client
+    main = client.get("/apply-queue/apply_queue.md", auth=AUTH).text
+    ids = [line.split("`")[1] for line in main.splitlines() if line.startswith("- Job id: `")]
+    assert ids, "the fixture queue lists no job"
+    r = client.get(f"/apply-queue/jd/{ids[0]}.md", auth=AUTH)
+    assert r.status_code == 200 and "## Full job description" in r.text
+    assert r.headers["content-disposition"].endswith(f'filename="{ids[0]}.md"')
+    assert client.get(f"/apply-queue/jd/{ids[0]}.md").status_code == 401
+    assert client.get("/apply-queue/jd/unknown.md", auth=AUTH).status_code == 404
+    assert client.get("/apply-queue/jd/../etc/passwd", auth=AUTH).status_code == 404

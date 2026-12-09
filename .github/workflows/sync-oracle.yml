@@ -119,6 +119,8 @@ jobs:
           set -euo pipefail
           git fetch --quiet --depth=1 origin data 2>/dev/null && git show FETCH_HEAD:data/run_health.json > /tmp/branch_health.json || echo '{}' > /tmp/branch_health.json
           git show FETCH_HEAD:data/collect_report.txt > /tmp/branch_report.txt 2>/dev/null || : > /tmp/branch_report.txt
+          # full posting texts already read by the apply queue (slice Q.3): kept, so they are not read again
+          git show FETCH_HEAD:data/job_texts.jsonl > /tmp/branch_texts.jsonl 2>/dev/null || : > /tmp/branch_texts.jsonl
           if [ ! -s /tmp/vps/data/site_jobs.jsonl ] || [ ! -f /tmp/vps/data/run_health.json ]; then
             echo "the VPS has no published data yet: data branch left as it is" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -139,6 +141,7 @@ jobs:
           for f in companies.csv site_jobs.jsonl run_health.json collect_report.txt watchlist.json; do
             if [ -f "/tmp/vps/data/$f" ]; then cp "/tmp/vps/data/$f" data/; fi
           done
+          if [ -s /tmp/branch_texts.jsonl ]; then cp /tmp/branch_texts.jsonl data/job_texts.jsonl; fi
           du -h data/*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -163,9 +166,10 @@ jobs:
           # The official sponsor registers, read fresh, give each UK and NL job its licence evidence; never committed.
           python -m jobcopilot sponsors --registers-only --data-dir /tmp/registers >> "$GITHUB_STEP_SUMMARY" 2>&1 \
             || echo "- sponsor registers: not read" >> "$GITHUB_STEP_SUMMARY"
+          # --fetch-texts: each listed job's full posting, read once from the employer's own job board (slice Q.3)
           if ! python -m jobcopilot apply-queue --data-dir /tmp/queue-branch/data --today "$(date -u +%F)" \
                  --events /tmp/vps/state/events.jsonl --labels /tmp/vps/state/eval_labels.csv \
-                 --registers /tmp/registers/sponsor_registers.json >> "$GITHUB_STEP_SUMMARY"; then
+                 --registers /tmp/registers/sponsor_registers.json --fetch-texts >> "$GITHUB_STEP_SUMMARY"; then
             echo "- apply queue: not written" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           cd /tmp/queue-branch
