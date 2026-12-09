@@ -136,7 +136,7 @@ def test_queue_writes_one_file_per_job_with_the_whole_posting(tmp_path, monkeypa
     assert "- Full job description: `data/jd/a.md` on the data branch: https://example.test/jd/a.md" in main
     assert q["jd_files"] == 2 and q["jd_cut"] == 1 and q["texts"]["read"] == 1 and q["texts"]["unsupported"] == 1
     assert "German is a plus" not in (tmp_path / queue.JSON_NAME).read_text(encoding="utf-8")   # texts live in the job files
-    assert "—" not in a + b + main
+    assert "\u2014" not in a + b + main
     calls = []
     queue.write(tmp_path, today="2026-12-09", fetch_texts=True, fetch=lambda j: calls.append(j) or full)
     assert calls == []                                                 # read once, then from data/job_texts.jsonl
