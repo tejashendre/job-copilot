@@ -626,7 +626,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
     queue_cache: dict = {}
 
-    @app.get("/apply-queue/{name}")
+    @app.get("/apply-queue/{name:path}")
     def apply_queue(name: str, _: None = Depends(auth)):
         """The apply queue (shortlist/queue.py) from the live data and decisions, as a file for a chat assistant.
         Building it reads every job (about 15 s), so it is kept until the jobs, decisions or labels change."""
@@ -635,7 +635,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         from jobcopilot.shortlist import queue as aq
 
         names = {aq.QUEUE_NAME, aq.ABROAD_NAME, aq.REVIEW_NAME} | {aq.file_name(m) for m in aq.separate_markets()}
-        if name not in names:
+        if name not in names and not (name.startswith(aq.JD_DIR + "/") and name.endswith(".md")):
             raise HTTPException(status_code=404)
 
         def _mark(path: Path) -> tuple:
@@ -647,15 +647,18 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         jobs_path = store.jobs_file(data_dir)
         key = (_mark(jobs_path), _mark(store.events_path()), _mark(store.labels_path()),
-               _mark(jobs_path.parent / "sponsor_registers.json"))
+               _mark(jobs_path.parent / "sponsor_registers.json"), _mark(jobs_path.parent / aq.TEXTS_NAME))
         if queue_cache.get("key") != key:
             from jobcopilot.registry.sponsors import SNAPSHOT_NAME, Registers
 
             regs = Registers.load(jobs_path.parent / SNAPSHOT_NAME)
-            q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()), regs)
+            q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()), regs,
+                         aq.read_texts(jobs_path.parent / aq.TEXTS_NAME))
             queue_cache.update(key=key, files=aq.render(q, store.now_iso()[:10]))
+        if name not in queue_cache["files"]:
+            raise HTTPException(status_code=404)
         return PlainTextResponse(queue_cache["files"][name], media_type="text/markdown; charset=utf-8",
-                                 headers={"Content-Disposition": f'attachment; filename="{name}"'})
+                                 headers={"Content-Disposition": f'attachment; filename="{name.rsplit("/", 1)[-1]}"'})
 
     @app.get("/jobs/{job_id}/resume.tex")
     def resume_tex(job_id: str, _: None = Depends(auth)):
