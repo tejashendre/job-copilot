@@ -17,6 +17,7 @@ def job(**kw):
 
 
 def _setup(tmp_path, monkeypatch, jobs):
+    monkeypatch.setattr(config, "eligibility_apply_when_silent", lambda: False)   # strict rule unless a test says so
     monkeypatch.setattr(config, "eligibility_status", lambda: {"DE": "needs_sponsorship", "IN": "confirmed_right_to_work"})
     (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
 

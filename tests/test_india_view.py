@@ -28,7 +28,9 @@ def test_india_has_its_own_view_and_is_part_of_all():
     assert not {"in", "in_remote"} & {j["id"] for j in sb.market_jobs(JOBS, "europe")}
 
 
-def test_india_job_is_apply_now_without_a_visa_route_where_europe_is_review():
+def test_india_job_is_apply_now_without_a_visa_route_where_europe_is_review(monkeypatch):
+    from jobcopilot import config
+    monkeypatch.setattr(config, "eligibility_apply_when_silent", lambda: False)   # the strict rule
     # config/eligibility.yaml: IN confirmed_right_to_work, DE needs_sponsorship. Same duties, same CHECK verdict.
     india = {j["id"]: a.klass for j, a in sb.view(JOBS, market="india")["assessed"]}
     europe = {j["id"]: a.klass for j, a in sb.view(JOBS, market="europe")["assessed"]}
