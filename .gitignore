@@ -65,3 +65,4 @@ data/shortlist_*.md
 # The owner's own contacts export (warm-path finder): other people's names, never committed
 contacts.csv
 Connections.csv
+data/sponsor_registers.json

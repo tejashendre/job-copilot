@@ -160,8 +160,12 @@ jobs:
           fi
           rm -rf /tmp/queue-branch
           git worktree add --detach /tmp/queue-branch FETCH_HEAD
+          # The official sponsor registers, read fresh, give each UK and NL job its licence evidence; never committed.
+          python -m jobcopilot sponsors --registers-only --data-dir /tmp/registers >> "$GITHUB_STEP_SUMMARY" 2>&1 \
+            || echo "- sponsor registers: not read" >> "$GITHUB_STEP_SUMMARY"
           if ! python -m jobcopilot apply-queue --data-dir /tmp/queue-branch/data --today "$(date -u +%F)" \
-                 --events /tmp/vps/state/events.jsonl --labels /tmp/vps/state/eval_labels.csv >> "$GITHUB_STEP_SUMMARY"; then
+                 --events /tmp/vps/state/events.jsonl --labels /tmp/vps/state/eval_labels.csv \
+                 --registers /tmp/registers/sponsor_registers.json >> "$GITHUB_STEP_SUMMARY"; then
             echo "- apply queue: not written" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           cd /tmp/queue-branch

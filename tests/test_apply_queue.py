@@ -138,3 +138,23 @@ def test_separate_market_gets_its_own_file_and_section(tmp_path, monkeypatch):
     assert "Job id: `us`" in us and "Job id: `us`" not in abroad
     assert main.index("## 1.") < main.index("## 2. India") < main.index("## 3. The United States")
     assert "\u2014" not in us + main
+
+
+def test_licence_evidence_is_shown_and_licensed_employers_go_first(tmp_path, monkeypatch):
+    from jobcopilot.registry import sponsors as sp
+
+    monkeypatch.setattr(config, "eligibility_apply_when_silent", lambda: True)
+    monkeypatch.setattr(queue, "separate_markets", lambda: [])
+    monkeypatch.setattr(config, "eligibility_status", lambda: {"GB": "needs_sponsorship", "IN": "confirmed_right_to_work"})
+    jobs = [job(id="other", company="Unknown Startup", country="GB", location_raw="London"),
+            job(id="lic", company="Monzo Bank", country="GB", location_raw="London")]
+    (tmp_path / "site_jobs.jsonl").write_text("\n".join(json.dumps(j) for j in jobs), encoding="utf-8")
+    sp.save_snapshot(tmp_path / sp.SNAPSHOT_NAME, {"GB": {
+        "register": "UK register of licensed sponsors (workers)", "source": "x", "page": sp.UK_PAGE,
+        "published": "2026-12-08", "read": "2026-12-09",
+        "rows": [{"name": "Monzo Bank Ltd", "town": "London", "route": "Skilled Worker"}]}})
+    q = queue.write(tmp_path)
+    assert [i["id"] for i in q["abroad"]] == ["lic", "other"]
+    main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
+    assert 'found on the UK register of licensed sponsors (workers) as "Monzo Bank Ltd" (London, route Skilled Worker)' in main
+    assert "not that it will for this role: still ask" in main and "published 2026-12-08" in main

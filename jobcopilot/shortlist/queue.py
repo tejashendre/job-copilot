@@ -87,10 +87,12 @@ def tier_of(a) -> str:
 
 
 def _abroad_key(i: dict) -> tuple:
-    """Outside India: a posting that rules out sponsorship goes last; APPLY NOW before REVIEW; then early-career
-    before unstated before senior, then fit; a route shown breaks a tie."""
-    return (i["posting_refuses"], i["tier"] != TIER_APPLY, LEVEL_ORDER.get(i["level"], 1), -i["score"],
-            i["tier"] == TIER_SPONSOR)
+    """Outside India: a posting that rules out sponsorship goes last; APPLY NOW before REVIEW; an employer found
+    by exact name on an official sponsor register before others; then early-career before unstated before
+    senior, then fit; a route shown breaks a tie."""
+    exact_licence = bool(i.get("licence")) and i["licence"]["strength"] == "exact"
+    return (i["posting_refuses"], i["tier"] != TIER_APPLY, not exact_licence, LEVEL_ORDER.get(i["level"], 1),
+            -i["score"], i["tier"] == TIER_SPONSOR)
 
 
 def remote_answer(place: str) -> str:
@@ -122,7 +124,8 @@ def file_name(market: str) -> str:
     return f"apply_queue_{market.lower()}.md"
 
 
-def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
+def build(jobs: list[dict], hidden: set[str] | None = None, registers=None) -> dict:
+    """`registers`: registry.sponsors.Registers, the saved UK and NL sponsor registers, or None."""
     v = view(jobs, market="all")
     india = india_markets()
     apart = separate_markets()
@@ -142,6 +145,7 @@ def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
             "score": round(a.desired_score, 2), "fit": fit(v["rules"], a.desired_score), "why": [_clean(r) for r in a.reasons],
             "questions": [_clean(q) for q in a.questions], "gaps": [_clean(g) for g in a.gaps],
             "work_answer": a.work_answer or remote_answer(j.get("country") or ""),
+            "licence": registers.licence(j.get("company") or "", j.get("country") or "") if registers else None,
             "eligibility": "refused" if refused else a.eligibility, "posting_refuses": bool(refused), "duties": responsibilities(j.get("description") or ""),
             "posted": (j.get("posted_at") or j.get("first_seen") or "")[:10], "url": j.get("url", ""),
         })
@@ -154,6 +158,8 @@ def build(jobs: list[dict], hidden: set[str] | None = None) -> dict:
               "abroad_refused": sum(i["posting_refuses"] for i in abroad),
               "india_apply": sum(i["tier"] == TIER_APPLY for i in india_items),
               "india_review": sum(i["tier"] != TIER_APPLY for i in india_items),
+              "licensed": {k: sum(1 for i in ordered if i.get("licence") and i["licence"]["strength"] == k)
+                           for k in ("exact", "short name", "approximate")},
               "separate": {m: {"jobs": len(x), "apply": sum(i["tier"] == TIER_APPLY for i in x)}
                            for m, x in separate.items()}}
     return {"abroad": abroad, "separate": separate, "india": india_items, "counts": counts,
@@ -170,6 +176,7 @@ def _block(n: int, i: dict) -> list[str]:
            f"- Fit: {i['fit']['text']} | class: {i['class']} | level: {i['level']}",
            f"- Eligibility: {ELIGIBILITY.get(i['eligibility'], i['eligibility'])}",
            f"- Right-to-work answer: {i['work_answer'] or 'not recorded in config/eligibility.yaml: the owner answers'}",
+           *([licence_line(i["licence"])] if i.get("licence") else []),
            f"- Visa engine: {i['visa'] or 'unknown'}" + (f" ({i['visa_reason']})" if i["visa_reason"] else ""),
            f"- Posted: {i['posted'] or 'unknown'}",
            f"- Apply link: {i['url']}"]
@@ -182,6 +189,17 @@ def _block(n: int, i: dict) -> list[str]:
     if i["gaps"]:
         out.append("- Gaps (soft, never blocking): " + "; ".join(i["gaps"]))
     return out + [""]
+
+
+def licence_line(lic: dict) -> str:
+    """The register's own entry as evidence, with its source; never more than the register says."""
+    when = f"published {lic['published']}, " if lic.get("published") else ""
+    caution = {"exact": "", "short name": " Short name: check the entry is this employer.",
+               "approximate": " Approximate name match: check the entry is this employer."}[lic["strength"]]
+    detail = f" ({lic['detail']})" if lic.get("detail") else ""
+    return (f"- Sponsor licence: employer found on the {lic['register']} as \"{lic['entry']}\"{detail}; "
+            f"source {lic['source']} ({when}read {lic['read']}). A licence shows the employer can sponsor, not that "
+            f"it will for this role: still ask.{caution}")
 
 
 def _blocks(items: list[dict]) -> list[str]:
@@ -197,7 +215,8 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None 
     sep_top = separate_top() if sep_top is None else sep_top
     head = [f"Run date: {today or 'not given'}. Published jobs read: {q['published']}; "
             f"already applied, skipped or labelled no: {q['hidden']} (left out).", ""]
-    order = ("Order: APPLY NOW first, jobs whose posting rules sponsorship out last; otherwise early-career, then unstated, then "
+    order = ("Order: APPLY NOW first, jobs whose posting rules sponsorship out last; then employers found by exact name "
+             "on an official sponsor register (UK, Netherlands); otherwise early-career, then unstated, then "
              "senior level; inside each, the desired-work score; a visa route the posting shows breaks a tie. "
              "Check the Eligibility line of each job.")
     apart = list(q["separate"])
@@ -208,6 +227,10 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None 
                f"{c['abroad_refused']} whose posting rules sponsorship out, listed last); the best {len(abroad_top)} "
                f"are in section 1, all of them in {ABROAD_NAME}. India: {c['india_apply']} APPLY NOW in section 2, "
                f"{c['india_review']} to review in {REVIEW_NAME}.")
+    lic = c.get("licensed") or {}
+    if any(lic.values()):
+        summary += (f" Employers found on an official sponsor register (UK, Netherlands): {lic['exact']} jobs by exact "
+                    f"name, {lic['short name']} by a short name and {lic['approximate']} by an approximate name to check.")
     for m in apart:
         sc = c["separate"][m]
         summary += (f" {country_name(m)[:1].upper() + country_name(m)[1:]} (listed apart by your choice, config/preferences.yaml): {sc['jobs']} jobs, "
@@ -239,8 +262,12 @@ def _clean_text(text: str) -> str:
 
 
 def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels: Path | None = None,
-          top: int = TOP_ABROAD) -> dict:
-    q = build(read_jobs(data_dir / "site_jobs.jsonl"), hidden_ids(events, labels))
+          top: int = TOP_ABROAD, registers: Path | None = None) -> dict:
+    """`registers`: the saved sponsor registers (default data/sponsor_registers.json, used when present)."""
+    from jobcopilot.registry.sponsors import SNAPSHOT_NAME, Registers
+
+    regs = Registers.load(registers or data_dir / SNAPSHOT_NAME)
+    q = build(read_jobs(data_dir / "site_jobs.jsonl"), hidden_ids(events, labels), regs)
     for name, text in render(q, today, top).items():
         (data_dir / name).write_text(text, encoding="utf-8")
     (data_dir / JSON_NAME).write_text(json.dumps(q, ensure_ascii=False, indent=1).replace("\u2014", "-") + "\n",

@@ -124,3 +124,47 @@ def test_fetch_uk_follows_the_csv_link_and_failure_is_not_fatal():
 def test_cli_sponsors_needs_a_registry(tmp_path, capsys):
     from jobcopilot.cli import main
     assert main(["sponsors", "--data-dir", str(tmp_path)]) == 1
+
+
+# ---- per-job evidence: the saved snapshot and the licence lookup (offline, saved fixtures)
+
+def _snapshot():
+    from jobcopilot.registry import sponsors as sp
+
+    uk = (FIX / "uk_register_sample.csv").read_text(encoding="utf-8")
+    nl = (FIX / "nl_register_sample.html").read_text(encoding="utf-8")
+    return {"GB": {"register": "UK register of licensed sponsors (workers)", "source": "x", "page": sp.UK_PAGE,
+                   "published": "2026-12-08", "read": "2026-12-09", "rows": sp.uk_rows(uk)},
+            "NL": {"register": "IND public register of recognised sponsors (work)", "source": sp.NL_URL,
+                   "page": sp.NL_URL, "published": "", "read": "2026-12-09", "rows": sp.nl_rows(nl)}}
+
+
+def test_uk_rows_keep_town_and_every_worker_route_skilled_worker_first():
+    rows = {r["name"]: r for r in _snapshot()["GB"]["rows"]}
+    assert rows["Monzo Bank Ltd"]["route"].startswith("Skilled Worker; ")
+    assert rows["Mistral AI UK Limited"]["town"] == "London"
+    assert "Care Home (Temporary) Ltd" not in rows                     # temporary-worker licence only
+
+
+def test_nl_rows_keep_the_kvk_number():
+    rows = {r["name"]: r for r in _snapshot()["NL"]["rows"]}
+    assert rows["Adyen N.V."]["kvk"] == "34259528"
+
+
+def test_licence_lookup_gives_the_register_entry_with_its_strength(tmp_path):
+    import json
+
+    from jobcopilot.registry import sponsors as sp
+
+    path = tmp_path / sp.SNAPSHOT_NAME
+    sp.save_snapshot(path, _snapshot())
+    regs = sp.Registers.load(path)
+    lic = regs.licence("Deliveroo", "GB")
+    assert lic["entry"] == "Roofoods Ltd t/a Deliveroo" and lic["strength"] == "exact"
+    assert lic["published"] == "2026-12-08" and lic["source"] == sp.UK_PAGE and "London" in lic["detail"]
+    assert regs.licence("Monzo Bank", "GB")["strength"] == "exact"
+    assert regs.licence("Adyen", "NL")["strength"] == "short name" and "KVK 34259528" in regs.licence("Adyen", "NL")["detail"]
+    assert regs.licence("Adyen", "DE") is None                        # no register for that country
+    assert regs.licence("Unknown Startup", "GB") is None              # a miss is not proof of no licence
+    assert sp.Registers.load(tmp_path / "missing.json") is None
+    assert json.loads(path.read_text(encoding="utf-8"))["GB"]["rows"]
