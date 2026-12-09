@@ -57,6 +57,13 @@ freshness:
                                  # or REVIEW is never self-pruned, so a research, analytics or operations role
                                  # without AI wording is kept until the site can show it. false = old behaviour
 
+apply_queue:
+  # Markets listed in their own file and section of the apply queue (shortlist/queue.py), apart from the main
+  # "outside India" list: still collected, scored and shown, and their requirements still teach the ranking.
+  # Owner, 9 Dec 2026: US roles are very hard to get under today's visa policy; keep them, but separately.
+  separate_markets: [US]
+  separate_top: 50               # rows of each separate market in apply_queue.md; the full list is in its own file
+
 learning:
   # Ranking learned from the labels and the Apply / Save / Skip decisions (match/learn.py). It only
   # moves scores; it never drops a job. Design weights, not measured facts: change them here.
