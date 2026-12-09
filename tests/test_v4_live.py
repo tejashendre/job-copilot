@@ -56,7 +56,8 @@ def test_sync_workflow_keeps_the_github_collect_as_a_rate_limited_last_resort():
     assert "hours-since" in text and "not started again" in text    # never a second 105-minute run in the window
     assert "not-shorter" in text and "data/watchlist.json" in text
     crons = [s["cron"] for s in wf[True]["schedule"]]
-    assert len(crons) == 1 and len(crons[0].split()[1].split(",")) <= 4   # a few runs a day: about a minute each
+    # at most six runs a day of about two minutes: some 370 of the 2,000 free Actions minutes a month
+    assert len(crons) == 1 and len(crons[0].split()[1].split(",")) <= 6
 
 
 def test_tests_workflow_cancels_superseded_runs():

@@ -48,12 +48,13 @@ def test_each_board_gives_the_whole_posting_from_its_fixture():
     rc = r.text({"ats": "recruitee", "board": "rec", "external_id": "77"})
     assert "Lead the change programme." in rc and "Workshop facilitation" in rc
     assert r.text({"ats": "teamtailor", "board": "tt", "external_id": "1"}) == ""     # not supported: no request
-    assert r.text({"ats": "ashby", "board": "ash", "external_id": "gone"}) == ""
-    try:
-        r.text({"ats": "greenhouse", "board": "acme", "external_id": "closed"})
-        raise AssertionError("a 404 must raise")
-    except BoardError:
-        pass
+    for gone in ({"ats": "ashby", "board": "ash", "external_id": "gone"},          # board read, job not on it
+                 {"ats": "greenhouse", "board": "acme", "external_id": "closed"}):   # the board answers 404
+        try:
+            r.text(gone)
+            raise AssertionError("a job the board no longer has must raise Closed")
+        except fulltext.Closed:
+            pass
 
 
 def test_texts_are_capped():
@@ -149,3 +150,25 @@ def test_queue_without_fetching_uses_saved_texts_only(tmp_path, monkeypatch):
                                              encoding="utf-8")
     queue.write(tmp_path, today="2026-12-09")
     assert "SAVED FULL TEXT" in (tmp_path / "jd" / "a.md").read_text(encoding="utf-8")
+
+
+def test_a_job_its_board_reports_closed_leaves_the_queue(tmp_path, monkeypatch):
+    _queue_setup(tmp_path, monkeypatch, [_job("live"), _job("gone"), _job("down")])
+
+    def fetch(j):
+        if j["id"] == "gone":
+            raise fulltext.Closed("HTTP 404 from board")
+        if j["id"] == "down":
+            raise BoardError("HTTP 503 from board", retryable=True)   # a failure, not a closing
+        return "full text " * 300
+
+    q = queue.write(tmp_path, today="2026-12-09", fetch_texts=True, fetch=fetch)
+    listed = {i["id"] for i in q["abroad"]}
+    assert listed == {"live", "down"} and q["closed"] == 1 and not (tmp_path / "jd" / "gone.md").exists()
+    assert "closed on the employer's own board: 1" in (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
+    assert "full text" in (tmp_path / "jd" / "live.md").read_text(encoding="utf-8")   # texts kept after the rebuild
+    calls = []
+    q = queue.write(tmp_path, today="2026-12-10", fetch_texts=True, fetch=lambda j: calls.append(j["id"]) or "x")
+    assert "gone" not in calls and "gone" not in {i["id"] for i in q["abroad"]}       # closed is remembered
+    q = queue.write(tmp_path, today="2026-12-10")                                      # the site path, no fetching
+    assert "gone" not in {i["id"] for i in q["abroad"]}
