@@ -6,7 +6,7 @@
 applicant:
   name: "Tejas Hendre"   # as you sign a cover note
   email: "tejas.hendre@edu.escp.eu"   # as on the 2027 resumes
-  phone: "+91 9869609014"   # from the older resume; the 2027 resumes omit it, forms often ask
+  phone: ""              # kept out of this public repo (9 Dec 2026): type it on the form yourself
   linkedin: "https://www.linkedin.com/in/tejashendre"
   location: "Mumbai, India"   # where you live now, as you would write it on a form
 
