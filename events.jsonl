@@ -1,0 +1,49 @@
+{"ts": "2026-11-03T18:20:32Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-03T18:21:15Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-03T18:21:25Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-03T18:25:19Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-04T03:47:10Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-04T03:47:33Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-04T03:48:36Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-04T03:48:45Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-04T04:13:29Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-04T04:14:46Z", "type": "saved", "job_id": "7f4067b426994391", "payload": {}}
+{"ts": "2026-11-06T11:46:42Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-06T11:46:51Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-06T11:46:54Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-07T13:06:46Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-12T07:06:23Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-16T03:46:07Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-16T03:46:10Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T03:46:11Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T03:46:25Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T03:46:34Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T03:46:42Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T03:56:23Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T03:57:04Z", "type": "shown", "job_id": "", "payload": {"count": 0}}
+{"ts": "2026-11-16T09:12:37Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-16T09:14:18Z", "type": "skipped", "job_id": "f05bc59ba80e2573", "payload": {"title": "Technical Architect", "company": "Dropbox", "reason": "Engineering / coding job; Not a right role as i have many requirements unmet", "tags": ["engineering"]}}
+{"ts": "2026-11-20T04:28:11Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-22T09:10:49Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-24T08:08:05Z", "type": "skipped", "job_id": "b9e7899d4d51694f", "payload": {"title": "Senior Implementation Manager", "company": "Asana", "reason": "Too senior / too much experience", "tags": ["too_senior"]}}
+{"ts": "2026-11-24T08:08:19Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-24T08:08:25Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-24T08:08:31Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-24T08:10:06Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-25T21:05:53Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-27T09:31:18Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-11-30T13:39:06Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-01T07:44:01Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-01T07:44:28Z", "type": "skipped", "job_id": "a0621dad73290092", "payload": {"title": "Senior Consultant AI Enablement (m/w/d)", "company": "Junto Education GmbH", "reason": "Needs a language I don't have", "tags": ["language"]}}
+{"ts": "2026-12-01T07:45:17Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-04T11:59:15Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-08T11:56:23Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-08T12:00:05Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-08T18:24:30Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-08T18:41:29Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-08T19:55:21Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-09T06:50:36Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-09T17:59:07Z", "type": "applied", "job_id": "ecb1c1daa92873be", "payload": {"title": "Digital Adoption Specialist (f/m/d)", "company": "Awin ", "pack": ["Freelance AI & Business Solutions Consultant (since Jan 2025)", "Zalando SE partner consulting (Berlin, Jan to Apr 2026)"]}}
+{"ts": "2026-12-09T17:59:20Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
+{"ts": "2026-12-10T09:49:21Z", "type": "applied", "job_id": "6f16acec8607962c", "payload": {"title": "Value Engineering (all genders)", "company": "Lio"}}
+{"ts": "2026-12-10T09:50:22Z", "type": "shown", "job_id": "", "payload": {"count": 50}}
