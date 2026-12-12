@@ -1,0 +1,117 @@
+# 🟡 40% - Solutions Engineer - Cognition
+- Job id: `931cf2babf8b9e4a`
+- Where: US (San Francisco)
+- Fit: 🟡 40% fit (good) | class: APPLY NOW | level: unstated
+- Eligibility: posting silent on visas: apply and ask the employer about sponsorship (your choice, config/eligibility.yaml apply_when_posting_silent)
+- Right-to-work answer: I will need visa sponsorship to work in the United States.
+- Visa engine: CHECK (US: no route in visa_rules.yaml)
+- Posted: 2026-12-09
+- Apply link: https://jobs.ashbyhq.com/cognition/b4896944-4a0b-42d2-828f-8ac365745a8f
+- What the role does: Win the technical decision on new business in the United States: discovery, demo, security an
+- Why it is here: desired-work score 0.40 (ai_adoption, customer_discovery, implementation, prototyping); posting silent on visas: applied to by your choice (config/eligibility.yaml apply_when_posting_silent)
+- Clarify first: the posting says nothing about visas: apply, and ask the employer about sponsorship
+
+Run date: 2026-12-12.
+
+How to use this file (for the assistant reading it):
+- These are drafts for the owner to send by hand. Never submit an application or send a message.
+- For any question about the right to work or visa sponsorship, use the job's "Right-to-work answer" line
+  word for word (the owner's own record, config/eligibility.yaml). Never state or imply anything else about
+  the owner's work authorisation. Where the line says "not recorded", leave the question to the owner.
+- Soft requirements (years, degree, preferred tools) never rule a job out; list them as gaps.
+- Use only facts the owner gives you. Do not invent metrics, dates or employer facts.
+- Tailor from the job's "Full job description" file: it holds the whole posting, not a summary.
+- Fit and class are rule-based inferences from the posting text, not facts about the employer.
+- Fit % is the share of the owner's desired work the posting describes. Colours:
+  🟢 green = strong, 🟡 yellow = good (the APPLY NOW line), 🟠 orange = partial,
+  🔴 red = weak. Work from green down; for orange, read the posting before drafting.
+
+## Full job description
+
+The posting text as the employer published it (rule-based lines above are inferences).
+
+WE ARE AN APPLIED AI LAB BUILDING END-TO-END SOFTWARE AGENTS.
+
+We're the makers of Devin, the first AI software engineer. 
+
+Our team is extremely talent-dense. Among our founding team, we have world-class competitive programmers, former founders, and leaders from companies at the cutting edge of AI including Scale AI, Palantir, Cursor, Waymo, Tesla, Lunchclub, Modal, Google DeepMind, and Nuro.
+
+Building Devin is just the first step-our hardest challenges still lie ahead. If you’re excited to solve some of the world’s biggest problems and build AI that can reason on real-world tasks, apply to join us.
+
+
+ABOUT THE ROLE
+
+At Cognition, customers are our highest priority. Solution Engineers (SEs) own the technical win on new business. They partner with Account Directors from the first meeting through Closed Won, pitch and demo Devin to executives and engineers alike, and scope and run the pilots that earn a customer's commitment. Once a customer signs, our Deployed Engineers own delivery and rollout.
+
+We are standing up Solution Engineering now. As one of our first Solution Engineers in the United States, you will be the technical lead on new business: you partner with about three Account Directors, in person, in their new-business meetings, and own the technical decision from discovery through Closed Won. You will report to the US Solution Engineering Leader.
+
+
+IN THIS ROLE, YOU WILL
+
+ - Win the technical decision on new business in the United States: discovery, demo, security and architecture review, pilot scope and pilot outcome
+
+ - Partner with about three Account Directors, in person, in their new-business meetings
+
+ - Pitch, demo and position Devin yourself to a CIO, a CTO and a staff engineer, often in the same room
+
+ - Scope every pilot in writing, with use cases, success criteria and a target commit, and see it through in the customer's own environment alongside Deployed Engineering
+
+ - Qualify the customer's deployment architecture by the second call
+
+ - Build technical champions who sell Devin when you are not in the room, and handle objections and competitive questions head on
+
+ - Hand off cleanly to Deployed Engineering at Closed Won, and bring what you hear in the field back to product and engineering
+
+
+REQUIREMENTS
+
+ - 5+ years of pre-sales on complex technical platforms
+
+ - Owned technical wins on new logos end to end, and can name the deals
+
+ - Ran pilots and proofs of concept inside customer environments and turned them into commitments
+
+ - Sold to large US enterprises, including complex, regulated buyers such as financial services, healthcare or the public sector
+
+ - Trained in Command of the Message, MEDDPICC, Force Management or an equivalent; builds your own demos
+
+ - At ease with senior executives (you give the business answer, not unneeded technical depth) and credible with hands-on engineers
+
+ - Developer empathy and hands-on fluency with agentic coding tools
+
+ - Very high learning velocity; this product and this market change every month
+
+ - Willingness to travel regularly to customers
+
+
+WHAT WE VALUE
+
+ - Customer empathy: you care deeply about how engineers work and what helps them succeed
+
+ - Ownership mindset: you take responsibility for results, not just tasks
+
+ - Technical curiosity: you enjoy digging into unfamiliar systems and understanding how they really work
+
+ - Grit: you are comfortable in ambiguous, high-intensity environments and do not back away from a hard objection
+
+ - Bias toward execution: you move quickly from problem to solution
+
+
+YOU MIGHT EXCEL IF YOU
+
+ - Were a software engineer before moving into pre-sales
+
+ - Have sold developer tools, AI or coding agents, or other software that changes how engineering teams work
+
+ - Have been trained hard on objection handling and competitive positioning
+
+ - Have covered named enterprise accounts in a major US market
+
+ - Have worked at an early-stage startup or in a role where you operated well beyond your job description
+
+
+OUR COMMITMENT
+
+Equal Opportunity. Cognition is an equal opportunity employer. We do not discriminate on the basis of any protected characteristic under applicable law. We are committed to providing reasonable accommodations for candidates with disabilities throughout the hiring process - please let us know if you need any. Cognition also considers applicants with criminal histories consistent with the SF Fair Chance Ordinance and similar local laws.
+
+Data Privacy and Arbitration: By submitting your application, you agree to our Global Applicant and Job Candidate Privacy Notice https://cognition.com/documents/Cognition-Global-Applicant-and-Job-Candidate-Privacy-Notice.pdf. For US applicants, by submitting your application, you agree to the Applicant Arbitration Agreement https://cognition.com/documents/Cognition-Applicant-Arbitration-Agreement.pdf.
