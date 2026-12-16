@@ -2,7 +2,7 @@
 
 Source: config/resume.yaml (Tejas's own lines) and the preamble of resume/master_resume.tex (layout).
 For one job it:
-  1. picks how Tejas is portrayed (a `variant`: headline, summary, section order) from the job title;
+  1. picks a variant (headline, summary, section order) from the job family and title;
   2. ranks every bullet by the desired-work groups the posting matched (config/target_profile.yaml);
   3. keeps each entry's `min` bullets, fills up to `max_bullets`, orders bullets inside an entry by rank;
   4. renders LaTeX and, when pdflatex is installed, compiles it and drops the lowest-ranked bullet until the
@@ -225,7 +225,15 @@ def tailor(job: dict, matched: dict[str, int], *, out_dir: Path | None = None, c
     cfg = cfg or load()
     profile = profile or config.target_profile()
     weights = {g: float(s.get("weight", 1)) for g, s in (profile.get("desired_work") or {}).items()}
-    name = variant if variant in (cfg.get("variants") or {}) else pick_variant(job.get("title", ""), cfg)
+    name = variant
+    if name not in cfg["variants"]:
+        name = pick_variant(job.get("title") or "", cfg)
+        if cfg.get("family_variants"):
+            from jobcopilot.shortlist.focus import classify
+
+            choices = cfg["family_variants"].get(classify(job).primary)
+            if choices and name not in choices:
+                name = choices[0]
     t = select(cfg, name, matched or {}, weights)
     source = render(t, cfg)
     if out_dir is not None:

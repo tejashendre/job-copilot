@@ -372,8 +372,8 @@ Later slices, each after the one before is measured:
   Families are classified once per published file when a family view first opens (about 1.5 s for
   10,000 jobs in a cloud session) and kept until the file changes.
 - F.4 Resume emphasis: three evidence-safe narratives chosen by family (A AI solutions and implementation:
-  F1, F2; B business consulting and operations: F3, F4, F6, F9; C research and analytics: F5, F7, F8; the
-  F5 mapping is a proposal for Tejas). The four existing `config/resume.yaml` variants (forward_deployed,
+  F1, F2; B business consulting and operations: F3, F4, F6, F9; C research and analytics: F5, F7, F8).
+  The four existing `config/resume.yaml` variants (forward_deployed,
   deployment_strategist and solutions_consultant under A, transformation under B) stay; C is the one new
   narrative. Selecting and ordering only verified statements, with the existing factual checks.
 Thresholds (`title_weight`, `duty_cap`, `duty_min`, level years, reserve sizes) stay starting values until
@@ -432,9 +432,11 @@ thrown away. The pack shows a kept draft only where nothing else answers the que
 before use", and adds a check to verify every claim. Nothing is submitted.
 
 Built (slice T.3): per-job resume tailoring, `jobcopilot/apply/resume.py`, from `config/resume.yaml` (Tejas's own
-lines) with the layout preamble of `resume/master_resume.tex`. The job title picks the portrayal (a `variant`:
-headline, summary and section order for forward deployed, AI deployment, solutions and transformation roles;
-title phrases are config). Every bullet carries desired-work groups; the posting's matched groups rank them,
+lines) with the layout preamble of `resume/master_resume.tex`. An explicit variant wins. Otherwise
+`family_variants` in the resume config selects deployment, transformation or research and analytics.
+The title refines the choice within the family, falling back to the first listed variant.
+Unmapped families use title matching and the default. The variant controls headline, summary and
+section order. Every bullet carries desired-work groups and the posting's matched groups rank them,
 each entry keeps its `min`, the page holds at most `max_bullets`, and when pdflatex is installed the page is
 measured. If it overflows, try compact spacing at the same font size before dropping the lowest-ranked
 bullets until it is one page. If minimum content still overflows, use the template's small body

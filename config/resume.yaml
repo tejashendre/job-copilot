@@ -45,7 +45,25 @@ variants:
     headline: "Strategy & Business Transformation • AI-Enabled Process Change • ESCP Business School"
     summary: "ESCP MSc graduate combining enterprise consulting and private-market intelligence with applied AI: an estimated opportunity of up to 15 aggregate team hours weekly at Zalando, and company-profile research at PitchBook cut from 25-30 to 5-8 minutes with human source verification."
     order: [experience, systems, projects, skills, education]
+  research_analytics:
+    label: Research and commercial analytics
+    title_phrases: []
+    headline: Research & Analytics • Commercial Intelligence • Decision Support
+    summary: Research and analytics professional with private-markets company research at PitchBook and partner
+      performance analysis at Zalando. Brings source triangulation, data validation and evidence reconciliation
+      to commercial intelligence and decision support, with human-verified AI-assisted productivity improvements.
+    order: [experience, skills, education]
 default: deployment_strategist
+family_variants:
+  F1: &deployment [deployment_strategist, forward_deployed, solutions_consultant]
+  F2: *deployment
+  F3: [transformation]
+  F4: [transformation]
+  F5: [research_analytics]
+  F6: [transformation]
+  F7: [research_analytics]
+  F8: [research_analytics]
+  F9: [transformation]
 
 # At most this many bullets on the page; each entry keeps at least `min` (default 1). When a compiler is
 # present the page is also measured, and the lowest-ranked bullet is dropped until it fits one page.
