@@ -38,6 +38,7 @@ from jobcopilot.collect import runner
 from jobcopilot.collect import publish
 from jobcopilot.collect.common import TIMEOUT, BoardError
 from jobcopilot.enrich.cache import EnrichCache, make_context
+from jobcopilot.collect.ats import workday
 from jobcopilot.enrich.descriptions import REFETCH_ATS, refetch_description
 from jobcopilot.enrich.reposts import signature
 from jobcopilot.match import S0Rules, S1Scorer, forms, learn, load_embedder
@@ -99,11 +100,16 @@ class PipelineReport:
 
     def lines(self) -> list[str]:
         h = self.health
+        feeds = [reason for reason in h.skipped if not reason.startswith("workday:")]
+        deferred = len(h.skipped) - len(feeds)
+        workday_stats = h.per_ats.get("workday", {})
         out = [
             f"boards:   {h.boards_ok} ok, {len(h.boards_failed)} failed",
             f"feeds:    {h.per_ats.get('feed', {}).get('ok', 0)} ok, {h.per_ats.get('feed', {}).get('failed', 0)} failed, "
             f"{h.per_ats.get('feed', {}).get('jobs', 0)} jobs",
-            f"skipped:  {len(h.skipped)} keyed feeds" + (f" ({'; '.join(h.skipped)})" if h.skipped else ""),
+            f"skipped:  {len(feeds)} keyed feeds" + (f" ({'; '.join(feeds)})" if feeds else ""),
+            f"workday:  {workday_stats.get('ok', 0)} ok, {workday_stats.get('failed', 0)} failed, "
+            f"{deferred} deferred, {workday_stats.get('jobs', 0)} jobs",
             f"merge:    {h.jobs_seen} seen, {h.jobs_live} live, {h.jobs_closed} closed",
             f"enrich:   {self.enriched} jobs, {self.enriched - self.enrich_cached} enriched, {self.enrich_cached} from cache",
             f"s0:       {self.s0_pass} pass, {sum(self.s0_drops.values())} dropped"
@@ -273,7 +279,8 @@ def collect(data_dir: Path, *, now: datetime | None = None, fetch: runner.FetchF
         spent.clear()
 
         own_client = client is None
-        client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True)
+        client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True,
+                                       event_hooks=workday.RequestPacer().hooks())
         try:
             refetched = _fill_descriptions(held, report, client, refetch)
         finally:

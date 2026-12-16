@@ -22,6 +22,40 @@ API = "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareer
 TODAY = date(2026, 11, 3)
 
 
+def test_cooldown_over_budget_defers_without_reading_a_partial_board():
+    pace = workday.RequestPacer(clock=lambda: 0, budget_seconds=10)
+    with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(429, headers={"Retry-After": "20"})),
+                      event_hooks=pace.hooks()) as client:
+        client.post(API + "/jobs")
+        with pytest.raises(workday.CollectionDeferred):
+            workday.fetch(BOARD, client)
+        assert client.get("https://example.org/jobs").status_code == 429
+
+
+def test_collection_spaces_pages_across_tenants_and_shares_cooldown():
+    now = [0.0]
+    starts = []
+
+    def advance(seconds):
+        now[0] += seconds
+
+    def respond(request):
+        starts.append(now[0])
+        if len(starts) == 2:
+            return httpx.Response(429, headers={"Retry-After": "12"})
+        return httpx.Response(200)
+
+    pace = workday.RequestPacer(clock=lambda: now[0], sleep=advance)
+    with httpx.Client(transport=httpx.MockTransport(respond), event_hooks=pace.hooks()) as client:
+        client.post(API + "/jobs")
+        client.post(API + "/jobs")
+        client.get("https://example.org/jobs")
+        client.get("https://other.wd1.myworkdayjobs.com/wday/cxs/other/Careers/job/1")
+        client.post(API + "/jobs")
+    assert starts[:4] == [0, 1, 1, 13]
+    assert starts[4] >= 14
+
+
 @pytest.fixture(autouse=True)
 def _fast(monkeypatch):
     monkeypatch.setattr(workday, "PAUSE", 0)

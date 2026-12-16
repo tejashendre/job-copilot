@@ -260,6 +260,8 @@ def fetch_board(company: Company, fetch: FetchFn, client: httpx.Client | None, b
                 if pacer:
                     pacer.wait(host)
                 jobs = fetch(company.ats, company.board, client)
+        except ats_adapters.workday.CollectionDeferred as exc:
+            return BoardResult(company, skipped=f"{company.slug}: {exc}")
         except MissingKey as exc:
             return BoardResult(company, skipped=str(exc))
         except BoardError as exc:
@@ -310,6 +312,11 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
 
     due = [c for c in companies if c.ats in ats_adapters.ADAPTERS and in_rotation(c, now)]
     feeds = feed_boards() if use_feeds else []
+    # Vary the first Workday tenant each day so a time limit cannot always cut off the same tail.
+    workday_boards = [c for c in due if c.ats == Ats.WORKDAY.value]
+    if workday_boards:
+        workday_boards.sort(key=lambda c: zlib.crc32(f"{today}:{_breaker_key(c)}".encode()))
+        due = [c for c in due if c.ats != Ats.WORKDAY.value] + workday_boards
     due = interleave_by_host(due + feeds)
     breaker = _Breaker(BREAKER_THRESHOLD)
     pacer = _Pacer(HOST_PACE_SECONDS, sleep)
@@ -320,7 +327,8 @@ def run(data_dir: Path, *, now: datetime | None = None, fetch: FetchFn | None = 
     index: dict[str, int] = {}             # fresh job id -> byte offset of its line in the spill file
     ok_boards: set[tuple[str, str]] = set()
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client, \
+        hooks = ats_adapters.workday.RequestPacer(budget_seconds=90 * 60).hooks()
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, event_hooks=hooks) as client, \
                 ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool, open(spill_path, "wb") as spill:
             # Each board is judged and spilled as it arrives, then freed. At most AHEAD boards are fetched
             # ahead of the judge: when fetching outruns judging, finished boards would otherwise pile up.

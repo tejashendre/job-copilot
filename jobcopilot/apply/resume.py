@@ -129,7 +129,7 @@ def preamble(master: Path = MASTER) -> str:
     return text[:text.index(r"\begin{document}")]
 
 
-def render(t: Tailored, cfg: dict, master: Path = MASTER) -> str:
+def render(t: Tailored, cfg: dict, master: Path = MASTER, *, compact: bool = False) -> str:
     h = cfg.get("header") or {}
     contact = r" \textbar{} ".join(rf"\href{{{link}}}{{{tex(text)}}}" if link else tex(text)
                                    for text, link in h.get("contact") or [])
@@ -178,6 +178,12 @@ def render(t: Tailored, cfg: dict, master: Path = MASTER) -> str:
             if bullets:
                 out += [r"\begin{itemize}"] + [rf"    \item {tex(b.text)}" for b in bullets] + [r"\end{itemize}"]
         out.append("")
+    if compact:
+        out.insert(1, "\n".join([
+            r"\setlength{\parskip}{0pt}",
+            r"\titlespacing*{\section}{0pt}{0.35em}{0.20em}",
+            r"\setlist[itemize,1]{topsep=0pt,itemsep=0.08em}",
+        ]))
     out.append(r"\end{document}")
     return "\n".join(out) + "\n"
 
@@ -225,12 +231,17 @@ def tailor(job: dict, matched: dict[str, int], *, out_dir: Path | None = None, c
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
         if shutil.which("pdflatex"):
-            for _ in range(len(t.kept) + 1):
+            for attempt in range(len(t.kept) + 2):
                 pdf, pages, note = compile_pdf(source, out_dir)
                 t.pages, t.note = pages, note
-                if pdf is None or (pages or 1) <= 1 or not drop_one(t, cfg):
+                if pdf is None or (pages or 1) <= 1:
                     break
-                source = render(t, cfg)
+                # Try tighter spacing at the same font size before cutting evidence.
+                if attempt and not drop_one(t, cfg):
+                    source = source.replace(r"\end{center}", r"\end{center}\linespread{0.96}\small", 1)
+                    pdf, t.pages, t.note = compile_pdf(source, out_dir)
+                    break
+                source = render(t, cfg, compact=True)
             if t.pages and t.pages > 1:
                 t.note = f"still {t.pages} pages with every entry at its minimum: shorten config/resume.yaml"
         else:
