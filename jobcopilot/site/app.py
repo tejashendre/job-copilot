@@ -7,7 +7,10 @@ import base64
 import hashlib
 import hmac
 import os
+import re
 import secrets
+import subprocess
+import threading
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
@@ -20,6 +23,7 @@ from fastapi.templating import Jinja2Templates
 
 from jobcopilot.apply import daily
 from jobcopilot.models import Event
+from jobcopilot.apply import resume
 from jobcopilot.site import labelling, store
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -57,6 +61,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
     """`require_login=False` is for `serve --local-no-login` only, which binds to 127.0.0.1:
     on one's own machine a login adds nothing. Any other host always needs the login."""
     app = FastAPI(title="Job Copilot", docs_url=None, redoc_url=None, openapi_url=None)
+    pdf_slots = threading.BoundedSemaphore(2)
 
     def no_login() -> None:   # loopback-only local use; the serve command enforces 127.0.0.1
         return None
@@ -143,7 +148,6 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         """Job id -> kind of relevance, from the every-market view. Assessing that view takes seconds on a
         cold start, so unless a kind was asked for (`wait`) the page does not wait: it starts the work in
         the background and shows the list without the kinds this once."""
-        import threading
 
         from jobcopilot.shortlist.rules import APPLY_NOW, REVIEW, STRETCH
 
@@ -380,7 +384,6 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
     if warm:
         import logging
-        import threading
 
         def _warm_loop() -> None:
             while True:
@@ -511,6 +514,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         back = link(page=str(page) if page > 1 else "")
         return TEMPLATES.TemplateResponse(request, "shortlist.html", {
+            "cv_pdf": resume.can_compile(),
             "items": items, "counts": counts, "show": show, "country": country, "back": back, "market": market,
             "q": q.strip()[:80], "sort": "new" if sort == "new" else "", "page": page, "pages": pages, "total": total,
             "link": link, "active": "shortlist", "focus": focus, "family": family, "focus_names": fv.FOCUS,
@@ -555,11 +559,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             return None, "The form could not be read just now. Open the posting to see its questions."
         return hit[1], ("" if hit[1] else "The form asks no extra questions beyond the standard fields.")
 
-    def _pack(job_id: str):
-        from jobcopilot import config
-        from jobcopilot.apply import pack as ap
-        from jobcopilot.shortlist import build as sl
-
+    def _assessed_job(job_id: str):
         job = next((j for j in store.load_jobs(data_dir) if j.id == job_id), None)
         if job is None:
             raise HTTPException(404)
@@ -569,12 +569,19 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             from jobcopilot.shortlist.rules import assess
             d = job.to_dict()
             found = (d, assess(d, view["rules"], "unknown"))
-        j, a = found
+        return job, *found, view["rules"]
+
+    def _pack(job_id: str):
+        from jobcopilot import config
+        from jobcopilot.apply import pack as ap
+        from jobcopilot.shortlist import build as sl
+
+        job, j, a, rules = _assessed_job(job_id)
         country = sl.job_country(job.to_dict())
         questions, note = _form_questions(job)
         # the confirmed status only: the shortlist's cautious assumption is never written as an answer
         status = config.eligibility_status().get(country, "unknown")
-        return job, ap.build(dict(j, country=country or j.get("country", "")), a, view["rules"],
+        return job, ap.build(dict(j, country=country or j.get("country", "")), a, rules,
                              questions=questions, form_note=note, owner_status=status,
                              drafts=(store.load_sidecar("answer_drafts.jsonl", data_dir).get(job_id) or {}).get("answers"))
 
@@ -666,9 +673,10 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         from jobcopilot.apply import resume as rs
 
-        job, pack = _pack(job_id)
-        _, source = rs.tailor(job.to_dict(), pack.matched)
-        return PlainTextResponse(source, headers={"Content-Disposition": f'attachment; filename="Resume-{job_id}.tex"'})
+        job, _, assessment, _ = _assessed_job(job_id)
+        _, source = rs.tailor(job.to_dict(), assessment.groups)
+        return PlainTextResponse(source, headers={"Content-Disposition": f'attachment; filename="Resume-{job_id}.tex"',
+                                                  "Cache-Control": "private, no-store"})
 
     @app.get("/jobs/{job_id}/resume.pdf")
     def resume_pdf(job_id: str, _: None = Depends(auth)):
@@ -680,15 +688,21 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         if not rs.can_compile():
             raise HTTPException(404, "LaTeX is not installed on this server: download the .tex instead")
-        job, pack = _pack(job_id)
-        with tempfile.TemporaryDirectory() as tmp:
-            t, _ = rs.tailor(job.to_dict(), pack.matched, out_dir=Path(tmp))
+        job, _, assessment, _ = _assessed_job(job_id)
+        with pdf_slots, tempfile.TemporaryDirectory() as tmp:
+            try:
+                t, _ = rs.tailor(job.to_dict(), assessment.groups, out_dir=Path(tmp))
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise HTTPException(503, "PDF generation failed. Retry or download the LaTeX source from the pack.") from exc
             pdf = Path(tmp) / "Resume.pdf"
-            if not pdf.exists():
-                raise HTTPException(500, t.note or "the resume could not be built")
+            if t.pages != 1 or not pdf.exists():
+                raise HTTPException(503, "Could not verify a one-page PDF. Download the LaTeX source from the pack.")
             data = pdf.read_bytes()
+        label = re.sub(r"[^A-Za-z0-9]+", "_", f"{job.company}_{job.title}")[:90].strip("_")
+        filename = f"Resume_{label or job_id}.pdf"
         return Response(data, media_type="application/pdf",
-                        headers={"Content-Disposition": f'attachment; filename="Resume-{job_id}.pdf"'})
+                        headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                                 "Cache-Control": "private, no-store"})
 
     @app.get("/market")
     def market_page(request: Request, _: None = Depends(auth)):

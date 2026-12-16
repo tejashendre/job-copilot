@@ -179,6 +179,46 @@ def test_shortlist_links_to_the_pack_and_applying_from_it_records_the_evidence(c
     assert "marked this job as <strong>applied" in client.get("/jobs/gh/pack", auth=AUTH).text
 
 
+def test_one_click_pdf_uses_job_without_form_lookup(client, monkeypatch, tmp_path):
+    from jobcopilot.apply import resume
+    from jobcopilot.match import forms
+
+    (tmp_path / "forms.jsonl").write_text("", encoding="utf-8")
+    monkeypatch.setattr(resume, "can_compile", lambda: True)
+    monkeypatch.setattr(forms, "read_form", lambda *args: pytest.fail("unexpected form lookup"))
+    assert '/jobs/gh/resume.pdf' in client.get("/shortlist", auth=AUTH).text
+    assert client.get("/jobs/gh/resume.pdf").status_code == 401
+    assert client.get("/jobs/missing/resume.pdf", auth=AUTH).status_code == 404
+
+    def compile_pdf(source, folder):
+        assert "Solutions" in source
+        pdf = folder / "Resume.pdf"
+        pdf.write_bytes(b"%PDF-test")
+        return pdf, 1, ""
+
+    monkeypatch.setattr(resume.shutil, "which", lambda name: "pdflatex")
+    monkeypatch.setattr(resume, "compile_pdf", compile_pdf)
+    response = client.get("/jobs/gh/resume.pdf", auth=AUTH)
+    assert response.content == b"%PDF-test"
+    assert "Beta" in response.headers["content-disposition"]
+    assert "no-store" in response.headers["cache-control"]
+    assert not client.events.exists()
+
+    monkeypatch.setattr(resume, "compile_pdf", lambda source, folder: (None, None, "internal error"))
+    assert client.get("/jobs/gh/resume.pdf", auth=AUTH).status_code == 503
+
+
+def test_real_workday_pdf_download(client):
+    from jobcopilot.apply import resume
+
+    if not resume.can_compile():
+        pytest.skip("needs pdflatex")
+    response = client.get("/jobs/wd/resume.pdf", auth=AUTH)
+    assert response.status_code == 200
+    assert response.content.startswith(b"%PDF-")
+    assert "Resume_Acme_Implementation_Consultant.pdf" in response.headers["content-disposition"]
+
+
 def test_pack_downloads_as_text(client):
     r = client.get("/jobs/gh/pack.txt", auth=AUTH)
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
