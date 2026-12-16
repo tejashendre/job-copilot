@@ -121,6 +121,7 @@ summary { cursor: pointer; color: #345; } .desc { white-space: pre-wrap; overflo
     <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
   </details>
   <div class="acts">
+    {% if cv_pdf %}<a class="go prep" href="/jobs/{{ j.id }}/resume.pdf" download>Download tailored PDF</a>{% endif %}
     {% if (j.url or '').startswith(("http://", "https://")) %}<a class="go" href="{{ j.url }}" rel="noopener noreferrer" target="_blank">Open the posting</a>{% endif %}
     <a class="go prep" href="/jobs/{{ j.id }}/pack?back={{ back|urlencode }}">Prepare application</a>
     <form method="post" action="/jobs/{{ j.id }}/apply"><input type="hidden" name="back" value="{{ back }}"><button class="done">I applied</button></form>

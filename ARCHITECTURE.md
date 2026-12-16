@@ -441,6 +441,8 @@ bullets until it is one page. If minimum content still overflows, use the templa
 text size and check the page count again. Lines are chosen and ordered, never
 reworded, and every number in `config/resume.yaml` must appear in the capability profile or the master resume
 (tested). Shown on the pack page with `/jobs/{id}/resume.tex` and, where LaTeX is installed, `/jobs/{id}/resume.pdf`;
+The server image includes pdfLaTeX. Shortlist PDF downloads reuse the job assessment without reading
+the employer form. Two builds at most run concurrently per process. Only verified one-page PDFs are served.
 `jobcopilot resume --job ID` writes `applications/<id>/Resume.tex` and `Resume.pdf`. Nothing is submitted.
 
 Still later stage:
