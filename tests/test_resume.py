@@ -97,6 +97,15 @@ def test_dropping_never_goes_below_an_entry_minimum():
                     assert len(t.bullets_for(section, e)) == min(entry.get("min", 1), len(entry["bullets"]))
 
 
+def test_same_title_different_work_and_explicit_override():
+    job = {"title": "Business Analyst", "description": "Write SQL, build Tableau dashboards and KPIs reporting for leadership."}
+    assert rs.tailor(job, {})[0].variant == "research_analytics"
+    job["description"] = "Map business processes, root cause analysis, SOPs and operational efficiency."
+    assert rs.tailor(job, {})[0].variant == "transformation"
+    assert rs.tailor(job, {}, variant="solutions_consultant")[0].variant == "solutions_consultant"
+    assert rs.tailor({"title": ""}, {})[0].variant == CFG["default"]
+
+
 def test_section_order_follows_the_variant():
     _, fde = rs.tailor({"title": "Forward Deployed Engineer"}, {})
     _, sol = rs.tailor({"title": "Solutions Consultant"}, {})
@@ -124,13 +133,12 @@ def test_page_count_is_read_from_the_latex_log():
 
 
 @pytest.mark.skipif(shutil.which("pdflatex") is None, reason="needs pdflatex")
-@pytest.mark.parametrize("title", ["Forward Deployed Engineer", "Associate AI Deployment Strategist",
-                                   "Solutions Consultant", "AI Transformation Analyst"])
-def test_every_portrayal_compiles_to_one_page(tmp_path, title):
+@pytest.mark.parametrize("variant", list(CFG["variants"]))
+def test_every_portrayal_compiles_to_one_page(tmp_path, variant):
     rules = Rules(PROFILE, config.portfolio())
     every = " ".join(p for g in PROFILE["desired_work"].values() for p in g["phrases"])  # matches every group
-    job = {"id": "x", "title": title, "description": every}
-    t, _ = rs.tailor(job, assess(job, rules, "unknown").groups, out_dir=tmp_path)
+    job = {"id": "x", "title": "", "description": every}
+    t, _ = rs.tailor(job, assess(job, rules, "unknown").groups, out_dir=tmp_path, variant=variant)
     assert t.pages == 1 and (tmp_path / "Resume.pdf").exists()
 
 
