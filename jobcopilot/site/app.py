@@ -704,6 +704,24 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
                         headers={"Content-Disposition": f'attachment; filename="{filename}"',
                                  "Cache-Control": "private, no-store"})
 
+    @app.get("/workday")
+    def workday_directory(request: Request, view: str = "original", q: str = "", _: None = Depends(auth)):
+        from jobcopilot.site.manual import directory
+
+        selected = view if view in ("original", "latest", "all") else "original"
+        context = directory(store.jobs_file(data_dir).parent, selected, q.strip()[:100])
+        return TEMPLATES.TemplateResponse(request, "workday.html", context)
+
+    @app.get("/guide")
+    @app.get("/guide.txt")
+    def guide(request: Request, _: None = Depends(auth)):
+        from fastapi.responses import PlainTextResponse
+
+        instructions = Path(__file__).with_name("guide.txt").read_text(encoding="utf-8")
+        if request.url.path == "/guide.txt":
+            return PlainTextResponse(instructions)
+        return TEMPLATES.TemplateResponse(request, "guide.html", {"active": "guide", "instructions": instructions})
+
     @app.get("/market")
     def market_page(request: Request, _: None = Depends(auth)):
         """Where the matching work is: employers, job-title families and places, over every market."""

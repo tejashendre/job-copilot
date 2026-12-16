@@ -452,6 +452,10 @@ Records which CV and answers went where.
 
 ## 9. Logger (M10)
 
+Authenticated /workday combines the 278 boards in config/workday_manual.txt with the live registry.
+The latest failures and deferrals come from run_health.json. Public links use validated board tokens.
+The authenticated /guide and /guide.txt share one source for the daily workflow and AI handoff.
+
 The portal and daily Telegram digest show progress toward `applications.daily_target` in India time.
 Only the first recorded application for each job counts. The seven-day total includes today.
 The daily goal links to Direct AI Career across all markets.

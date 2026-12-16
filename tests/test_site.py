@@ -322,6 +322,22 @@ def test_shortlist_needs_login(shortlist_client):
     assert shortlist_client.get("/shortlist").status_code == 401
 
 
+def test_manual_boards_and_guide(shortlist_client, tmp_path):
+    for path in ("/workday", "/guide", "/guide.txt"):
+        assert shortlist_client.get(path).status_code == 401
+    html = shortlist_client.get("/workday", auth=AUTH).text
+    assert html.count(".myworkdayjobs.com/") == 278
+    assert "https://3m.wd1.myworkdayjobs.com/Search" in html
+    assert "/wday/cxs/" not in html
+    assert "/apply-queue/apply_queue.md" in shortlist_client.get("/guide", auth=AUTH).text
+    assert "I applied" in shortlist_client.get("/guide.txt", auth=AUTH).text
+    assert "3m.wd1" in shortlist_client.get("/workday?q=3m", auth=AUTH).text
+    (tmp_path / "run_health.json").write_text(json.dumps({"boards_failed": [
+        "workday:3m.wd1/search: HTTP 429 from https://example.org"]}))
+    html = shortlist_client.get("/workday?view=latest", auth=AUTH).text
+    assert "Rate limited" in html and html.count(".myworkdayjobs.com/") == 1
+
+
 def test_daily_goal_counts_confirmed_applications_on_the_india_calendar(shortlist_client, monkeypatch):
     from jobcopilot.site import store
 
