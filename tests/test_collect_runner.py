@@ -199,6 +199,19 @@ def test_breaker_opens_per_host_and_failed_boards_keep_jobs(tmp_path, monkeypatc
     assert {j.id for j in prev} <= set(_live(d))
 
 
+def test_workday_budget_keeps_prior_jobs_and_reports_deferral(tmp_path):
+    from jobcopilot.collect.ats.workday import CollectionDeferred
+
+    company = _co("example.wd1/Careers", ats="workday")
+    previous = _job("workday", company.board, "1")
+    folder = _setup(tmp_path, [company], [previous])
+    health = _run(folder, _fake({company.board: CollectionDeferred("time limit")}))
+    assert health.skipped == [f"{company.slug}: time limit"]
+    assert health.boards_failed == [] and health.jobs_closed == 0
+    assert previous.id in _live(folder)
+    assert read_companies(folder / "companies.csv")[0].consecutive_failures == 0
+
+
 def test_workday_breaker_is_per_tenant(tmp_path, monkeypatch):
     """18 Nov 2026: a few 429s from wd1 tenants opened one shared `workday` breaker and 471 boards were
     skipped. Two throttled tenants (5 failed attempts together) must not stop the other tenants."""

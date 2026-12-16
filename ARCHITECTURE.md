@@ -108,7 +108,13 @@ crawl gave 2,948 tokens; 27 of a first 40 verified live with jobs. Boards above 
 2,000, so a job beyond that ceiling can be closed early. The circuit breaker is kept per tenant
 (`workday:{tenant}.{wdN}`), while concurrency and pacing stay per ATS: with one shared `workday` breaker, a few
 429s from wd1 tenants skipped 471 of the run's Workday boards on 18 Nov 2026, and no Workday board was read
-successfully on 17 or 18 Nov (2,484 boards in the registry). A page answered HTTP 429 is asked again in place
+successfully on 17 or 18 Nov (2,484 boards in the registry). The collector spaces Workday request starts
+at least one second apart across tenants, including first pages, later pages and retries. Description
+refetches use the same pacing in their own stage. A 429 pauses all Workday workers in that stage for
+the capped Retry-After or five seconds by default. Workday board requests stop starting after 90 minutes
+of collection. Deferred boards keep their previous jobs under the normal freshness policy and count as
+skipped. The starting board rotates daily. Other providers use their own limits.
+A page answered HTTP 429 is asked again in place
 (waits 5 s then 15 s, or the server's Retry-After in seconds, capped at 60 s; starting values), so the pages
 already read are kept instead of the runner restarting the board from page 0; a 429 that never clears is
 still a retryable board error, never an empty board: it counts toward the tenant's breaker, and the runner
@@ -430,7 +436,9 @@ lines) with the layout preamble of `resume/master_resume.tex`. The job title pic
 headline, summary and section order for forward deployed, AI deployment, solutions and transformation roles;
 title phrases are config). Every bullet carries desired-work groups; the posting's matched groups rank them,
 each entry keeps its `min`, the page holds at most `max_bullets`, and when pdflatex is installed the page is
-measured and the lowest-ranked bullet dropped until it is one page. Lines are chosen and ordered, never
+measured. If it overflows, try compact spacing at the same font size before dropping the lowest-ranked
+bullets until it is one page. If minimum content still overflows, use the template's small body
+text size and check the page count again. Lines are chosen and ordered, never
 reworded, and every number in `config/resume.yaml` must appear in the capability profile or the master resume
 (tested). Shown on the pack page with `/jobs/{id}/resume.tex` and, where LaTeX is installed, `/jobs/{id}/resume.pdf`;
 `jobcopilot resume --job ID` writes `applications/<id>/Resume.tex` and `Resume.pdf`. Nothing is submitted.

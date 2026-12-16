@@ -18,6 +18,7 @@ Limit: Workday reports at most 2,000 jobs per search, so a board above that is r
 from __future__ import annotations
 
 import re
+import threading
 import time
 from datetime import UTC, date, datetime, timedelta
 
@@ -103,6 +104,45 @@ def retry_after(resp: httpx.Response, default: float) -> float:
     except ValueError:
         return default
     return min(max(wait, 0.0), RETRY_AFTER_CAP)
+
+
+class CollectionDeferred(BoardError):
+    """The Workday share of the collection window is over."""
+
+
+class RequestPacer:
+    """One Workday request stream per collector stage, shared by all its workers."""
+
+    def __init__(self, clock=time.monotonic, sleep=time.sleep, budget_seconds=None):
+        self.clock = clock
+        self.sleep = sleep
+        self.lock = threading.Lock()
+        self.next_start = 0.0
+        self.deadline = None if budget_seconds is None else clock() + budget_seconds
+
+    def hooks(self) -> dict:
+        return {"request": [self.before], "response": [self.after]}
+
+    def before(self, request: httpx.Request) -> None:
+        if not request.url.host.endswith(".myworkdayjobs.com"):
+            return
+        while True:
+            with self.lock:
+                now = self.clock()
+                if self.deadline is not None and max(now, self.next_start) >= self.deadline:
+                    raise CollectionDeferred("Workday collection time budget reached")
+                delay = self.next_start - now
+                if delay <= 0:
+                    self.next_start = now + 1.0
+                    return
+            # A different worker can extend the cooldown while we sleep.
+            self.sleep(delay)
+
+    def after(self, response: httpx.Response) -> None:
+        if response.status_code == 429 and response.request.url.host.endswith(".myworkdayjobs.com"):
+            delay = retry_after(response, PAGE_RETRY_WAITS[0])
+            with self.lock:
+                self.next_start = max(self.next_start, self.clock() + delay)
 
 
 def _post(client: httpx.Client, url: str, offset: int) -> dict:
