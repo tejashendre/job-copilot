@@ -1,0 +1,242 @@
+boards:   4203 ok, 192 failed
+feeds:    9 ok, 0 failed, 2522 jobs
+skipped:  1 keyed feeds (reed: missing REED_API_KEY)
+workday:  98 ok, 139 failed, 0 deferred, 28171 jobs
+merge:    235549 seen, 622007 live, 6877 closed
+enrich:   302842 jobs, 5607 enriched, 297235 from cache
+s0:       156534 pass, 465473 dropped (engineering 37513, internship 15597, language 11633, low_rank 162534, market 50180, regulated 13978, stale 174038)
+descriptions: 1179 refetched, 30 failed, 69344 pending, 203020 not needed (S0 drop)
+visa:     OPEN 355, CHECK 155652, CLOSED 527 (S0 pass only; 413 with a knockout question on the form)
+reposts:  68358 jobs flagged
+prerank:  211530 S0-pass jobs ranked, top 15000 sent to S1 (s1.max_embed_candidates 15000)
+s1:       15000 scored by embeddings, 196530 keep the pre-rank score (0 of them wait for embedding)
+learn:    128 labels and decisions: 39 liked roles, 47 disliked roles, 2 companies avoided, 2 wanted; level penalties: executive -0.16, senior -0.15; 2634 jobs ranked higher, 55683 lower
+tiers:    1717 boards tier 1
+site:     9929 jobs in site_jobs.jsonl
+families: F1 1626, F2 5448, F3 4398, F4 1898, F5 1217, F6 3737, F7 2828, F8 491, F9 7078, NONE 117391, OUT 9377, REVIEW 1045 (live S0 pass; 6034 kept from self-pruning by their family; 39170 repeated texts classified once)
+memory:   peak 1.6 GB
+timings:  collect 4310s, enrich 5s, s0 3s, visa 4s, prerank 26s, load 46s, refetch 909s, s1 71s, save 350s
+note: fit: 3000 in the fit list, 3000 in the Europe reserve (40313 Europe-view jobs seen), 1000 in the India reserve (4870 India jobs seen); watchlist: 1974 employers with a matching job now, 3901 remembered
+failed ashby:airgoods: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/airgoods
+failed ashby:bio: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/bio
+failed ashby:capimoney: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/capimoney
+failed ashby:corvus-robotics: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/corvus-robotics
+failed ashby:cygnify: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/cygnify
+failed ashby:espresso: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/espresso
+failed ashby:graphite: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/graphite
+failed ashby:infinite: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/infinite
+failed ashby:lotushealth: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/lotushealth
+failed ashby:nomad: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/nomad
+failed ashby:noyo: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/noyo
+failed ashby:p2p.org: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/p2p.org
+failed ashby:soterinsure: HTTP 404 from https://api.ashbyhq.com/posting-api/job-board/soterinsure
+failed bamboohr:amidel: invalid JSON from https://amidel.bamboohr.com/careers/list
+failed bamboohr:diagnostykadigitalhub: invalid JSON from https://diagnostykadigitalhub.bamboohr.com/careers/list
+failed bamboohr:ensocell: invalid JSON from https://ensocell.bamboohr.com/careers/list
+failed bamboohr:nicoyalife: invalid JSON from https://nicoyalife.bamboohr.com/careers/list
+failed bamboohr:nuclidium: invalid JSON from https://nuclidium.bamboohr.com/careers/list
+failed greenhouse:airia: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/airia/jobs
+failed greenhouse:aninebing: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/aninebing/jobs
+failed greenhouse:baubap: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/baubap/jobs
+failed greenhouse:bettinghero: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/bettinghero/jobs
+failed greenhouse:carbon: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/carbon/jobs
+failed greenhouse:carbonrobotics: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/carbonrobotics/jobs
+failed greenhouse:ejaf: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/ejaf/jobs
+failed greenhouse:forumone: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/forumone/jobs
+failed greenhouse:graphonai: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/graphonai/jobs
+failed greenhouse:hankooktireamericacorp: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/hankooktireamericacorp/jobs
+failed greenhouse:hotmartcareersesp: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/hotmartcareersesp/jobs
+failed greenhouse:hspg: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/hspg/jobs
+failed greenhouse:lanesplanes: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/lanesplanes/jobs
+failed greenhouse:linkedinlimitedpostings: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/linkedinlimitedpostings/jobs
+failed greenhouse:neosecurityinc: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/neosecurityinc/jobs
+failed greenhouse:omnicomhealth: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/omnicomhealth/jobs
+failed greenhouse:qgenda: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/qgenda/jobs
+failed greenhouse:welcomelend: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/welcomelend/jobs
+failed greenhouse:zoomget: HTTP 404 from https://boards-api.greenhouse.io/v1/boards/zoomget/jobs
+failed personio:bbdo: HTTP 404 from https://bbdo.jobs.personio.de/xml
+failed personio:innovant: HTTP 404 from https://innovant.jobs.personio.de/xml
+failed personio:raith-gmbh: personio: malformed position: KeyError('id or name')
+failed recruitee:auxmerveilleuxcarriere: HTTP 404 from https://auxmerveilleuxcarriere.recruitee.com/api/offers/
+failed recruitee:blackpropeller: HTTP 404 from https://blackpropeller.recruitee.com/api/offers/
+failed recruitee:experience: HTTP 404 from https://experience.recruitee.com/api/offers/
+failed recruitee:incoresolutions1: HTTP 404 from https://incoresolutions1.recruitee.com/api/offers/
+failed recruitee:irisvanherpen: HTTP 404 from https://irisvanherpen.recruitee.com/api/offers/
+failed recruitee:notariskantoortheunissen: HTTP 404 from https://notariskantoortheunissen.recruitee.com/api/offers/
+failed recruitee:optiweb: HTTP 404 from https://optiweb.recruitee.com/api/offers/
+failed recruitee:ralphhv: HTTP 404 from https://ralphhv.recruitee.com/api/offers/
+failed recruitee:snapmagic: HTTP 404 from https://snapmagic.recruitee.com/api/offers/
+failed teamtailor:jobblyftet: HTTP 404 from https://jobblyftet.teamtailor.com/jobs.rss
+failed teamtailor:realitymine: HTTP 404 from https://realitymine.teamtailor.com/jobs.rss
+failed teamtailor:rebtel: teamtailor: invalid XML: not well-formed (invalid token): line 27, column 175
+failed teamtailor:sleepcycleab: HTTP 404 from https://sleepcycleab.teamtailor.com/jobs.rss
+failed workday:absa.wd3/nbc_careers: HTTP 429 from https://absa.wd3.myworkdayjobs.com/wday/cxs/absa/NBC_Careers/jobs
+failed workday:acehardware.wd1/ejdexternal: HTTP 429 from https://acehardware.wd1.myworkdayjobs.com/wday/cxs/acehardware/EJDExternal/jobs
+failed workday:aes.wd1/aes_asa: HTTP 429 from https://aes.wd1.myworkdayjobs.com/wday/cxs/aes/AES_ASA/jobs
+failed workday:aig.wd1/privatejobpostings: HTTP 429 from https://aig.wd1.myworkdayjobs.com/wday/cxs/aig/PrivateJobPostings/jobs
+failed workday:alcoa.wd5/careers: HTTP 429 from https://alcoa.wd5.myworkdayjobs.com/wday/cxs/alcoa/Careers/jobs
+failed workday:alirahealth.wd3/alirahealth: HTTP 429 from https://alirahealth.wd3.myworkdayjobs.com/wday/cxs/alirahealth/AliraHealth/jobs
+failed workday:allegion.wd5/sat: HTTP 429 from https://allegion.wd5.myworkdayjobs.com/wday/cxs/allegion/SAT/jobs
+failed workday:altusgroup.wd3/altusgroup: HTTP 429 from https://altusgroup.wd3.myworkdayjobs.com/wday/cxs/altusgroup/AltusGroup/jobs
+failed workday:ambgroup.wd1/appl_only_site: HTTP 429 from https://ambgroup.wd1.myworkdayjobs.com/wday/cxs/ambgroup/Appl_Only_Site/jobs
+failed workday:amn.wd1/amn_opportunities: HTTP 429 from https://amn.wd1.myworkdayjobs.com/wday/cxs/amn/AMN_Opportunities/jobs
+failed workday:anaheimducks.wd5/adhctw: HTTP 429 from https://anaheimducks.wd5.myworkdayjobs.com/wday/cxs/anaheimducks/ADHCTW/jobs
+failed workday:anaheimducks.wd5/sf: HTTP 429 from https://anaheimducks.wd5.myworkdayjobs.com/wday/cxs/anaheimducks/SF/jobs
+failed workday:analogdevices.wd1/external: HTTP 429 from https://analogdevices.wd1.myworkdayjobs.com/wday/cxs/analogdevices/External/jobs
+failed workday:autodesk.wd1/ext: HTTP 429 from https://autodesk.wd1.myworkdayjobs.com/wday/cxs/autodesk/Ext/jobs
+failed workday:avav.wd1/avav: HTTP 429 from https://avav.wd1.myworkdayjobs.com/wday/cxs/avav/AVAV/jobs
+failed workday:baldwin.wd1/baldwin: HTTP 429 from https://baldwin.wd1.myworkdayjobs.com/wday/cxs/baldwin/baldwin/jobs
+failed workday:belk.wd1/jobs-stores: HTTP 429 from https://belk.wd1.myworkdayjobs.com/wday/cxs/belk/jobs-stores/jobs
+failed workday:belron.wd3/autoglass_and_laddaw_careers: HTTP 429 from https://belron.wd3.myworkdayjobs.com/wday/cxs/belron/Autoglass_and_Laddaw_Careers/jobs
+failed workday:benefis.wd1/bhs: HTTP 429 from https://benefis.wd1.myworkdayjobs.com/wday/cxs/benefis/bhs/jobs
+failed workday:boeing.wd1/external_careers: HTTP 429 from https://boeing.wd1.myworkdayjobs.com/wday/cxs/boeing/EXTERNAL_CAREERS/jobs
+failed workday:bridgestone.wd5/external: HTTP 429 from https://bridgestone.wd5.myworkdayjobs.com/wday/cxs/bridgestone/External/jobs
+failed workday:broadcom.wd1/external_career: HTTP 429 from https://broadcom.wd1.myworkdayjobs.com/wday/cxs/broadcom/External_Career/jobs
+failed workday:bso.wd1/bso: HTTP 429 from https://bso.wd1.myworkdayjobs.com/wday/cxs/bso/BSO/jobs
+failed workday:byu.wd1/ce-employment: HTTP 429 from https://byu.wd1.myworkdayjobs.com/wday/cxs/byu/ce-employment/jobs
+failed workday:campaignmonitor.wd5/marigold: HTTP 429 from https://campaignmonitor.wd5.myworkdayjobs.com/wday/cxs/campaignmonitor/marigold/jobs
+failed workday:canadiantirecorporation.wd3/enterprise_external_careers_site: HTTP 429 from https://canadiantirecorporation.wd3.myworkdayjobs.com/wday/cxs/canadiantirecorporation/Enterprise_External_Careers_Site/jobs
+failed workday:cc.wd3/chanelcareers: HTTP 429 from https://cc.wd3.myworkdayjobs.com/wday/cxs/cc/ChanelCareers/jobs
+failed workday:ceu.wd3/blb: HTTP 429 from https://ceu.wd3.myworkdayjobs.com/wday/cxs/ceu/blb/jobs
+failed workday:christies.wd3/christies_careers: HTTP 429 from https://christies.wd3.myworkdayjobs.com/wday/cxs/christies/Christies_Careers/jobs
+failed workday:ciena.wd5/careers: HTTP 429 from https://ciena.wd5.myworkdayjobs.com/wday/cxs/ciena/Careers/jobs
+failed workday:colby.wd5/colbycareers: HTTP 429 from https://colby.wd5.myworkdayjobs.com/wday/cxs/colby/ColbyCareers/jobs
+failed workday:corrohealth.wd1/corro: HTTP 429 from https://corrohealth.wd1.myworkdayjobs.com/wday/cxs/corrohealth/corro/jobs
+failed workday:dallascityhall.wd5/codcareers: HTTP 429 from https://dallascityhall.wd5.myworkdayjobs.com/wday/cxs/dallascityhall/CODCareers/jobs
+failed workday:db.wd3/dwswebsite: HTTP 429 from https://db.wd3.myworkdayjobs.com/wday/cxs/db/DWSWebsite/jobs
+failed workday:embl.wd103/embl: HTTP 429 from https://embl.wd103.myworkdayjobs.com/wday/cxs/embl/EMBL/jobs
+failed workday:enercity.wd3/enercity_extern: HTTP 429 from https://enercity.wd3.myworkdayjobs.com/wday/cxs/enercity/enercity_extern/jobs
+failed workday:ensign.wd1/atchisonseniorvillagecareersite: HTTP 429 from https://ensign.wd1.myworkdayjobs.com/wday/cxs/ensign/AtchisonSeniorVillageCareerSite/jobs
+failed workday:ensign.wd1/goldenpalmsrehabcareersite: HTTP 429 from https://ensign.wd1.myworkdayjobs.com/wday/cxs/ensign/GoldenPalmsRehabCareerSite/jobs
+failed workday:enzazaden.wd103/vitalis-careers: HTTP 429 from https://enzazaden.wd103.myworkdayjobs.com/wday/cxs/enzazaden/Vitalis-Careers/jobs
+failed workday:equinor.wd3/eqnr: HTTP 429 from https://equinor.wd3.myworkdayjobs.com/wday/cxs/equinor/EQNR/jobs
+failed workday:eset.wd3/eset_external: HTTP 429 from https://eset.wd3.myworkdayjobs.com/wday/cxs/eset/ESET_External/jobs
+failed workday:europeanenergy.wd103/european_energy: HTTP 429 from https://europeanenergy.wd103.myworkdayjobs.com/wday/cxs/europeanenergy/European_Energy/jobs
+failed workday:fastretailing.wd3/headquarters_sg_uniqlo: HTTP 429 from https://fastretailing.wd3.myworkdayjobs.com/wday/cxs/fastretailing/headquarters_sg_Uniqlo/jobs
+failed workday:fenwick.wd1/fenwick_hidden_external_site: HTTP 429 from https://fenwick.wd1.myworkdayjobs.com/wday/cxs/fenwick/fenwick_hidden_external_site/jobs
+failed workday:floridatech.wd5/floridatechcareers: HTTP 429 from https://floridatech.wd5.myworkdayjobs.com/wday/cxs/floridatech/FloridaTechCareers/jobs
+failed workday:geisinger.wd5/geisingervolunteer: HTTP 429 from https://geisinger.wd5.myworkdayjobs.com/wday/cxs/geisinger/GeisingerVolunteer/jobs
+failed workday:genmills.wd1/gmi_external_careers: HTTP 429 from https://genmills.wd1.myworkdayjobs.com/wday/cxs/genmills/GMI_External_Careers/jobs
+failed workday:georgesinc.wd5/joingeorges: HTTP 429 from https://georgesinc.wd5.myworkdayjobs.com/wday/cxs/georgesinc/JoinGeorges/jobs
+failed workday:georgetown.wd1/georgetown_qatar_careers: HTTP 429 from https://georgetown.wd1.myworkdayjobs.com/wday/cxs/georgetown/Georgetown_Qatar_Careers/jobs
+failed workday:greystar.wd1/external: HTTP 429 from https://greystar.wd1.myworkdayjobs.com/wday/cxs/greystar/External/jobs
+failed workday:grpr.wd3/parques_reunidos: HTTP 429 from https://grpr.wd3.myworkdayjobs.com/wday/cxs/grpr/parques_reunidos/jobs
+failed workday:guillevin.wd3/gic: HTTP 429 from https://guillevin.wd3.myworkdayjobs.com/wday/cxs/guillevin/GIC/jobs
+failed workday:guillevin.wd3/nor: HTTP 429 from https://guillevin.wd3.myworkdayjobs.com/wday/cxs/guillevin/NOR/jobs
+failed workday:heidrick.wd1/atreusgmbh: HTTP 429 from https://heidrick.wd1.myworkdayjobs.com/wday/cxs/heidrick/atreusGMBH/jobs
+failed workday:heidrick.wd1/businesstalentgroup: HTTP 429 from https://heidrick.wd1.myworkdayjobs.com/wday/cxs/heidrick/businesstalentgroup/jobs
+failed workday:horizonmedia.wd1/careeropportunities: HTTP 429 from https://horizonmedia.wd1.myworkdayjobs.com/wday/cxs/horizonmedia/CareerOpportunities/jobs
+failed workday:hull.wd103/hcal: HTTP 429 from https://hull.wd103.myworkdayjobs.com/wday/cxs/hull/HCAL/jobs
+failed workday:husqvarnagroup.wd3/external_career_site: HTTP 429 from https://husqvarnagroup.wd3.myworkdayjobs.com/wday/cxs/husqvarnagroup/External_Career_Site/jobs
+failed workday:imf.wd5/imf: HTTP 429 from https://imf.wd5.myworkdayjobs.com/wday/cxs/imf/IMF/jobs
+failed workday:ingrammicro.wd5/ingrammicro: HTTP 429 from https://ingrammicro.wd5.myworkdayjobs.com/wday/cxs/ingrammicro/IngramMicro/jobs
+failed workday:intrum.wd3/external: HTTP 429 from https://intrum.wd3.myworkdayjobs.com/wday/cxs/intrum/External/jobs
+failed workday:jj.wd5/jj: HTTP 429 from https://jj.wd5.myworkdayjobs.com/wday/cxs/jj/JJ/jobs
+failed workday:jlp.wd3/jlpjobs_careers: HTTP 429 from https://jlp.wd3.myworkdayjobs.com/wday/cxs/jlp/JLPjobs_careers/jobs
+failed workday:kantar.wd3/kantarel: HTTP 429 from https://kantar.wd3.myworkdayjobs.com/wday/cxs/kantar/KANTAREL/jobs
+failed workday:languageline.wd5/lls_uk_careers: HTTP 429 from https://languageline.wd5.myworkdayjobs.com/wday/cxs/languageline/LLS_UK_Careers/jobs
+failed workday:lbg.wd3/lbg_higherapprenticecareers: HTTP 429 from https://lbg.wd3.myworkdayjobs.com/wday/cxs/lbg/LBG_HigherApprenticeCareers/jobs
+failed workday:lego.wd103/lego_external: HTTP 429 from https://lego.wd103.myworkdayjobs.com/wday/cxs/lego/LEGO_External/jobs
+failed workday:lendmarkfinancial.wd1/search: HTTP 429 from https://lendmarkfinancial.wd1.myworkdayjobs.com/wday/cxs/lendmarkfinancial/Search/jobs
+failed workday:livenation.wd503/insomniacexternalsite: HTTP 429 from https://livenation.wd503.myworkdayjobs.com/wday/cxs/livenation/InsomniacExternalSite/jobs
+failed workday:livenation.wd503/tmexternalsite: HTTP 429 from https://livenation.wd503.myworkdayjobs.com/wday/cxs/livenation/tmexternalsite/jobs
+failed workday:lnw.wd5/grovergamingexternalcareersite: HTTP 429 from https://lnw.wd5.myworkdayjobs.com/wday/cxs/lnw/GroverGamingExternalCareerSite/jobs
+failed workday:lombardodier.wd3/lombard_odier_careers: HTTP 429 from https://lombardodier.wd3.myworkdayjobs.com/wday/cxs/lombardodier/Lombard_Odier_Careers/jobs
+failed workday:lowes.wd5/lws_external_cs: HTTP 429 from https://lowes.wd5.myworkdayjobs.com/wday/cxs/lowes/lws_external_cs/jobs
+failed workday:maersk.wd3/maersk_careers: HTTP 429 from https://maersk.wd3.myworkdayjobs.com/wday/cxs/maersk/Maersk_Careers/jobs
+failed workday:mesalvo.wd103/mesalvo: HTTP 429 from https://mesalvo.wd103.myworkdayjobs.com/wday/cxs/mesalvo/Mesalvo/jobs
+failed workday:mksinst.wd1/mkscareersuniversity: HTTP 429 from https://mksinst.wd1.myworkdayjobs.com/wday/cxs/mksinst/MKSCareersUniversity/jobs
+failed workday:msf.wd3/work-with-msf-ocg-hq-lhs: HTTP 429 from https://msf.wd3.myworkdayjobs.com/wday/cxs/msf/work-with-msf-ocg-hq-lhs/jobs
+failed workday:nexperia.wd3/itec: HTTP 429 from https://nexperia.wd3.myworkdayjobs.com/wday/cxs/nexperia/ITEC/jobs
+failed workday:nordsonhcm.wd501/nordsoncareers: HTTP 429 from https://nordsonhcm.wd501.myworkdayjobs.com/wday/cxs/nordsonhcm/nordsoncareers/jobs
+failed workday:ochsner.wd1/ochsnerlsuhealthsystemnl: HTTP 429 from https://ochsner.wd1.myworkdayjobs.com/wday/cxs/ochsner/OchsnerLSUHealthSystemNL/jobs
+failed workday:omers.wd3/omers_external: HTTP 429 from https://omers.wd3.myworkdayjobs.com/wday/cxs/omers/OMERS_External/jobs
+failed workday:oneoncology.wd1/nycbs: HTTP 429 from https://oneoncology.wd1.myworkdayjobs.com/wday/cxs/oneoncology/NYCBS/jobs
+failed workday:optiva.wd3/qvantel_external_career_site: HTTP 429 from https://optiva.wd3.myworkdayjobs.com/wday/cxs/optiva/Qvantel_external_career_site/jobs
+failed workday:ossur.wd3/ossurcareersglobal: HTTP 429 from https://ossur.wd3.myworkdayjobs.com/wday/cxs/ossur/OssurCareersGlobal/jobs
+failed workday:pennant.wd1/agthomecarecareersite: HTTP 429 from https://pennant.wd1.myworkdayjobs.com/wday/cxs/pennant/AGTHomeCareCareerSite/jobs
+failed workday:pennant.wd1/emblemhospicecareersite: HTTP 429 from https://pennant.wd1.myworkdayjobs.com/wday/cxs/pennant/EmblemHospiceCareerSite/jobs
+failed workday:pennant.wd1/riversidehhcareersite: HTTP 429 from https://pennant.wd1.myworkdayjobs.com/wday/cxs/pennant/RiversideHHCareerSite/jobs
+failed workday:pillsburylaw.wd5/external: HTTP 429 from https://pillsburylaw.wd5.myworkdayjobs.com/wday/cxs/pillsburylaw/External/jobs
+failed workday:posti.wd3/external: HTTP 429 from https://posti.wd3.myworkdayjobs.com/wday/cxs/posti/external/jobs
+failed workday:primetherapeutics.wd1/primetherapeuticscareers: HTTP 429 from https://primetherapeutics.wd1.myworkdayjobs.com/wday/cxs/primetherapeutics/PrimeTherapeuticsCareers/jobs
+failed workday:proofpoint.wd5/proofpointcareers: HTTP 429 from https://proofpoint.wd5.myworkdayjobs.com/wday/cxs/proofpoint/ProofpointCareers/jobs
+failed workday:pwc.wd3/global_experienced_careers: HTTP 429 from https://pwc.wd3.myworkdayjobs.com/wday/cxs/pwc/Global_Experienced_Careers/jobs
+failed workday:rbc.wd3/externalprivatepostingstudents: HTTP 429 from https://rbc.wd3.myworkdayjobs.com/wday/cxs/rbc/externalprivatepostingstudents/jobs
+failed workday:rbc.wd3/rbcglobal1: HTTP 429 from https://rbc.wd3.myworkdayjobs.com/wday/cxs/rbc/RBCGLOBAL1/jobs
+failed workday:remitly.wd5/remitly_careers: HTTP 429 from https://remitly.wd5.myworkdayjobs.com/wday/cxs/remitly/Remitly_Careers/jobs
+failed workday:renishaw.wd3/renishaw: HTTP 429 from https://renishaw.wd3.myworkdayjobs.com/wday/cxs/renishaw/Renishaw/jobs
+failed workday:repsol.wd3/ref_ext: HTTP 429 from https://repsol.wd3.myworkdayjobs.com/wday/cxs/repsol/ref_ext/jobs
+failed workday:revera.wd3/talemetry_external: HTTP 429 from https://revera.wd3.myworkdayjobs.com/wday/cxs/revera/talemetry_external/jobs
+failed workday:rollsroycesmr.wd103/rrsmr: HTTP 429 from https://rollsroycesmr.wd103.myworkdayjobs.com/wday/cxs/rollsroycesmr/RRSMR/jobs
+failed workday:russell.wd5/russellinvestments: HTTP 429 from https://russell.wd5.myworkdayjobs.com/wday/cxs/russell/russellinvestments/jobs
+failed workday:saabgroup.wd116/combitech_careers: HTTP 429 from https://saabgroup.wd116.myworkdayjobs.com/wday/cxs/saabgroup/Combitech_careers/jobs
+failed workday:sagility.wd1/equest: HTTP 429 from https://sagility.wd1.myworkdayjobs.com/wday/cxs/sagility/eQuest/jobs
+failed workday:santander.wd3/santandercareers: HTTP 429 from https://santander.wd3.myworkdayjobs.com/wday/cxs/santander/SantanderCareers/jobs
+failed workday:scripps.wd115/scripps_careers: HTTP 429 from https://scripps.wd115.myworkdayjobs.com/wday/cxs/scripps/Scripps_Careers/jobs
+failed workday:silgancontainers.wd1/silgan: HTTP 429 from https://silgancontainers.wd1.myworkdayjobs.com/wday/cxs/silgancontainers/silgan/jobs
+failed workday:slihrms.wd3/careers: HTTP 429 from https://slihrms.wd3.myworkdayjobs.com/wday/cxs/slihrms/Careers/jobs
+failed workday:sluhn.wd1/sluhnvna: HTTP 429 from https://sluhn.wd1.myworkdayjobs.com/wday/cxs/sluhn/SLUHNVNA/jobs
+failed workday:snc.wd1/snc_external_career_site: HTTP 429 from https://snc.wd1.myworkdayjobs.com/wday/cxs/snc/SNC_External_Career_Site/jobs
+failed workday:sonyglobal.wd1/sonyglobalcareers: HTTP 429 from https://sonyglobal.wd1.myworkdayjobs.com/wday/cxs/sonyglobal/SonyGlobalCareers/jobs
+failed workday:soti.wd3/soti-next-gen: HTTP 429 from https://soti.wd3.myworkdayjobs.com/wday/cxs/soti/SOTI-Next-Gen/jobs
+failed workday:strongtie.wd1/external: HTTP 429 from https://strongtie.wd1.myworkdayjobs.com/wday/cxs/strongtie/External/jobs
+failed workday:synechron.wd1/synechroncareers: HTTP 429 from https://synechron.wd1.myworkdayjobs.com/wday/cxs/synechron/SynechronCareers/jobs
+failed workday:talentmanagementsolution.wd3/leonardo-careers: HTTP 429 from https://talentmanagementsolution.wd3.myworkdayjobs.com/wday/cxs/talentmanagementsolution/Leonardo-Careers/jobs
+failed workday:talentmanagementsolution.wd3/perseus-careers1: HTTP 429 from https://talentmanagementsolution.wd3.myworkdayjobs.com/wday/cxs/talentmanagementsolution/perseus-careers1/jobs
+failed workday:tamus.wd1/tdem_external: HTTP 429 from https://tamus.wd1.myworkdayjobs.com/wday/cxs/tamus/TDEM_External/jobs
+failed workday:tamus.wd1/tees_external: HTTP 429 from https://tamus.wd1.myworkdayjobs.com/wday/cxs/tamus/TEES_External/jobs
+failed workday:teachforamerica.wd1/tfa_careers: HTTP 429 from https://teachforamerica.wd1.myworkdayjobs.com/wday/cxs/teachforamerica/TFA_Careers/jobs
+failed workday:tealium.wd1/careers: HTTP 429 from https://tealium.wd1.myworkdayjobs.com/wday/cxs/tealium/careers/jobs
+failed workday:teliacompany.wd3/telia_careers: HTTP 429 from https://teliacompany.wd3.myworkdayjobs.com/wday/cxs/teliacompany/Telia_careers/jobs
+failed workday:theglobalfund.wd1/external: HTTP 429 from https://theglobalfund.wd1.myworkdayjobs.com/wday/cxs/theglobalfund/External/jobs
+failed workday:thinkbrg.wd5/brg_external_career_site: HTTP 429 from https://thinkbrg.wd5.myworkdayjobs.com/wday/cxs/thinkbrg/BRG_External_Career_Site/jobs
+failed workday:toryburch.wd1/toryburchcareers: HTTP 429 from https://toryburch.wd1.myworkdayjobs.com/wday/cxs/toryburch/toryburchcareers/jobs
+failed workday:ttc.wd1/aus1: HTTP 429 from https://ttc.wd1.myworkdayjobs.com/wday/cxs/ttc/AUS1/jobs
+failed workday:tvc.wd1/tvc: HTTP 429 from https://tvc.wd1.myworkdayjobs.com/wday/cxs/tvc/TVC/jobs
+failed workday:uline.wd1/uline_careers: HTTP 429 from https://uline.wd1.myworkdayjobs.com/wday/cxs/uline/Uline_Careers/jobs
+failed workday:unioncollege.wd5/unioncollegecareers: HTTP 429 from https://unioncollege.wd5.myworkdayjobs.com/wday/cxs/unioncollege/UnionCollegeCareers/jobs
+failed workday:vfc.wd5/altra_careers: HTTP 429 from https://vfc.wd5.myworkdayjobs.com/wday/cxs/vfc/altra_careers/jobs
+failed workday:vfc.wd5/napapijri_careers: HTTP 429 from https://vfc.wd5.myworkdayjobs.com/wday/cxs/vfc/napapijri_careers/jobs
+failed workday:vibrant.wd5/veh_external_career_site: HTTP 429 from https://vibrant.wd5.myworkdayjobs.com/wday/cxs/vibrant/VEH_EXTERNAL_CAREER_SITE/jobs
+failed workday:volarisgroup.wd3/volaris: HTTP 429 from https://volarisgroup.wd3.myworkdayjobs.com/wday/cxs/volarisgroup/Volaris/jobs
+failed workday:vst.wd5/luminant_careers: HTTP 429 from https://vst.wd5.myworkdayjobs.com/wday/cxs/vst/luminant_careers/jobs
+failed workday:waynefarms.wd1/waynefarms: HTTP 429 from https://waynefarms.wd1.myworkdayjobs.com/wday/cxs/waynefarms/WayneFarms/jobs
+failed workday:wfu.wd1/staff_career_website_live: HTTP 429 from https://wfu.wd1.myworkdayjobs.com/wday/cxs/wfu/Staff_Career_Website_live/jobs
+failed workday:wgu.wd5/external: HTTP 429 from https://wgu.wd5.myworkdayjobs.com/wday/cxs/wgu/External/jobs
+failed workday:wisconsin.wd1/uw_comprehensives: HTTP 429 from https://wisconsin.wd1.myworkdayjobs.com/wday/cxs/wisconsin/UW_Comprehensives/jobs
+failed workday:wonder.wd1/wg: HTTP 429 from https://wonder.wd1.myworkdayjobs.com/wday/cxs/wonder/WG/jobs
+failed workday:wsecu.wd5/wsecu: HTTP 429 from https://wsecu.wd5.myworkdayjobs.com/wday/cxs/wsecu/WSECU/jobs
+failed workday:zoom.wd5/zoom: HTTP 429 from https://zoom.wd5.myworkdayjobs.com/wday/cxs/zoom/Zoom/jobs
+failed workday:zuehlke.wd3/zuhlke-careers: HTTP 429 from https://zuehlke.wd3.myworkdayjobs.com/wday/cxs/zuehlke/Zuhlke-Careers/jobs
+sponsors:
+  GB register: 125663 entries, published 2026-12-24
+  NL register: 13128 entries, published not stated
+  uk_register_names: 125408
+  nl_register_names: 13119
+  registry_size: 21742
+  matched_uk: 1833
+  matched_nl: 692
+  discovered_uk: 0
+  discovered_nl: 0
+{'candidates': 200, 'triaged': 200, 'waiting': 0, 'forms_read': 3, 'knockouts': 724}
+{'candidates': 30, 'written': 1, 'waiting': 29, 'refused': [], 'total': 69}
+provider gemini-flash failed: https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent HTTP 401: {
+  "error": {
+    "code": 401,
+    "message": "API key not valid. Please pass a valid API key.",
+    "status": "UNAUTHENTICATED",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google
+provider groq-qwen failed: rate limited: https://api.groq.com/openai/v1/chat/completions retry-after None: {"error":{"message":"Request too large for model `qwen/qwen3.8-27b` in organization `org_01kt18m404fzpa1n3kvg5zncfq` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 
+europe: 4503 jobs in view (9929 published); classes: APPLY NOW 210, REVIEW / CLARIFY 2485, SKIP 1604, TECHNICAL STRETCH 204
+shown: 2180; written: /app/data/shortlist_europe.md
+labels: 104 jobs labelled; 15 of them are in the Europe view now (89 closed, outside Europe or dropped by S0)
+precision of shown jobs: 4 relevant of 5 shown and labelled
+recall of relevant jobs: 4 shown of 5 labelled apply or maybe
+top 10 by score: 4 relevant of 5 labelled (Precision@10 needs 10 labelled)
+eligibility errors: 0
+  relevant but not shown: Revenue Operations at Youtrust (SKIP, score 0.03)
+  shown but labelled no: Senior Director, Platform Experience at Flagship Pioneering, Inc. (REVIEW / CLARIFY, score 0.33)
+only 15 labelled jobs in view: these are counts, not accuracy. 30 or more are needed.
