@@ -15,6 +15,7 @@ from jobcopilot import config
 from jobcopilot.collect.common import _COUNTRIES as _COUNTRY_NAMES
 from jobcopilot.collect.common import country_from_location, country_iso
 from jobcopilot.enrich.location import location_to_country
+from jobcopilot.models import role_key
 from jobcopilot.shortlist.rules import CLASS_ORDER, LEVEL_ORDER, APPLY_NOW, REVIEW, Rules, assess
 
 OUT_NAME = "shortlist_europe.md"
@@ -125,17 +126,20 @@ def europe_member():
     return lambda job: bool(europe_place(job.country, job.location_raw, job.remote, europe, region))
 
 
-MARKETS = ("europe", "india", "english", "remote", "all")
+MARKETS = ("europe", "india", "english", "remote", "all", "separate")
 
 
 def market_jobs(jobs: list[dict], market: str) -> list[dict]:
     """The jobs of one view, each with `country` set to its place in the view.
     europe: a Europe market or a remote role open to it. india: preferences markets.india (slice T.4: before it,
     India jobs were in no view). english: preferences markets.english_speaking.
-    remote: remote roles with no country that Europe can take. all: every one of these."""
+    remote: remote roles with no country that Europe can take. all: every one of these.
+    Markets the owner keeps apart (preferences apply_queue.separate_markets, the US) are in none of them but
+    `separate`; `every` is all of them together, for the apply queue, which writes its own section for each."""
     prefs = config.preferences()
     europe = set(prefs["markets"]["europe"])
     english = {str(c).upper() for c in prefs["markets"].get("english_speaking") or []}
+    apart = config.separate_markets(prefs)
     india = india_markets(prefs)
     region = region_pattern((prefs.get("remote") or {}).get("accept_region_terms") or [])
     out = []
@@ -147,7 +151,9 @@ def market_jobs(jobs: list[dict], market: str) -> list[dict]:
             place = country
         if not place:
             continue
-        keep = (market == "all" or (market == "europe" and (place in europe or place == REMOTE))
+        if market != "every" and (place in apart) != (market == "separate"):
+            continue
+        keep = (market in ("all", "every", "separate") or (market == "europe" and (place in europe or place == REMOTE))
                 or (market == "india" and place in india)
                 or (market == "english" and place in english) or (market == "remote" and place == REMOTE))
         if keep:
@@ -225,7 +231,7 @@ def _merge_same_role(pairs: list) -> list:
     seen: dict[tuple, list] = {}
     rows: list[list] = []
     for j, a in pairs:
-        key = (re.sub(r"[^a-z0-9]", "", (j.get("company") or "").lower()), (j.get("title") or "").strip().lower())
+        key = role_key(j.get("company") or "", j.get("title") or "")
         if key in seen:
             seen[key][2] += 1
             continue
@@ -241,7 +247,7 @@ def view(jobs: list[dict], *, rules: Rules | None = None, market: str = "europe"
     rules = rules or Rules(profile, config.portfolio())
     owner = config.eligibility_status()
     assume = config.eligibility_assumption()
-    pool = market_jobs(jobs, market if market in MARKETS else "europe")
+    pool = market_jobs(jobs, market if market in (*MARKETS, "every") else "europe")
     assessed = []
     for j in pool:
         status = owner.get(j["country"], "unknown")
@@ -259,11 +265,15 @@ def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), 
          boost: dict[str, float] | None = None) -> list:
     """Rows to show, best first: (job, assessment, extra locations). REVIEW needs the review_min score.
     `boost` is what the owner's own decisions and labels add to or take from a job (match/learn.py): it only
-    reorders rows inside a class, it never shows or hides one. No cap unless thresholds.max_shown is a number."""
+    reorders rows inside a class, it never shows or hides one. No cap unless thresholds.max_shown is a number.
+    A role has one class in one country: when one copy of it is APPLY NOW, its other copies there (a feed's cut
+    text, a second posting) are not listed again as REVIEW."""
     boost = boost or {}
+    role = lambda j: (*role_key(j.get("company") or "", j.get("title") or ""), j.get("country") or "")   # noqa: E731
+    best = {role(j) for j, a in assessed if a.klass == APPLY_NOW and j.get("id") not in hidden}
     picked = [(j, a) for j, a in assessed
               if a.klass in classes and j.get("id") not in hidden and (not country or j.get("country") == country)
-              and (a.klass != REVIEW or a.desired_score >= rules.review_min)]
+              and (a.klass != REVIEW or (a.desired_score >= rules.review_min and role(j) not in best))]
     picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], LEVEL_ORDER.get(p[1].level, 1),
                                -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
     out = _merge_same_role(picked)

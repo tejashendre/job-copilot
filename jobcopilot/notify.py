@@ -102,8 +102,7 @@ def digest(data_dir: Path, today: str) -> str:
                 if d:
                     boost[j["id"]] = d
     events = store.read_events(store.events_path())
-    decisions = store.latest_decisions(events)
-    hidden = {job_id for job_id, action in decisions.items() if action in ("applied", "skipped")}
+    hidden = store.hidden_jobs([j for j, _ in view["assessed"]], events, store.read_labels(store.labels_path()))
     rows = sb.rows(view["assessed"], view["rules"], boost=boost, hidden=hidden)
     watch = watchlist.load(data_dir)
     new = [(j, a) for j, a, _ in rows if str(j.get("first_seen") or "")[:10] == today]
@@ -130,7 +129,7 @@ def digest(data_dir: Path, today: str) -> str:
             link = f"{site}/jobs/{quote(j['id'], safe='')}/pack?" + urlencode({"back": daily.SHORTLIST_PATH})
         lines.append(f"- {a.klass}{mark}: {j.get('title')} at {j.get('company')} ({j.get('country')}) {link}")
     # follow-ups due today from the reach plan (day 5 and day 12): a reminder to the owner, nothing is sent
-    due = followup.due_today(events, decisions, local_day) if local_day else []
+    due = followup.due_today(events, store.latest_decisions(events), local_day) if local_day else []
     if due:
         lines.append(f"Follow-ups due today ({len(due)}), drafts only, you send them:")
         lines += [f"- {r['title']} at {r['company']} (applied {r['on']}, day {r['days']})" for r in due[:12]]

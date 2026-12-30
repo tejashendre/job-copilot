@@ -256,3 +256,49 @@ def test_an_entry_level_ai_deployment_role_needs_only_the_review_line(rules):
     assert senior.klass == REVIEW                                     # a senior level never takes this path
     unknown = assess(job(title="Deployment Strategist I", description=short, years_asked=2), rules, "unknown")
     assert unknown.klass != APPLY_NOW                                 # eligibility still comes first
+
+
+# Faults found on a live list, 30 Dec 2026.
+
+def test_a_market_kept_apart_is_not_apply_now_without_a_route(rules):
+    us = assess(job(country="US"), rules, "needs_sponsorship")
+    assert us.klass == REVIEW and any("kept apart" in r for r in us.reasons)
+    assert assess(job(country="US", visa="OPEN"), rules, "needs_sponsorship").klass == APPLY_NOW
+    assert assess(job(country="CA"), rules, "needs_sponsorship").klass == APPLY_NOW
+
+
+def test_the_stored_score_is_the_score_shown(rules):
+    cut = job(description="We are a company with a long introduction.", fit_score=0.6)
+    a = assess(cut, rules, "confirmed_right_to_work")
+    assert a.desired_score == 0.6 and a.klass == APPLY_NOW and "longer stored text" in a.reasons[0]
+
+
+def test_ai_triage_no_and_apply_now_are_never_shown_together(rules):
+    a = assess(job(ai_verdict="no"), rules, "confirmed_right_to_work")
+    assert a.klass == REVIEW and any("hard requirement" in q for q in a.questions)
+    assert assess(job(ai_verdict="maybe"), rules, "confirmed_right_to_work").klass == APPLY_NOW
+
+
+def test_a_role_has_one_class_in_one_country():
+    jobs = [job(id="board", company="examplerobotics", title="AI Solutions Engineer (f/m/d)"),
+            job(id="feed", company="Example Robotics SE", title="AI Solutions Engineer", description=CUSTOMER[:90], fit_score=0.26)]
+    v = sb.view(jobs)
+    assert {a.klass for _, a in v["assessed"]} == {APPLY_NOW, REVIEW}
+    assert [(j["id"], extra) for j, _, extra in sb.rows(v["assessed"], v["rules"])] == [("board", 0)]
+    assert sb.rows(v["assessed"], v["rules"], classes=(REVIEW,)) == []
+
+
+def test_a_role_applied_to_does_not_come_back_under_another_id():
+    from jobcopilot.site import store
+
+    jobs = [job(id="feed", company="Example Robotics SE", title="AI Solutions Engineer"),
+            job(id="paris", company="examplerobotics", title="AI Solutions Engineer (f/m/d)", country="FR"),
+            job(id="other", company="Example Robotics SE", title="Data Analyst"),
+            job(id="refused", title="Consultant"), job(id="refused_twin", title="Consultant"),
+            job(id="refused_fr", title="Consultant", country="FR")]
+    events = [{"type": "applied", "job_id": "closed", "payload": {"company": "examplerobotics", "title": "AI Solutions Engineer (f/m/d)"}},
+              {"type": "skipped", "job_id": "refused", "payload": {}}]
+    assert store.hidden_jobs(jobs, events, {}) == {"closed", "feed", "paris", "refused", "refused_twin"}
+    # an application taken back (saved afterwards) hides nothing
+    undone = events[:1] + [{"type": "saved", "job_id": "closed", "payload": {}}]
+    assert store.hidden_jobs(jobs, undone, {}) == set()

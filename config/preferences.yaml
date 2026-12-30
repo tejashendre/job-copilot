@@ -61,6 +61,7 @@ apply_queue:
   # Markets listed in their own file and section of the apply queue (shortlist/queue.py), apart from the main
   # "outside India" list: still collected, scored and shown, and their requirements still teach the ranking.
   # Owner, 9 Dec 2026: US roles are very hard to get under today's visa policy; keep them, but separately.
+  # On the site they are only in the "Kept apart" tab, and without an open visa route never APPLY NOW.
   separate_markets: [US]
   separate_top: 50               # rows of each separate market in apply_queue.md; the full list is in its own file
   # Slice Q.3: every job in apply_queue.md and every APPLY NOW job gets data/jd/<id>.md (the whole posting) on the

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from jobcopilot import config
-from jobcopilot.models import Event, Job
+from jobcopilot.models import Event, Job, role_key
 
 DECISIONS = {"applied": "applied", "saved": "saved", "skipped": "skipped"}
 VISA_ORDER = {"OPEN": 0, "CHECK": 1, "CLOSED": 2, "": 3}
@@ -115,6 +115,33 @@ def latest_decisions(events: list[dict]) -> dict[str, str]:
     for e in events:
         if e.get("type") in DECISIONS and e.get("job_id"):
             out[e["job_id"]] = e["type"]
+    return out
+
+
+def hidden_jobs(jobs: list[dict], events: list[dict], labels: dict[str, dict]) -> set[str]:
+    """Ids the shortlist, the apply queue and the digest leave out: every job applied to, skipped or labelled "no",
+    and the same role under another id. A role applied to is gone everywhere, as on the first page (today_page),
+    also when the posting it was made on has closed: the event keeps its title and employer. A role refused is
+    gone in that country only, because the reason may have been the place."""
+    decided = latest_decisions(events)
+    out = {jid for jid, d in decided.items() if d in ("applied", "skipped")}
+    refused = {jid for jid, d in decided.items() if d == "skipped"}
+    refused |= {jid for jid, row in labels.items() if row.get("label") == "no"}
+    out |= refused
+    applied_roles = {role_key((e.get("payload") or {}).get("company") or "", (e.get("payload") or {}).get("title") or "")
+                     for e in events if e.get("type") == "applied" and decided.get(e.get("job_id")) == "applied"}
+    refused_roles = set()
+    keys = {}
+    for j in jobs:
+        key = keys[j.get("id")] = role_key(j.get("company") or "", j.get("title") or "")
+        if decided.get(j.get("id")) == "applied":
+            applied_roles.add(key)
+        elif j.get("id") in refused:
+            refused_roles.add((key, j.get("country") or ""))
+    applied_roles = {k for k in applied_roles if all(k)}   # an old event without a title names no role
+    kept = {jid for jid, d in decided.items() if d == "saved"}
+    out |= {j["id"] for j in jobs if j.get("id") and j["id"] not in kept
+            and (keys[j["id"]] in applied_roles or (keys[j["id"]], j.get("country") or "") in refused_roles)}
     return out
 
 

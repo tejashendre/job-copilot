@@ -73,17 +73,22 @@ How to use this file (for the assistant reading it):
 """
 
 
-def hidden_ids(events_path: Path | None, labels_path: Path | None) -> set[str]:
-    """Jobs the owner applied to or skipped (last decision), or labelled "no"."""
+def hidden_ids(events_path: Path | None, labels_path: Path | None, jobs: list[dict] | None = None) -> set[str]:
+    """Jobs the owner applied to or skipped (last decision), or labelled "no", and with `jobs` the same roles
+    under another id (site/store.py hidden_jobs)."""
     from jobcopilot.site import store
 
-    out: set[str] = set()
-    if events_path and events_path.exists():
-        out |= {jid for jid, d in store.latest_decisions(store.read_events(events_path)).items()
-                if d in ("applied", "skipped")}
-    if labels_path and labels_path.exists():
-        out |= {jid for jid, row in store.read_labels(labels_path).items() if row.get("label") == "no"}
-    return out
+    events = store.read_events(events_path) if events_path and events_path.exists() else []
+    labels = store.read_labels(labels_path) if labels_path and labels_path.exists() else {}
+    return store.hidden_jobs(jobs or [], events, labels)
+
+
+def with_triage(jobs: list[dict], data_dir: Path) -> list[dict]:
+    """The jobs with the AI triage verdict where there is one, so the queue and the site give one class."""
+    from jobcopilot.site import store
+
+    triage = store.load_sidecar("s2.jsonl", data_dir)
+    return [dict(j, ai_verdict=triage[j["id"]].get("verdict", "")) if j.get("id") in triage else j for j in jobs]
 
 
 def tier_of(a) -> str:
@@ -121,8 +126,7 @@ def remote_answer(place: str) -> str:
 
 def separate_markets() -> list[str]:
     """Markets with their own file and section (config/preferences.yaml apply_queue.separate_markets)."""
-    cfg = config.preferences().get("apply_queue") or {}
-    return [str(c).upper() for c in cfg.get("separate_markets") or []]
+    return sorted(config.separate_markets())
 
 
 def separate_top() -> int:
@@ -154,7 +158,7 @@ def build(jobs: list[dict], hidden: set[str] | None = None, registers=None, text
     """`registers`: registry.sponsors.Registers, the saved UK and NL sponsor registers, or None.
     `texts`: job id -> full posting text (data/job_texts.jsonl); a job without one keeps its own description."""
     texts = texts or {}
-    v = view(jobs, market="all")
+    v = view(jobs, market="every")
     india = india_markets()
     apart = separate_markets()
     shown = rows(v["assessed"], v["rules"], hidden=frozenset(hidden or ()))
@@ -338,8 +342,8 @@ def write(data_dir: Path, *, today: str = "", events: Path | None = None, labels
     from jobcopilot.shortlist import fulltext
 
     regs = Registers.load(registers or data_dir / SNAPSHOT_NAME)
-    jobs = read_jobs(data_dir / "site_jobs.jsonl")
-    hidden = hidden_ids(events, labels)
+    jobs = with_triage(read_jobs(data_dir / "site_jobs.jsonl"), data_dir)
+    hidden = hidden_ids(events, labels, jobs)
     closed = {i for i, r in fulltext.load(data_dir / TEXTS_NAME).items() if r.get("closed")}
     texts = read_texts(data_dir / TEXTS_NAME)
     q = build(jobs, hidden | closed, regs, texts)

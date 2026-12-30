@@ -22,6 +22,12 @@ def preferences() -> dict:
     return load_yaml("preferences.yaml")
 
 
+def separate_markets(prefs: dict | None = None) -> set[str]:
+    """Markets kept apart from every other list (preferences apply_queue.separate_markets), as ISO codes."""
+    cfg = (prefs or preferences()).get("apply_queue") or {}
+    return {str(c).upper() for c in cfg.get("separate_markets") or []}
+
+
 def visa_rules() -> list[dict]:
     rules = load_yaml("visa_rules.yaml").get("rules", [])
     for rule in rules:
