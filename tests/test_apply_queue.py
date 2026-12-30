@@ -158,3 +158,60 @@ def test_licence_evidence_is_shown_and_licensed_employers_go_first(tmp_path, mon
     main = (tmp_path / queue.QUEUE_NAME).read_text(encoding="utf-8")
     assert 'found on the UK register of licensed sponsors (workers) as "Monzo Bank Ltd" (London, route Skilled Worker)' in main
     assert "not that it will for this role: still ask" in main and "published 2026-12-08" in main
+
+
+def test_a_language_found_only_in_the_whole_posting_moves_apply_now_to_review(tmp_path, monkeypatch):
+    jobs = [job(id="de", company="D", visa="OPEN"), job(id="ok", company="K", visa="OPEN"),
+            job(id="in", company="I", country="IN", location_raw="Pune, India")]
+    _setup(tmp_path, monkeypatch, jobs)
+    q = queue.build(jobs, texts={"de": CUSTOMER + "\nFluent German required.", "ok": CUSTOMER + "\nGerman is a plus."})
+    got = {i["id"]: i for i in q["abroad"]}
+    assert got["ok"]["tier"] == queue.TIER_APPLY and got["de"]["tier"] == queue.TIER_ROUTE
+    assert any("de required at fluent level" in g for g in got["de"]["gaps"])
+    assert [i["id"] for i in q["abroad"]] == ["ok", "de"] and q["india"][0]["tier"] == queue.TIER_APPLY
+
+
+def test_an_entry_level_first_family_role_leads_the_list_abroad(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, [
+        job(id="other", company="O", title="Junior Implementation Consultant", visa="OPEN"),
+        job(id="target", company="T", title="Associate AI Deployment Strategist", visa="OPEN",
+            description="Work with clients on AI deployment: build prototypes and demos and drive adoption.")])
+    assert [i["id"] for i in queue.write(tmp_path)["abroad"]] == ["target", "other"]
+
+
+def _today(tmp_path, monkeypatch, jobs, texts, applied=()):
+    _setup(tmp_path, monkeypatch, jobs)
+    monkeypatch.setattr(config, "eligibility_apply_when_silent", lambda: True)
+    prefs = config.preferences()
+    prefs = {**prefs, "apply_queue": {**prefs["apply_queue"], "applied_employers": list(applied)}}
+    monkeypatch.setattr(config, "preferences", lambda: prefs)
+    (tmp_path / queue.TEXTS_NAME).write_text("\n".join(json.dumps({"id": k, "text": v}) for k, v in texts.items()), encoding="utf-8")
+    q = queue.write(tmp_path, today="2026-12-30")
+    return q, (tmp_path / queue.TODAY_NAME).read_text(encoding="utf-8")
+
+
+def test_the_short_list_holds_only_jobs_ready_to_apply_to(tmp_path, monkeypatch):
+    ids = {"good": "", "india": "", "old": "\n- 4+ years in consulting", "coder": "\nComputer Science degree, strong Python, TypeScript, ship code.",
+           "refuse": "\nBased in Germany with the right to work here.", "applied": ""}
+    jobs = [job(id=k, company="Example Robotics SE" if k == "applied" else k, country="IN" if k == "india" else "DE") for k in ids]
+    jobs.append(job(id="cut", company="cut", description=CUSTOMER))
+    texts = {k: CUSTOMER + v + "\nEND OF POSTING " + k for k, v in ids.items()}
+    texts.pop("cut", None)
+    q, text = _today(tmp_path, monkeypatch, jobs, texts, applied=["Example Robotics"])
+    listed = {m: [i["id"] for i in x] for m, x in queue.today_jobs(
+        {**q, "abroad": [i for i in q["abroad"] if i["id"] != "cut"]}, 10).items()}
+    assert listed == {"Europe": ["good"], "India": ["india"]}
+    assert "END OF POSTING good" in text and "END OF POSTING india" in text
+    assert "Never submit an application" in text and "\u2014" not in text
+    refused = next(i for i in q["abroad"] if i["id"] == "refuse")
+    assert refused["posting_refuses"] and refused["class"] == "REVIEW / CLARIFY"
+    assert {"old", "coder", "applied"} <= {i["id"] for i in q["abroad"]}     # still in the long list
+
+
+def test_the_short_list_takes_target_titles_first_and_two_per_employer(tmp_path, monkeypatch):
+    early = "\n- 1-2 years in consulting"
+    jobs = [job(id="ba", company="B", title="Junior Business Analyst")] + [
+        job(id=f"t{n}", company="T GmbH", title=t) for n, t in enumerate(("Solutions Consultant", "Implementation Consultant", "Deployment Strategist"))]
+    q, _ = _today(tmp_path, monkeypatch, jobs, {j["id"]: CUSTOMER + early for j in jobs})
+    ids = [i["id"] for i in queue.today_jobs(q, 10)["Europe"]]
+    assert len(ids) == 3 and ids[-1] == "ba"

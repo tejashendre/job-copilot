@@ -650,7 +650,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         from jobcopilot.shortlist import queue as aq
 
-        names = {aq.QUEUE_NAME, aq.ABROAD_NAME, aq.REVIEW_NAME} | {aq.file_name(m) for m in aq.separate_markets()}
+        names = {aq.TODAY_NAME, aq.QUEUE_NAME, aq.ABROAD_NAME, aq.REVIEW_NAME} | {aq.file_name(m) for m in aq.separate_markets()}
         if name not in names and not (name.startswith(aq.JD_DIR + "/") and name.endswith(".md")):
             raise HTTPException(status_code=404)
 

@@ -40,7 +40,8 @@ class SiteSet:
     description cut to SITE_DESCRIPTION_LIMIT, so the input jobs are not changed."""
 
     def __init__(self, max_jobs: int, max_jobs_europe: int = 0, in_europe=None, max_jobs_fit: int = 0,
-                 min_fit: float = 0.0, max_jobs_india: int = 0, in_india=None, max_jobs_family: int = 0):
+                 min_fit: float = 0.0, max_jobs_india: int = 0, in_india=None, max_jobs_family: int = 0,
+                 max_jobs_target: int = 0, target_families: tuple = (), max_jobs_separate: int = 0, in_separate=None):
         """Three lists, published as one file:
         the global list (`max_jobs` by visa then S1, as before);
         the fit list (`max_jobs_fit` by Job.fit_score over every market, so any market view is a filter);
@@ -51,7 +52,10 @@ class SiteSet:
         A job under `min_fit` never enters the fit list or the market reserves.
         The family reserves (slice F.2): the best `max_jobs_family` by visa then S1 for each primary family
         (F1 to F9) and for REVIEW, passed to add(); fit is not used, because fit_score measures only the AI
-        desired work and so ranks a research or analytics role at 0 (18 Nov 2026: 13 F8 jobs published)."""
+        desired work and so ranks a research or analytics role at 0 (18 Nov 2026: 13 F8 jobs published).
+        The target families (`target_families`) have a larger reserve, `max_jobs_target`, by fit.
+        A job `in_separate(job)` accepts (a market kept apart) competes only for `max_jobs_separate` places of its own.
+        In every list but the global one a senior or executive title comes last."""
         self.max_jobs = max_jobs
         self.picked: list[Job] = []
         self.in_europe = in_europe if max_jobs_europe > 0 else None
@@ -67,20 +71,46 @@ class SiteSet:
         self.india_seen = 0
         self.max_jobs_family = max(0, max_jobs_family)
         self.picked_family: dict[str, list[Job]] = {}
+        self.max_jobs_target = max(0, max_jobs_target)
+        self.target_families = frozenset(target_families) if self.max_jobs_target else frozenset()
+        self.in_separate = in_separate if max_jobs_separate > 0 else None
+        self.max_jobs_separate = max_jobs_separate
+        self.picked_separate: list[Job] = []
 
     @staticmethod
     def order(job: Job) -> tuple:
         return VISA_ORDER.get(job.visa, 2), -job.s1_score, job.id
 
+    @staticmethod
+    def senior(job: Job) -> bool:
+        return job.seniority in ("senior", "executive")
+
     def by_fit(self, job: Job) -> tuple:
-        return (-job.fit_score, *self.order(job))
+        return (self.senior(job), -job.fit_score, *self.order(job))
+
+    def by_family(self, job: Job) -> tuple:
+        return (self.senior(job), *self.order(job))
+
+    def by_route(self, job: Job) -> tuple:
+        return (VISA_ORDER.get(job.visa, 2), *self.by_fit(job))
+
+    def _family_list(self, code: str) -> tuple:
+        """(size, order) of one family's reserve."""
+        return (self.max_jobs_target, self.by_fit) if code in self.target_families else (self.max_jobs_family, self.by_family)
 
     def add(self, job: Job, family: str = "") -> None:
         if job.status != Status.LIVE.value or not job.s0_pass or job.visa == Visa.CLOSED.value or self.max_jobs <= 0:
             return
         slim = replace(job, description=job.description[:SITE_DESCRIPTION_LIMIT])
-        self.picked.append(slim)
         fits = job.fit_score >= self.min_fit and job.fit_score > 0
+        if self.in_separate is not None and self.in_separate(job):
+            if fits or job.visa == Visa.OPEN.value:
+                self.picked_separate.append(slim)
+            if len(self.picked_separate) >= 2 * self.max_jobs_separate:
+                self.picked_separate.sort(key=self.by_route)
+                del self.picked_separate[self.max_jobs_separate:]
+            return
+        self.picked.append(slim)
         if self.max_jobs_fit and fits:
             self.picked_fit.append(slim)
         if self.in_europe is not None and self.in_europe(job):
@@ -91,12 +121,13 @@ class SiteSet:
             self.india_seen += 1
             if fits:
                 self.picked_india.append(slim)
-        if self.max_jobs_family and family:
+        size, order = self._family_list(family)
+        if size and family:
             bucket = self.picked_family.setdefault(family, [])
             bucket.append(slim)
-            if len(bucket) >= 2 * self.max_jobs_family:
-                bucket.sort(key=self.order)
-                del bucket[self.max_jobs_family:]
+            if len(bucket) >= 2 * size:
+                bucket.sort(key=order)
+                del bucket[size:]
         if (len(self.picked) >= 2 * self.max_jobs or len(self.picked_europe) >= 2 * max(self.max_jobs_europe, 1)
                 or len(self.picked_fit) >= 2 * max(self.max_jobs_fit, 1)
                 or len(self.picked_india) >= 2 * max(self.max_jobs_india, 1)):
@@ -111,9 +142,12 @@ class SiteSet:
         del self.picked_fit[self.max_jobs_fit:]
         self.picked_india.sort(key=self.by_fit)
         del self.picked_india[self.max_jobs_india:]
-        for bucket in self.picked_family.values():
-            bucket.sort(key=self.order)
-            del bucket[self.max_jobs_family:]
+        for code, bucket in self.picked_family.items():
+            size, order = self._family_list(code)
+            bucket.sort(key=order)
+            del bucket[size:]
+        self.picked_separate.sort(key=self.by_route)
+        del self.picked_separate[self.max_jobs_separate:]
 
     def jobs(self) -> list[Job]:
         """Best first: the global list, plus the fit-list and reserve jobs it does not already hold."""
@@ -121,7 +155,7 @@ class SiteSet:
         seen = {j.id for j in self.picked}
         extra = []
         family = [j for code in sorted(self.picked_family) for j in self.picked_family[code]]
-        for j in self.picked_fit + self.picked_europe + self.picked_india + family:
+        for j in self.picked_fit + self.picked_europe + self.picked_india + family + self.picked_separate:
             if j.id not in seen:
                 seen.add(j.id)
                 extra.append(j)
@@ -167,17 +201,23 @@ def max_jobs_from_config() -> int:
 
 
 def reserves_from_config() -> dict:
-    """Keyword arguments for SiteSet from preferences.yaml site.max_jobs_europe, max_jobs_india, max_jobs_fit and
-    max_jobs_family."""
+    """Keyword arguments for SiteSet from preferences.yaml site.max_jobs_europe, max_jobs_india, max_jobs_fit,
+    max_jobs_family, max_jobs_target and max_jobs_separate."""
     from jobcopilot import config
     from jobcopilot.shortlist.build import europe_member, india_member
     site = config.preferences().get("site") or {}
+    from jobcopilot.match import families
+    from jobcopilot.shortlist.build import job_country
+    apart = config.separate_markets()
     europe = int(site.get("max_jobs_europe", 0))
     india = int(site.get("max_jobs_india", 0))
     return {"max_jobs_europe": europe, "in_europe": europe_member() if europe > 0 else None,
             "max_jobs_fit": int(site.get("max_jobs_fit", 0)),
             "max_jobs_india": india, "in_india": india_member() if india > 0 else None,
-            "max_jobs_family": int(site.get("max_jobs_family", 0))}
+            "max_jobs_family": int(site.get("max_jobs_family", 0)),
+            "max_jobs_target": int(site.get("max_jobs_target", 0)), "target_families": families.rules().target_families,
+            "max_jobs_separate": int(site.get("max_jobs_separate", 0)) if apart else 0,
+            "in_separate": lambda job: job_country({"country": job.country, "location_raw": job.location_raw}) in apart}
 
 
 def write_site_jobs(data_dir: Path, jobs: list[Job], max_jobs: int) -> int:

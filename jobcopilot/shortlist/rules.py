@@ -4,7 +4,10 @@ Order of the class decision (first match wins):
   SKIP            visa route CLOSED on the posting; cold-sales wording; too few desired responsibilities
   TECHNICAL STRETCH  technical core is the job (several hits in target_profile.technical_core)
   REVIEW / CLARIFY   eligibility not confirmed for the market; a form knockout question; medium match
-  APPLY NOW       strong desired-work match and eligibility confirmed (or a sponsorship route is open)
+  APPLY NOW       the title names a kind of role the owner wants (config/role_families.yaml apply_gate), a strong
+                  desired-work match, and eligibility confirmed (or a sponsorship route is open)
+A title outside the families (quota sales, engineering management), a student job, or a title that asks for a language
+the owner does not speak is SKIP; so is a posting whose title and duties both name no family and that scores low.
 
 Soft requirements (years, degrees, preferred tools, language levels above the owner's) never reach
 this file as drops: they are listed as questions or gaps only.
@@ -20,6 +23,7 @@ REVIEW = "REVIEW / CLARIFY"
 STRETCH = "TECHNICAL STRETCH"
 SKIP = "SKIP"
 CLASS_ORDER = {APPLY_NOW: 0, REVIEW: 1, STRETCH: 2, SKIP: 3}
+CODING_HEAVY = 3   # this many kinds of coding demand: listed after the other roles of its level, with a question
 LEVEL_ORDER = {"early-career": 0, "": 1, "unstated": 1, "senior": 2}   # inside a class: entry-level roles first
 
 
@@ -45,6 +49,9 @@ class Assessment:
     level: str = ""                 # early-career | senior | unstated (match/families.py level_of_job)
     work_answer: str = ""           # the owner's right-to-work sentence from config/eligibility.yaml, if recorded
     posting_refuses: bool = False   # the visa engine quoted a phrase ruling sponsorship out (negative signal)
+    target: bool = False            # a clear title of a target family (families.apply_kind)
+    coding: int = 0                 # kinds of hands-on coding demand named (enrich/requirements.coding_asked)
+    first_target: bool = False      # early-career, and the title names the owner's first family (listed first)
 
 
 class Rules:
@@ -73,6 +80,8 @@ class Rules:
 
         self.apply_silent = _config.eligibility_apply_when_silent()
         self.visa_signals = SignalMatcher(_config.visa_signals())
+        from jobcopilot.match.s0 import S0Rules
+        self.s0 = S0Rules()                       # the owner's languages and the student-job switch
         self.apart = _config.separate_markets()   # markets kept apart: never APPLY NOW without an open route
         cap = th.get("max_shown")
         self.max_shown = None if cap is None else int(cap)  # None: no cap
@@ -200,8 +209,21 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     project, limit, evidence = pick_project(rules, matched)
     uncovered = sorted(g for g in matched if not any(g in (i.get("covers") or []) for i in rules.portfolio))
 
+    from jobcopilot.enrich.requirements import title_languages
+    from jobcopilot.enrich.seniority import seniority_from_title
+    from jobcopilot.match import families
+    fr = families.rules()
+    fam = families.classify(title, job.get("description") or "", seniority=job.get("seniority") or "",
+                            years=job.get("years_asked"), r=fr)
+    kind, named = families.apply_kind(title, fam, fr)
+    langs = job.get("languages_required") or []
+    # Read from the title here too: a job published by an earlier run carries what that run knew.
+    no_language = rules.s0.missing_language([*title_languages(title), *langs])
+    student = rules.s0.internships and seniority_from_title(title) == "intern"
+
     a = Assessment(job_id=job.get("id", ""), klass=REVIEW, desired_score=score, groups=hits,
                    tech_hits=tech, eligibility=elig, evidence=evidence, project=project, claim_limit=limit)
+    a.target = kind == "target"
     a.reasons.append(f"desired-work score {score:.2f} ({', '.join(sorted(matched)) or 'no group matched'}{'; scored on the longer stored text' if from_stored else ''})")
     if uncovered:
         a.gaps.append("posting asks for " + ", ".join(uncovered) + "; no evidence item covers it yet")
@@ -213,7 +235,6 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
             a.gaps.append(f"asks {years} years (soft requirement, never blocks; your years in this area are not in the profile)")
     if (job.get("seniority") or "") in ("senior", "executive"):
         a.gaps.append(f"title level reads {job['seniority']} (soft, never blocks; you are early-career)")
-    langs = job.get("languages_required") or []
     if langs:
         a.gaps.append("languages named: " + ", ".join(str(x) for x in langs) + " (check your level)")
     if job.get("knockout_question"):
@@ -228,6 +249,12 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     elif other:
         a.klass = SKIP
         a.reasons.append("title is another profession: " + ", ".join(sorted({o.lower() for o in other})))
+    elif no_language:
+        a.klass = SKIP
+        a.reasons.append(f"language: {no_language}")
+    elif student:
+        a.klass = SKIP
+        a.reasons.append("student or trainee job in the title")
     elif score < rules.low:
         a.klass = SKIP
         a.reasons.append(f"score below {rules.low}: few of your desired responsibilities in the posting")
@@ -237,6 +264,14 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     elif tech >= rules.tech_min:
         a.klass = STRETCH
         a.reasons.append(f"technical core: {tech} build or infrastructure terms; worth a look, not an application")
+    elif fam.primary == families.OUT:
+        a.klass = SKIP
+        a.reasons.append("title is outside your role families: " + fam.reason)
+    elif (fam.primary == families.NONE and not kind and named != "specialist" and score < rules.apply_min
+          and not families.names_role(title, fr)):
+        a.klass = SKIP
+        a.reasons.append("neither the title nor the duties name one of your role families, and few of your desired "
+                         "responsibilities are in the posting")
     elif elig == "unconfirmed":
         a.klass = REVIEW
         where = job.get("country") or "this country"
@@ -253,27 +288,35 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
             a.questions.append(f"confirm your right to work in {where} (config/eligibility.yaml)")
     elif job.get("knockout_question") and not answer:   # a recorded answer answers the knockout question
         a.klass = REVIEW
-    elif score >= rules.apply_min:
+    elif not kind:
+        a.klass = REVIEW
+        a.reasons.append("the title names a specialist product or field no evidence item covers" if named == "specialist" else
+                         "the title does not name one of your target roles; only words in the posting match")
+    elif score >= (fr.target_min if kind == "target" and fr.target_min else rules.apply_min):
         a.klass = APPLY_NOW
+        if named:
+            a.reasons.append(f"target role (title: {named})")
     else:
         a.klass = REVIEW
         a.reasons.append(f"match below the APPLY NOW line ({rules.apply_min}): read the posting before deciding")
-    from jobcopilot.match import families
-    fr = families.rules()
-    desc = job.get("description") or ""
-    fam = families.classify(title, desc, seniority=job.get("seniority") or "", years=job.get("years_asked"), r=fr)
     a.level, why_level = fam.level, fam.level_reason
     # An entry-level role whose title names the owner's first family (role_families.yaml entry_level_apply_family)
     # needs only the REVIEW line: the published description is cut at 1,500 characters, and a company introduction
     # can leave too little of the duties to clear the APPLY NOW line (a real posting, 8 Dec 2026).
     first = fr.entry_level_apply_family
-    if (first and a.klass == REVIEW and fam.primary == first and fam.title_hits.get(first) and a.level == "early-career"
+    a.first_target = bool(first and fam.primary == first and fam.title_hits.get(first) and a.level == "early-career")
+    if (a.first_target and a.klass == REVIEW
             and elig in ("eligible", "route_open", "sponsor_ask") and (answer or not job.get("knockout_question"))
             and score >= rules.review_min):
         a.klass = APPLY_NOW
         a.reasons = [r for r in a.reasons if not r.startswith("match below the APPLY NOW line")]
         a.reasons.append(f"entry-level {first} role (title: {', '.join(fam.title_hits[first])}): the REVIEW line "
                          f"({rules.review_min}) is enough")
+    from jobcopilot.enrich.requirements import coding_asked
+    # Published by a run before 30 Dec 2026: read from the cut copy. Newer runs read the whole posting.
+    a.coding = int(job["coding_asked"] or 0) if "coding_asked" in job else coding_asked(job.get("description") or "")
+    if a.coding >= CODING_HEAVY and a.klass != SKIP:
+        a.questions.append("the posting asks for hands-on software engineering: check it is work you want")
     if a.level == "senior" and a.klass == APPLY_NOW:   # soft: the job stays on the list, a human decides
         a.klass = REVIEW
         a.reasons.append(f"level reads senior ({why_level}): soft, never blocks; read the posting before applying")
@@ -286,6 +329,13 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
         a.klass = REVIEW
         a.questions.append("the AI triage read a hard requirement you do not meet: check it before applying")
         a.reasons.append("AI triage says no, so not APPLY NOW")
+    posting = (job.get("language") or "").lower()
+    below = rules.s0.below_level([*langs, *([f"{posting}:professional"] if posting else [])])
+    if below:
+        a.questions.append(f"language: {below}" + (" (the posting is written in it)" if below.startswith(posting or "?") else ""))
+        if a.klass == APPLY_NOW:
+            a.klass = REVIEW
+            a.reasons.append("language to check first, so not APPLY NOW")
     if cold_desc and a.klass != SKIP:
         a.questions.append("description mentions " + ", ".join(cold_desc) + "; check whether the job is outbound or consultative")
     if a.klass == REVIEW and elig == "unconfirmed":

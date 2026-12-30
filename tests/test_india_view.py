@@ -58,7 +58,7 @@ def test_india_reserve_publishes_india_jobs_the_global_list_left_out():
 
 def test_india_reserve_is_set_in_preferences_and_skips_indiana():
     kw = publish.reserves_from_config()
-    assert kw["max_jobs_india"] == 1000
+    assert kw["max_jobs_india"] == 2000
     member = kw["in_india"]
     assert member(_job(1, country="IN"))
     assert member(_job(2, country="", location_raw="Bengaluru, Karnataka, India"))

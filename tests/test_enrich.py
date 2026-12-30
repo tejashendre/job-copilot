@@ -48,6 +48,8 @@ def test_detect_language(text, expected):
     ("Praktikum Marketing (m/w/d)", "intern"),
     ("Stagiaire Communication", "intern"),
     ("Werkstudent Vertrieb", "intern"),
+    ("Working Student - AI Enablement", "intern"),
+    ("Apprenticeship Program Operations Manager", ""),
     ("Directeur Commercial", "executive"),
     ("Head of Growth", "executive"),
     ("VP Engineering", "executive"),
@@ -152,6 +154,14 @@ def test_fx_file_is_real_and_dated():
     ("Más de 5 años de experiencia en marketing", 5),
     ("3 years experience in Python and 7+ years of experience leading teams", 7),
     ("We were founded 10 years ago and have grown fast", None),
+    ("- 5+ years in solutions engineering or sales engineering", 5),
+    ("Requirements\n\u2022 3 to 5 years as a consultant", 3),
+    ("A senior role. Typically 5+ years in value engineering or consulting.", 5),
+    ("10 years in business and still growing", None),
+    ("- 2+ years as a Deployment Strategist OR 2+ years at a startup. (Alternatively: 5+ years in a client-facing role)", 2),
+    ("- 5+ years of experience in sales or 3+ years of experience in consulting", 3),
+    ("- 3+ years of experience with SQL or Python\n- 6+ years of experience in data", 6),
+    ("Madrid for an onboarding period of 2 years and then Stockholm", None),
     ("No experience needed", None),
     ("", None),
 ])
@@ -168,6 +178,9 @@ def test_years_asked(text, expected):
     ("Se requiere español nativo.", ["es:native"]),
     ("Spanish at B2 level", ["es:professional"]),
     ("French is a plus.", []),
+    ("An excellent communicator in both English and German (non-negotiable) - additional languages are a big plus",
+     ["de:fluent", "en:fluent"]),   # a real posting, 21 Dec 2026: the plus is about other languages
+    ("Fluent English; other languages, such as German, are a plus.", ["en:fluent"]),
     ("Allemand souhaité, un atout.", []),
     ("Englisch von Vorteil, fließend.", []),
     ("English-speaking international team", []),
@@ -340,3 +353,27 @@ def test_rupee_salaries(text, lo, hi):
 def test_a_k_after_a_full_figure_does_not_make_millions():
     s = parse_salary("Salary: $150,000-$170,000k annually", RATES, "US")
     assert (s.min, s.max) == (150000, 170000)
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Solutions Consultant (French-speaking)", ["fr:fluent"]),
+    ("Integration Engineer (French Speaker)", ["fr:fluent"]),
+    ("SAP SD Consultant with German", ["de:fluent"]),
+    ("Customer Service Representative with German and English", ["de:fluent", "en:fluent"]),
+    ("Customer Education Specialist (German/English)", ["de:fluent", "en:fluent"]),
+    ("Customer Support Agent - Turkish speaker", ["tr:fluent"]),
+    ("Mid Market Account Executive - English Speaking", ["en:fluent"]),
+    ("Business Analyst, Dutch Market", []),
+    ("Partner Manager with French clients", []),
+    ("Implementation Consultant", []),
+])
+def test_a_title_that_names_the_working_language(title, expected):
+    from jobcopilot.enrich.requirements import title_languages
+    assert title_languages(title) == expected
+
+
+def test_coding_demand_is_counted_by_kind():
+    from jobcopilot.enrich.requirements import coding_asked
+    assert coding_asked("Run discovery, configure the product and train users. Basic Python is a plus.") == 0
+    assert coding_asked("5 years of software engineering experience, a degree in Computer Science, strong Python, and you "
+                        "ship code to production codebases in TypeScript.") == 5

@@ -65,6 +65,13 @@ class Rules:
     index: dict = field(default_factory=dict)   # first word -> normalised phrases, for found_phrases()
     description_chars: int = 0        # posting characters read; 0 = all
     entry_level_apply_family: str = ""  # an early-career role of this family needs only the REVIEW line
+    target_families: tuple = ()       # apply_gate: kinds of role that reach APPLY NOW at any level but senior
+    target_min: float = 0.0           # the score a clear title of a target family needs
+    weak_titles: set = field(default_factory=set)      # title phrases that are not enough alone
+    specialist: list = field(default_factory=list)     # products that need a specialist
+    less_certain: set = field(default_factory=set)     # target-family titles that count only as "related"
+    also: list = field(default_factory=list)           # titles that count as "related" whatever the duties say
+    ai_min: int = 1                                    # AI phrases that count as "the posting names AI work"
 
     @classmethod
     def from_config(cls, raw: dict) -> "Rules":
@@ -85,6 +92,14 @@ class Rules:
                   *(f[k] for f in fams.values() for k in ("titles", "ambiguous", "duties", "priority"))]
         r.description_chars = int(raw.get("description_chars", 0) or 0)
         r.entry_level_apply_family = str(raw.get("entry_level_apply_family") or "")
+        gate = raw.get("apply_gate") or {}
+        r.target_families = tuple(str(f) for f in gate.get("target_families") or ())
+        r.target_min = float(gate.get("target_min", 0) or 0)
+        r.weak_titles = {n for _, n in _phrase_re(gate.get("not_enough_alone"))}
+        r.specialist = _phrase_re(gate.get("specialist_titles"))
+        r.less_certain = {n for _, n in _phrase_re(gate.get("less_certain"))}
+        r.also = _phrase_re(gate.get("also"))
+        r.ai_min = int(gate.get("ai_phrases_min", 1) or 1)
         for n in {n for pats in groups for _, n in pats}:
             r.index.setdefault(n.split()[0], []).append(n)
         return r
@@ -174,6 +189,41 @@ class Memo:
             return self.seen[key]
         out = self.seen[key] = classify(title, text, seniority=seniority, years=years, r=self.r).primary
         return out
+
+
+def names_role(title: str, r: Rules) -> bool:
+    """Whether the title holds an ambiguous title of a family ("customer success manager"), needing no duty beside it:
+    a posting cut short must not cost such a job its place on the REVIEW list. Titles too general alone do not count."""
+    t = normalise(title)
+    return any(f" {n} " in t for f in r.families.values() for _, n in f["ambiguous"] if n not in r.weak_titles)
+
+
+def apply_kind(title: str, fam: Family, r: Rules) -> tuple[str, str]:
+    """Whether the title names a kind of role that may reach APPLY NOW (role_families.yaml apply_gate), and the title
+    words that say so: "target" (a clear title of a target family), "related" (a target family's less certain title, or
+    another family at early-career level or with AI work in the posting), or "" (no: the posting's words alone never
+    decide). Without an apply_gate every role is "related"."""
+    if not r.target_families:
+        return "related", ""
+    t = normalise(title)
+    if any(f" {n} " in t for _, n in r.specialist):
+        return "", "specialist"
+    clear = {n for f in r.target_families for _, n in r.families[f]["titles"] + r.families[f]["priority"]}
+    clear -= r.less_certain
+    open_level = fam.level == "early-career" or fam.ai_intensity >= r.ai_min
+    related = ", ".join(p for p, n in r.also if f" {n} " in t) if open_level and fam.primary != OUT else ""
+    for code, hits in fam.title_hits.items():
+        good = [h for h in hits if " ".join(normalise(h).split()) not in r.weak_titles]
+        if not good:
+            continue
+        if code in r.target_families:
+            named = [h for h in good if " ".join(normalise(h).split()) in clear]
+            if named:
+                return "target", ", ".join(named)
+            related = related or ", ".join(good)
+        elif open_level:
+            related = related or ", ".join(good)
+    return ("related", related) if related else ("", "")
 
 
 def classify(title: str, description: str = "", *, seniority: str = "", years=None, r: Rules | None = None) -> Family:

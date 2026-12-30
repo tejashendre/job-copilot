@@ -24,6 +24,28 @@ duty_min: 3
 entry_level_apply_family: F1   # an early-career role whose title names this family reaches APPLY NOW from the REVIEW line
 description_chars: 1500
 
+# Which kinds of role may reach APPLY NOW (30 Dec 2026). The desired-work score counts words, and words such as
+# "training", "operations" and "integration" are in most postings: that day an electrician, a radar engineer and
+# account executives cleared the line, while a Deployment Strategist missed it by two points. So the title
+# has to name one of the families below; the score comes second. Any other title stays REVIEW at most.
+apply_gate:
+  target_families: [F1, F2]     # any level but senior; a clear title of these needs only target_min
+  target_min: 0.30              # a starting value, two words under the APPLY NOW line, not measured
+  # F3 to F9 count when the level reads early-career or the posting names AI work, at the usual line.
+  ai_phrases_min: 2             # distinct AI phrases in the title and posting that count as "names AI work"
+  # Too general, or not the work wanted, without a second word.
+  not_enough_alone: [analyst, consultant, coordinator, researcher, data scientist, strategy, account manager,
+    business development, support engineer, technical support engineer, product manager, product owner, operations manager]
+  # Titles of a target family that need the usual line and level like the other families.
+  less_certain: [sales engineer, technical architect, solutions architect, solution architect, customer success engineer,
+    integration engineer, integrations engineer]
+  # Counted like a title of F3 to F9, whatever the duties say.
+  also: [business analyst, support analyst]
+  # Products and fields that need a specialist, and no evidence item covers them: REVIEW, never APPLY NOW.
+  specialist_titles: [sap, s/4hana, s4/hana, hana, workday, guidewire, netsuite, temenos, dynamics 365, d365, oracle,
+    servicenow, appian, drupal, intapp, emarsys, concur, banker, investor, investment professional,
+    systems integration engineer, software integration engineer, iam integration]
+
 families:
   F1:
     name: "AI Deployment & Forward-Deployed Solutions"
@@ -32,7 +54,9 @@ families:
       ai consultant, ai transformation, applied ai, ai strategist, ai adoption, generative ai consultant, genai consultant,
       ai automation, ai enablement, ai success, ai builder, ai integration, ai operations, ai agents,
       llm solutions, generative ai solutions, genai solutions, agentic ai consultant, ai delivery,
-      ai onboarding, ai professional services]
+      ai onboarding, ai professional services, ai analyst, ai business analyst, ai project manager, ai agent builder,
+      ai and automation, automation and ai, agentic strategy, agentic operations, agent development, agent strategist,
+      workflow automation, fde, deployed engineer]
     # Explicit deployment titles take precedence over general implementation language in the same posting.
     priority_title_phrases: [llm deployment, llm implementation, genai implementation, generative ai implementation,
       gen ai implementation, copilot implementation, agent deployment]
@@ -55,8 +79,9 @@ families:
       professional services consultant, professional services, technical consultant, presales, pre sales,
       sales engineer, integration consultant, integration specialist, application consultant, functional consultant,
       erp consultant, crm consultant, salesforce consultant, value engineer, technical architect, outcomes architect,
-      technical enablement, customer enablement, technical support engineer, support engineer]
-    ambiguous_titles: [customer success manager, customer success, consultant, account manager]
+      technical enablement, customer enablement, technical support engineer, support engineer, customer engineer,
+      integration engineer, integrations engineer, solutions associate, solutions analyst, solution specialist, digital adoption, value engineering]
+    ambiguous_titles: [customer success manager, customer success, success manager, csm, consultant, account manager]
     duty_phrases: [implementation, onboarding, go live, configure, configuration, integrations, customer onboarding,
       technical discovery, proof of concept, solution design, rollout, requirements gathering, product demos,
       technical demos, customer deployments, professional services, customer implementations, presales, pre sales]
@@ -67,7 +92,7 @@ families:
     title_phrases: [strategy consultant, management consultant, strategy associate, strategy analyst, strategy manager,
       corporate strategy, business transformation, transformation consultant, transformation manager,
       transformation analyst, digital transformation, associate consultant, business consultant, strategy and
-      transformation, strategic initiatives, chief of staff, value consultant, founders associate, founder s associate]
+      transformation, strategic initiatives, chief of staff, value consultant, founders associate, founder s associate, new ventures]
     ambiguous_titles: [strategy and operations, consultant, strategy]
     duty_phrases: [strategy, strategic, recommendations, business case, operating model, transformation, market entry,
       client engagements, client engagement, executive presentations, steering, roadmap, go to market strategy,
@@ -78,7 +103,8 @@ families:
     scope: "Running and improving how the business operates: process design, operational analysis, cross-functional execution."
     title_phrases: [business operations, bizops, operations analyst, operations associate, operations specialist,
       process excellence, process improvement, continuous improvement, operational excellence, business process analyst,
-      process analyst, lean, six sigma, operations excellence, business operations associate]
+      process analyst, lean, six sigma, operations excellence, business operations associate, automation analyst,
+      automation specialist, process automation, business systems analyst]
     ambiguous_titles: [strategy and operations, business analyst, operations manager, operations lead, operations coordinator]
     duty_phrases: [process improvement, process mapping, standard operating procedures, sops, operational efficiency,
       workflow optimisation, workflow optimization, lean, six sigma, root cause, cross functional, operating rhythm,

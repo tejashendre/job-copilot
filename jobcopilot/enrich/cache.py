@@ -29,7 +29,7 @@ from jobcopilot.models import STORED_DESCRIPTION_LIMIT, Job
 
 FIELDS = ("language", "seniority", "country", "salary_min", "salary_max", "salary_currency", "salary_period",
           "salary_eur_year", "salary_source", "salary_variable_eur_year", "salary_variable_raw", "years_asked",
-          "languages_required", "skills")
+          "coding_asked", "languages_required", "skills")
 SALARY_FIELDS = tuple(f for f in FIELDS if f.startswith("salary_") and not f.startswith("salary_variable"))
 # Tier-2 boards are read once in 7 days and an unconfirmed board job closes after 8 (preferences
 # freshness.board_job_unverified_days), so an entry unused for twice the rotation belongs to a closed job.

@@ -250,7 +250,11 @@ def test_an_entry_level_ai_deployment_role_needs_only_the_review_line(rules):
     short = "Work with clients on AI deployment: build prototypes and demos and drive adoption."
     a = assess(job(title="Deployment Strategist I", description=short, years_asked=2), rules, "confirmed_right_to_work")
     assert a.klass == APPLY_NOW and a.level == "early-career"
-    assert any(r.startswith("entry-level F1") for r in a.reasons)
+    assert any(r.startswith("target role (title: deployment strategist") for r in a.reasons)
+    weak = assess(job(title="Deployment Strategist I", description="AI deployment: build prototypes, demos and pilots.", years_asked=2),
+                  rules, "confirmed_right_to_work")
+    assert rules.review_min <= weak.desired_score < 0.30 and weak.klass == APPLY_NOW
+    assert any(r.startswith("entry-level F1") for r in weak.reasons)
     assert not any(r.startswith("match below the APPLY NOW line") for r in a.reasons)
     senior = assess(job(title="Deployment Strategist II", description=short, years_asked=5), rules, "confirmed_right_to_work")
     assert senior.klass == REVIEW                                     # a senior level never takes this path
@@ -258,7 +262,19 @@ def test_an_entry_level_ai_deployment_role_needs_only_the_review_line(rules):
     assert unknown.klass != APPLY_NOW                                 # eligibility still comes first
 
 
-# Faults found on a live list, 30 Dec 2026.
+def test_an_entry_level_role_in_the_first_family_is_listed_before_a_better_scoring_other_role(rules):
+    short = "Work with clients on AI deployment: build prototypes and demos and drive adoption."
+    jobs = [job(id="other", title="Junior Implementation Consultant"),
+            job(id="target", title="Associate AI Deployment Strategist", description=short)]
+    assessed = [(j, assess(j, rules, "confirmed_right_to_work")) for j in jobs]
+    a = {j["id"]: x for j, x in assessed}
+    assert a["target"].first_target and not a["other"].first_target
+    assert a["target"].desired_score < a["other"].desired_score
+    assert [j["id"] for j, _, _ in sb.rows(assessed, rules)] == ["target", "other"]
+    assert not assess(job(title="Senior AI Deployment Strategist"), rules, "confirmed_right_to_work").first_target
+
+
+# Faults found on the live list, 30 Dec 2026.
 
 def test_a_market_kept_apart_is_not_apply_now_without_a_route(rules):
     us = assess(job(country="US"), rules, "needs_sponsorship")
@@ -302,3 +318,60 @@ def test_a_role_applied_to_does_not_come_back_under_another_id():
     # an application taken back (saved afterwards) hides nothing
     undone = events[:1] + [{"type": "saved", "job_id": "closed", "payload": {}}]
     assert store.hidden_jobs(jobs, undone, {}) == set()
+
+
+# The kind of role decides first, the words second (30 Dec 2026). Titles are from that day's live list.
+
+@pytest.mark.parametrize("title", ["Solar PV Electrician", "Mechanical Engineer - Radar", "Avionics Technician (m/f/d)",
+    "Enterprise Account Executive - Utilities", "Engineering Manager - Data Platform (m/f/d)", "Working Student - AI Enablement (f/m/d)",
+    "Solutions Consultant (Italian-speaking)", "Strategist, Agent Development (Swedish speaking)", "SAP SD Consultant with German",
+    "Customer Education Specialist (German/English)", "UX/UI Designer"])
+def test_a_wordy_posting_for_another_kind_of_job_is_skipped(rules, title):
+    assert assess(job(title=title), rules, "confirmed_right_to_work").klass == SKIP
+
+
+@pytest.mark.parametrize("title", ["Regional Key Account - Comercial", "Collections Analyst 1", "Logistics Sustainability Specialist",
+    "SAP IBP Consultant", "Workday Implementation Specialist", "Systems Integration Engineer", "Forward Deployed Banker, Paris",
+    "Product Manager", "Business Development Manager"])
+def test_words_alone_or_a_specialist_title_never_reach_apply_now(rules, title):
+    a = assess(job(title=title), rules, "confirmed_right_to_work")
+    assert a.klass == REVIEW and any("the title" in r for r in a.reasons)
+
+
+@pytest.mark.parametrize("title", ["Deployment Strategist | Remote | Europe", "Solutions Consultant, Mid-Market, Nordics",
+    "AI Transformation Consultant", "Agentic Strategy Associate", "Digital Adoption Specialist (f/m/d)", "Value Engineering (all genders)",
+    "Business Process & Automation Analyst", "Onboarding Specialist", "Integration Engineer (Client-Facing)", "AI & Analytics FDE",
+    "Business Analyst - KYC"])
+def test_the_wanted_roles_reach_apply_now(rules, title):
+    assert assess(job(title=title), rules, "confirmed_right_to_work").klass == APPLY_NOW
+
+
+def test_a_clear_target_title_needs_two_words_less_than_another_role(rules):
+    just_under = "Discovery, prototypes and demos, and onboarding."
+    target = assess(job(title="Deployment Strategist", description=just_under), rules, "confirmed_right_to_work")
+    other = assess(job(title="Business Analyst", description=just_under), rules, "confirmed_right_to_work")
+    assert 0.30 <= target.desired_score < rules.apply_min and target.klass == APPLY_NOW
+    assert other.desired_score < rules.apply_min and other.klass == REVIEW
+
+
+def test_a_language_below_the_level_asked_is_a_question_not_apply_now(rules):
+    for kw in ({"languages_required": ["de:professional"]}, {"language": "nl"}):
+        a = assess(job(**kw), rules, "confirmed_right_to_work")
+        assert a.klass == REVIEW and any(q.startswith("language: ") for q in a.questions)
+    assert assess(job(language="en", languages_required=["en:fluent", "de:basic"]), rules, "confirmed_right_to_work").klass == APPLY_NOW
+
+
+def test_a_coding_heavy_role_stays_but_comes_after_the_others_of_its_level(rules):
+    jobs = [job(id="code", title="Forward Deployed Engineer", coding_asked=4, fit_score=0.9), job(id="plain", title="Solutions Consultant")]
+    assessed = [(j, assess(j, rules, "confirmed_right_to_work")) for j in jobs]
+    assert {a.klass for _, a in assessed} == {APPLY_NOW}
+    assert [j["id"] for j, _, _ in sb.rows(assessed, rules)] == ["plain", "code"]
+    assert any("software engineering" in q for q in assessed[0][1].questions)
+
+
+def test_a_thin_posting_keeps_an_ambiguous_title_in_review_and_drops_one_no_family_names(rules):
+    thin = "Discovery and onboarding with stakeholders. Demos."
+    kept = assess(job(title="Technical Customer Success Manager", description=thin), rules, "confirmed_right_to_work")
+    dropped = assess(job(title="Employer Benefits Coordinator", description=thin), rules, "confirmed_right_to_work")
+    assert rules.review_min <= kept.desired_score < rules.apply_min
+    assert (kept.klass, dropped.klass) == (REVIEW, SKIP)

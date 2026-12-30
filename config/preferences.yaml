@@ -63,6 +63,9 @@ apply_queue:
   # Owner, 9 Dec 2026: US roles are very hard to get under today's visa policy; keep them, but separately.
   # On the site they are only in the "Kept apart" tab, and without an open visa route never APPLY NOW.
   separate_markets: [US]
+  today_top: 10                  # jobs per market (Europe, India) in apply_today.md, the short list with whole postings
+  # Employers applied to outside the site: left out of apply_today.md only.
+  applied_employers: []
   separate_top: 50               # rows of each separate market in apply_queue.md; the full list is in its own file
   # Slice Q.3: every job in apply_queue.md and every APPLY NOW job gets data/jd/<id>.md (the whole posting) on the
   # data branch. This link opens it without the VPS while the repository is public; {id} is the job id.
@@ -96,11 +99,16 @@ site:
   # (config/target_profile.yaml) found in its title and description. Two more lists are published by it:
   max_jobs_fit: 3000             # the best this many in any market, so every market view is a filter (0 = off)
   max_jobs_europe: 3000          # the best this many in the Europe view, whatever their S1 rank (0 = off)
-  max_jobs_india: 1000           # the same for India, where you need no visa. A starting value, not measured:
+  max_jobs_india: 2000           # the same for India, where you need no visa (1,000 until 30 Dec 2026, when 4,700 were
+                                 # seen and India came to count the same as Europe). A starting value, not measured:
                                  # 18 Nov 2026 published 10 India jobs of 7,823 without it (0 = off)
   max_jobs_family: 300           # slice F.2: the best this many (visa, then S1) of each primary family F1 to F9
                                  # and of REVIEW, whatever their fit; at most 3,000 more jobs. A starting value,
                                  # not measured: 18 Nov 2026 published 13 F8 and 163 F4 jobs without it (0 = off)
+  max_jobs_target: 1500          # the best this many of each target family (role_families.yaml apply_gate: F1 and F2), by
+                                 # fit, senior titles last: the roles you want most are published whatever other lists hold
+  max_jobs_separate: 500         # markets kept apart (apply_queue.separate_markets, the US) get this many places of their
+                                 # own and none in the lists above. 30 Dec 2026: they held 3,223 of 9,887 (0 = no limit)
 
 watchlist:
   # Employers that post the work you want. A board with a live job at or above the APPLY NOW line
