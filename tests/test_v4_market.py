@@ -33,8 +33,9 @@ JOBS = [row("de"), row("us", country="US", location_raw="Austin, TX"), row("sg",
         row("latam", country="", location_raw="Remote - Latin America", remote="remote")]
 
 
-@pytest.mark.parametrize("market, ids", [("europe", {"de", "rem"}), ("english", {"us", "sg"}), ("remote", {"rem"}),
-                                         ("all", {"de", "rem", "us", "sg"})])
+@pytest.mark.parametrize("market, ids", [("europe", {"de", "rem"}), ("english", {"sg"}), ("remote", {"rem"}),
+                                         ("all", {"de", "rem", "sg"}),
+                                         ("separate", {"us"}), ("every", {"de", "rem", "us", "sg"})])
 def test_each_market_view_is_a_filter_over_the_same_jobs(market, ids):
     assert {j["id"] for j in sb.market_jobs(JOBS, market)} == ids
 
@@ -64,7 +65,7 @@ def test_decisions_reorder_rows_inside_a_class_and_never_hide_one():
 def test_market_summary_counts_employers_families_and_places():
     jobs = [row("1", company="Asana"), row("2", company="Asana", title="Senior Implementation Consultant", location_raw="Munich"),
             row("3", company="Kong", title="Forward Deployed Engineer", country="US", location_raw="Austin, TX", visa="CHECK")]
-    v = sb.view(jobs, market="all")
+    v = sb.view(jobs, market="every")
     s = sb.market_summary(sb.rows(v["assessed"], v["rules"]), {"greenhouse:b1": {"matches": 1}})
     asana = s["employers"][0]
     assert (asana["company"], asana["jobs"], asana["watched"]) == ("Asana", 2, True)
@@ -144,11 +145,13 @@ def test_market_tabs_show_each_view(client):
     europe = client.get("/shortlist", auth=AUTH).text
     assert "Implementation Manager" in europe and "Solutions Consultant" in europe and "Implementation Lead" not in europe
     english = client.get("/shortlist?market=english", auth=AUTH).text
-    assert "Implementation Lead" in english and "Implementation Manager" not in english
+    assert "Implementation Lead" not in english and "Implementation Manager" not in english   # the US is kept apart
+    apart = client.get("/shortlist?market=separate", auth=AUTH).text
+    assert "Implementation Lead" in apart and "Implementation Manager" not in apart and "Kept apart: US" in apart
     remote = client.get("/shortlist?market=remote", auth=AUTH).text
     assert "Solutions Consultant" in remote and "Implementation Manager" not in remote and "hiring region" in remote
     everything = client.get("/shortlist?market=all", auth=AUTH).text
-    assert all(t in everything for t in ("Implementation Manager", "Implementation Lead", "Solutions Consultant"))
+    assert all(t in everything for t in ("Implementation Manager", "Solutions Consultant")) and "Implementation Lead" not in everything
     assert "Implementation Manager" in client.get("/shortlist?market=nonsense", auth=AUTH).text
 
 
@@ -164,7 +167,7 @@ def test_a_decision_moves_similar_roles_up_and_is_marked(client):
 def test_market_page_lists_employers_title_families_and_places(client):
     assert client.get("/market").status_code == 401
     html = client.get("/market", auth=AUTH).text
-    assert "Asana" in html and "watched" in html and "Kong" in html
+    assert "Asana" in html and "watched" in html and "Kong" not in html
     assert "implementation manager" in html and "solutions consultant" in html
     assert "market=all&amp;country=DE" in html or "market=all&country=DE" in html
     assert "not a probability" in html and "\u2014" not in html

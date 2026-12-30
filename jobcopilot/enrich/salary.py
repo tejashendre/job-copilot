@@ -10,6 +10,10 @@ hour rates keep their period but get no EUR/year figure (working time is unknown
 A figure with "not guaranteed" wording next to it ("up to", "bis zu", "jusqu'à", "hasta", commission,
 Provision, OTE, variable, bonus) is not base pay: `parse_salary` skips it and `parse_variable_salary`
 returns it, so it fills a separate field and never reaches the visa salary check.
+
+"$" alone is the dollar of the job's own country (CA, AU, NZ, SG), else the US dollar; a code next to the figure
+wins. Where a posting gives several bands, the one in the country's own currency is taken. Rupee pay is read in
+lakh and LPA too. A figure that no full-time base pay could be (_BOUNDS) is dropped: unknown stays empty.
 """
 
 from __future__ import annotations
@@ -26,14 +30,25 @@ _CURRENCIES = {
     "chf": "CHF", "fr.": "CHF",
     "sek": "SEK", "nok": "NOK", "dkk": "DKK", "pln": "PLN", "zł": "PLN", "czk": "CZK", "kč": "CZK",
     "huf": "HUF", "ron": "RON", "bgn": "BGN", "isk": "ISK",
+    "₹": "INR", "inr": "INR", "rs": "INR", "rs.": "INR",
     "cad": "CAD", "c$": "CAD", "aud": "AUD", "a$": "AUD", "nzd": "NZD", "sgd": "SGD", "s$": "SGD",
 }
-_CUR = r"(?<![a-z])(?:€|£|us\$|c\$|a\$|s\$|\$|zł|kč|fr\.|eur(?:os?)?|gbp|usd|chf|sek|nok|dkk|pln|czk|huf|ron|bgn|isk|cad|aud|nzd|sgd)"
-_NUM = r"\d{1,3}(?:[.,'’  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
+_CUR = r"(?<![a-z])(?:€|£|us\$|c\$|a\$|s\$|\$|₹|rs\.?(?=\s?\d)|inr|zł|kč|fr\.|eur(?:os?)?|gbp|usd|chf|sek|nok|dkk|pln|czk|huf|ron|bgn|isk|cad|aud|nzd|sgd)"
+_DOLLAR = {"CA": "CAD", "AU": "AUD", "NZ": "NZD", "SG": "SGD"}   # what "$" alone means there
+_HOME = {**_DOLLAR, "US": "USD", "GB": "GBP", "IN": "INR", "CH": "CHF", "SE": "SEK", "NO": "NOK", "DK": "DKK",
+         "PL": "PLN", "CZ": "CZK", "HU": "HUF", "RO": "RON", "IS": "ISK"}
+# EUR per year (monthly figures as twelve of them) a base salary can plausibly be. Outside it the figure is an
+# allowance, a deal size or a typing slip ("£34,700 per month"). Rupee pay starts far lower.
+_BOUNDS = (6_000, 400_000)
+_MONTHLY_MAX = 240_000
+_INR_FLOOR = 1_000
+
+_NUM = r"\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:[.,'’  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
 def _amt(n: str, k: str) -> str:
     return rf"(?P<{n}>{_NUM})\s?(?P<{k}>k\b)?"
 
-_MAG = r"(?!\s?(?:m\b|mn\b|mm\b|b\b|bn\b|mio\b|mrd\b|million|milliard|billion|trillion))"
+# The figure must end here: without the digit guard "$275B" was read as $27, and "$1.6 million" as $1.
+_MAG = r"(?!\d|[.,]\d|\s?(?:m\b|t\b|tn\b|crores?\b|lakhs?\b|lacs?\b|lpa\b|mn\b|mm\b|b\b|bn\b|mio\b|mrd\b|million|milliard|billion|trillion))"
 
 _SPAN = re.compile(
     rf"(?:(?P<c1>{_CUR})\s?)?" + _amt("a", "ka") + _MAG
@@ -41,6 +56,9 @@ _SPAN = re.compile(
     + rf"(?:\s?(?P<c3>{_CUR})(?![a-z]))?",
     re.IGNORECASE,
 )
+# "₹30-48 lakh per annum", "Upto 15 LPA": lakh (100,000) rupees a year.
+_LAKH = re.compile(rf"(?:₹|rs\.?|inr)?\s?(?P<a>\d+(?:\.\d+)?)(?:\s?(?:-|–|to)\s?₹?\s?(?P<b>\d+(?:\.\d+)?))?\s?"
+                   r"(?:lpa\b|(?:lakhs?|lacs?)\b(?=[^.\n]{0,25}(?:per annum|p\.?a\b|per year|lpa|a year)))", re.IGNORECASE)
 
 _PERIODS = [
     ("hour", r"per hour|hourly|an hour|/\s?h(?:ou)?r\b|/h\b|pro stunde|par heure|por hora|stündlich|l'heure"),
@@ -58,6 +76,7 @@ _PAY_CONTEXT = re.compile(
 _NOT_PAY = re.compile(
     r"volume|\bgmv\b|\btpv\b|revenue|turnover|\barr\b|budget|funding|raised|valuation|invest|"
     r"chiffre d'affaires|\bca\b|levée|umsatz|volumen|facturación|ingresos|transactions|"
+    r"\bspend|\bmedia\b|\bsavings?\b|worth|\bdeals?\b|allowance|reimburse|per member|erholungsbeihilfe|sachbezug|"
     r"payments? processed|assets under|\baum\b|market cap|deal size|ticket",
 )
 
@@ -65,7 +84,7 @@ _NOT_PAY = re.compile(
 # before and just after the figure; a base figure next to such a word is also set aside, which can
 # only turn a visa OPEN into CHECK, never the reverse.
 _NOT_GUARANTEED = re.compile(
-    r"\bup to\b|\bbis zu\b|\bbis\s+(?:max|maximal|maximum)\b|jusqu['’]\s?(?:à|a)\b|\bhasta\b|\bcommissions?\b|"
+    r"\bup\s?to\b|\bbis zu\b|\bbis\s+(?:max|maximal|maximum)\b|jusqu['’]\s?(?:à|a)\b|\bhasta\b|\bcommissions?\b|"
     r"\bprovision(?:en|s)?\b|\bote\b|\bon[- ]target\b|\bvariable\b|\bvariablen?\b|\bbonus(?:es)?\b|"
     r"\brealistisch\b|\bréalisable\b|\bpotential earnings\b|\bearning potential\b",
     re.IGNORECASE,
@@ -96,7 +115,7 @@ def _to_float(token: str, k: bool) -> float:
             t = t[:last]
     whole = re.sub(r"[.,' \u00a0]", "", t)
     value = float(f"{whole}.{decimal}" if decimal else whole)
-    return value * 1000 if k else value
+    return value * 1000 if k and value < 1000 else value   # "$150,000-$170,000k" is a slip, not millions
 
 
 def _period_near(text: str, start: int, end: int) -> str:
@@ -113,26 +132,44 @@ def _context(text: str, start: int, end: int) -> str:
     return text[max(0, start - 40): end + 40].lower()
 
 
-def parse_salary(text: str, rates: dict[str, float] | None = None) -> Salary | None:
-    """First guaranteed (base) salary stated in `text`, or None. `rates` = units of currency per 1 EUR
-    (see fx.py)."""
-    return next((s for s in _salaries(text, rates) if s.guaranteed), None)
+def parse_salary(text: str, rates: dict[str, float] | None = None, country: str = "") -> Salary | None:
+    """The guaranteed (base) salary stated in `text`, or None: the first in the currency of `country` (ISO code
+    of the job), else the first. `rates` = units of currency per 1 EUR (see fx.py)."""
+    found = [s for s in _salaries(text, rates, country) if s.guaranteed]
+    home = _HOME.get(country, "EUR") if country else ""
+    return next((s for s in found if s.currency == home), found[0] if found else None)
 
 
-def parse_variable_salary(text: str, rates: dict[str, float] | None = None) -> Salary | None:
+def parse_variable_salary(text: str, rates: dict[str, float] | None = None, country: str = "") -> Salary | None:
     """First figure marked not guaranteed ("up to", commission, OTE...), or None. Never use it for a visa."""
-    return next((s for s in _salaries(text, rates) if not s.guaranteed), None)
+    return next((s for s in _salaries(text, rates, country) if not s.guaranteed), None)
 
 
 def _not_guaranteed(text: str, start: int, end: int) -> bool:
     return bool(_NOT_GUARANTEED.search(text[max(0, start - 35): start] + " " + text[end: end + 20]))
 
 
-def _salaries(text: str, rates: dict[str, float] | None):
+def _plausible(eur_year: float | None, currency: str) -> bool:
+    """False for a yearly EUR figure outside _BOUNDS; True when it could not be converted."""
+    return eur_year is None or (_INR_FLOOR if currency == "INR" else _BOUNDS[0]) <= eur_year <= _BOUNDS[1]
+
+
+def _lakhs(text: str, rates: dict[str, float] | None):
+    for m in _LAKH.finditer(text or ""):
+        lo = float(m.group("a")) * 100_000
+        hi = float(m.group("b")) * 100_000 if m.group("b") else lo
+        eur = round((lo + hi) / 2 / rates["INR"], 2) if rates and "INR" in rates else None
+        if lo <= hi and _plausible(eur, "INR") and not _NOT_PAY.search(_context(text, m.start(), m.end())):
+            yield Salary(lo, hi, "INR", "year", eur, guaranteed=not _not_guaranteed(text, m.start(), m.end()))
+
+
+def _salaries(text: str, rates: dict[str, float] | None, country: str = ""):
+    yield from _lakhs(text, rates)
     for m in _SPAN.finditer(text or ""):
-        cur = m.group("c1") or m.group("c2") or m.group("c3")
-        if not cur:
+        marks = [c.lower() for c in (m.group("c1"), m.group("c2"), m.group("c3")) if c]
+        if not marks:
             continue
+        cur = next((c for c in marks if c != "$"), "$")   # "$90,000 CAD": the code says which dollar
         try:
             lo = _to_float(m.group("a"), bool(m.group("ka")))
             hi = _to_float(m.group("b"), bool(m.group("kb"))) if m.group("b") else lo
@@ -150,11 +187,13 @@ def _salaries(text: str, rates: dict[str, float] | None):
             continue  # no pay-period or pay-context word near the figure
         if not period and lo >= ANNUAL_FLOOR:
             period = "year"
-        currency = _CURRENCIES[cur.lower()]
+        currency = _DOLLAR.get(country, "USD") if cur == "$" else _CURRENCIES[cur]
         factor = {"year": 1, "month": 12}.get(period)
         eur = None
         if factor and rates and currency in rates:
             eur = round((lo + hi) / 2 * factor / rates[currency], 2)
+        if not _plausible(eur, currency) or (period == "month" and (eur or 0) > _MONTHLY_MAX):
+            continue
         if not period and not eur and lo < 100:
             continue  # a stray small number next to a currency sign, not a pay figure
         yield Salary(lo, hi, currency, period, eur, guaranteed=not _not_guaranteed(text, m.start(), m.end()))

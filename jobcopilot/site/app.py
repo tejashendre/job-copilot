@@ -45,6 +45,11 @@ TEMPLATES.env.filters["fit"] = _fit_filter
 TEMPLATES.env.globals["daily_shortlist"] = daily.SHORTLIST_PATH
 
 
+def _config_data_dir():
+    from jobcopilot import config
+    return config.DATA_DIR
+
+
 def _queue_separate() -> list[str]:
     from jobcopilot.shortlist.queue import separate_markets
     return separate_markets()
@@ -359,11 +364,13 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         return shortlist_cache[market]
 
     def _stamp() -> tuple:
-        path = store.jobs_file(data_dir)
-        return (str(path), path.stat().st_mtime_ns if path.exists() else 0)
+        path, triage = store.jobs_file(data_dir), (data_dir or _config_data_dir()) / "s2.jsonl"
+        return (str(path), path.stat().st_mtime_ns if path.exists() else 0, triage.stat().st_mtime_ns if triage.exists() else 0)
 
     def _live_dicts() -> list[dict]:
-        return [j.to_dict() for j in store.load_jobs(data_dir) if j.s0_pass and j.status == "live" and j.visa != "CLOSED"]
+        triage = store.load_sidecar("s2.jsonl", data_dir)   # its verdict takes part in the class (shortlist/rules.py)
+        return [{**j.to_dict(), "ai_verdict": (triage.get(j.id) or {}).get("verdict", "")} for j in store.load_jobs(data_dir)
+                if j.s0_pass and j.status == "live" and j.visa != "CLOSED"]
 
     # Assessing one market view takes about 4 s on 5,799 jobs (16 Nov 2026), and there are four views. The
     # first page after each collect or restart used to pay that. With `warm`, a background thread assesses
@@ -416,11 +423,12 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
                _mark(store.labels_path()), str(store.labels_path()))
         if key in boost_cache:
             return boost_cache[key][:4]
-        decisions = store.latest_decisions(store.read_events(store.events_path()))
+        events = store.read_events(store.events_path())
+        decisions = store.latest_decisions(events)
         labels = store.read_labels(store.labels_path())
-        # Applied and skipped jobs are decided; a job labelled "no" is decided too. Saved jobs stay.
-        hidden = {jid for jid, d in decisions.items() if d in ("applied", "skipped")}
-        hidden |= {jid for jid, row in labels.items() if row["label"] == "no"}
+        # Applied and skipped jobs are decided; a job labelled "no" is decided too, and so is the same role under
+        # another id. Saved jobs stay.
+        hidden = store.hidden_jobs([j for j, _ in view["assessed"]], events, labels)
         learned = learn.load(store.labels_path(), store.events_path())
         boost = {}
         if learned.enabled:
@@ -519,7 +527,8 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
             "q": q.strip()[:80], "sort": "new" if sort == "new" else "", "page": page, "pages": pages, "total": total,
             "link": link, "active": "shortlist", "focus": focus, "family": family, "focus_names": fv.FOCUS,
             "family_names": [(c, (frules.families.get(c) or {}).get("name", "")) for c in fv.PRIMARY] + [("REVIEW", "family unclear")],
-            "markets": [("europe", "Europe"), ("india", "India"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets")],
+            "markets": [("europe", "Europe"), ("india", "India"), ("remote", "Remote"), ("english", "English-speaking"), ("all", "All markets"),
+                        *([("separate", "Kept apart: " + ", ".join(sorted(_queue_separate())))] if _queue_separate() else [])],
             "countries": sorted({j.get("country") for j, _ in view["assessed"] if j.get("country")}),
             "status": view["status"], "assume": view["assume"], "pool": len(view["pool"]),
             "daily": daily.progress(store.read_events(store.events_path()), daily.application_day(store.now_iso())),
@@ -564,7 +573,7 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
         if job is None:
             raise HTTPException(404)
         view = _shortlist_view("all")
-        found = next(((j, a) for j, a in view["assessed"] if j.get("id") == job_id), None)
+        found = next(((j, a) for v in (view, _shortlist_view("separate")) for j, a in v["assessed"] if j.get("id") == job_id), None)
         if found is None:   # a job outside every market view (or dropped): assess it on its own
             from jobcopilot.shortlist.rules import assess
             d = job.to_dict()
@@ -654,12 +663,14 @@ def create_app(data_dir: Path | None = None, *, require_login: bool = True, warm
 
         jobs_path = store.jobs_file(data_dir)
         key = (_mark(jobs_path), _mark(store.events_path()), _mark(store.labels_path()),
-               _mark(jobs_path.parent / "sponsor_registers.json"), _mark(jobs_path.parent / aq.TEXTS_NAME))
+               _mark(jobs_path.parent / "sponsor_registers.json"), _mark(jobs_path.parent / aq.TEXTS_NAME),
+               _mark(jobs_path.parent / "s2.jsonl"))
         if queue_cache.get("key") != key:
             from jobcopilot.registry.sponsors import SNAPSHOT_NAME, Registers
 
             regs = Registers.load(jobs_path.parent / SNAPSHOT_NAME)
-            q = aq.build(aq.read_jobs(jobs_path), aq.hidden_ids(store.events_path(), store.labels_path()), regs,
+            jobs = aq.with_triage(aq.read_jobs(jobs_path), jobs_path.parent)
+            q = aq.build(jobs, aq.hidden_ids(store.events_path(), store.labels_path(), jobs), regs,
                          aq.read_texts(jobs_path.parent / aq.TEXTS_NAME))
             queue_cache.update(key=key, files=aq.render(q, store.now_iso()[:10]))
         if name not in queue_cache["files"]:

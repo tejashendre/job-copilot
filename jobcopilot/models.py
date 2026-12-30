@@ -6,6 +6,7 @@ Plain dataclasses, no ORM: the stores are flat files (CSV, JSONL) committed to g
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import asdict, dataclass, field, fields
 from enum import Enum
 
@@ -61,6 +62,21 @@ class Company:
     last_pass_count: int = 0       # jobs that passed S0 in the last fetch
     days_without_pass: int = 0
     consecutive_failures: int = 0
+
+
+_GENDER_MARK = re.compile(r"\(?\b(?:[mwfdxih]\s*[/|]\s*){1,3}[mwfdxih]\b\)?|\(?\ball genders\b\)?", re.I)
+_LEGAL_FORM = re.compile(r"[\s,]+(?:gmbh|ag|se|inc|llc|ltd|limited|plc|bv|b\.v\.|sas|s\.a\.s\.|uab|oy|ab|corp|corporation|"
+                         r"pvt|private)\.?$", re.I)
+
+
+def role_key(company: str, title: str) -> tuple[str, str]:
+    """One key for the same role at the same employer, wherever it was read: a job board's "examplerobotics" and a
+    feed's "Example Robotics SE", with or without "(f/m/d)". Place is left out on purpose."""
+    name, before = (company or "").strip(), None
+    while name != before:
+        before, name = name, _LEGAL_FORM.sub("", name).strip()
+    return (re.sub(r"\W|_", "", name.lower()),
+            " ".join(re.findall(r"\w+", _GENDER_MARK.sub(" ", (title or "").lower()))))
 
 
 @dataclass

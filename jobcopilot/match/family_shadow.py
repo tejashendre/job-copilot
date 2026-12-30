@@ -72,7 +72,7 @@ def accuracy(reviews: dict[str, str], predicted: dict[str, str]) -> dict:
 def run(data_dir: Path, *, labels_path: Path | None = None) -> dict:
     prefs = config.preferences()
     jobs = list(_read(data_dir / SITE_FILE))
-    view = sb.view(jobs, market="all")
+    view = sb.view(jobs, market="every")
     rules = view["rules"]
     current = {j["id"]: a for j, a in view["assessed"]}
     coverage: dict[str, Counter] = defaultdict(Counter)

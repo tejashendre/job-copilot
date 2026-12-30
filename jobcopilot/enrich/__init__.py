@@ -25,13 +25,13 @@ def enrich_job(job: Job, *, rates: dict[str, float] | None = None, skills=None) 
     if job.salary_source != "posting":
         job.salary_min = job.salary_max = job.salary_eur_year = None
         job.salary_currency = job.salary_period = job.salary_source = ""
-        sal = parse_salary(job.description, rates)
+        sal = parse_salary(job.description, rates, job.country)
         if sal:
             job.salary_min, job.salary_max = sal.min, sal.max
             job.salary_currency, job.salary_period, job.salary_eur_year = sal.currency, sal.period, sal.eur_year
             job.salary_source = "text"
     job.salary_variable_eur_year = job.salary_variable_raw = None
-    var = parse_variable_salary(job.description, rates)
+    var = parse_variable_salary(job.description, rates, job.country)
     if var:
         job.salary_variable_eur_year = var.eur_year
         job.salary_variable_raw = f"{var.min:g}-{var.max:g} {var.currency}/{var.period or '?'}"

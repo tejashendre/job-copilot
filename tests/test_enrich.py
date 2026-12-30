@@ -305,3 +305,38 @@ def test_enrich_job_never_puts_a_variable_figure_in_the_base_salary():
     enrich_job(j, rates=RATES)
     assert j.salary_eur_year is None and j.salary_variable_eur_year == 100000.0
     assert "100000" in j.salary_variable_raw
+
+
+# ---- salary faults found on the live list, 30 Dec 2026 ---------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "We automate how over $275B in annualized spend flows in and out",       # was $27
+    "the future of a $10T industry, 1.6 million paid decisions a year",      # was $1
+    "managing more than \u00a3500K of paid media a year",                     # was a salary of 500,000
+    "Salary: \u00a334,700 GBP Gross per month",                               # a slip: nobody is paid that monthly
+    "Erholungsbeihilfe in H\u00f6he von 156 \u20ac netto j\u00e4hrlich",           # a yearly holiday benefit
+    "~$1,800 in annual savings per member", "turnover of around Rs. 13,200 crores per year"])
+def test_figures_that_are_not_a_salary(text):
+    assert parse_salary(text, {**RATES, "INR": 100.0}) is None
+
+
+@pytest.mark.parametrize("text, country, currency", [
+    ("Base salary $90,000 - $110,000 per year", "CA", "CAD"), ("Base salary $90,000 - $110,000 per year", "AU", "AUD"),
+    ("Base salary $90,000 - $110,000 per year", "US", "USD"), ("Base salary $90,000 - $110,000 per year", "", "USD"),
+    ("Base salary $90,000 USD per year", "CA", "USD"), ("Base salary $90,000 CAD per year", "US", "CAD"),
+    ("US base salary $100,000-$143,000. UK base salary \u00a360,000-\u00a380,000", "GB", "GBP")])
+def test_the_dollar_sign_is_the_dollar_of_the_country(text, country, currency):
+    assert parse_salary(text, None, country).currency == currency
+
+
+@pytest.mark.parametrize("text, lo, hi", [
+    ("CTC: \u20b930\u201348 lakh per annum (LPA)", 3_000_000, 4_800_000), ("CTC 15 LPA", 1_500_000, 1_500_000),
+    ("CTC \u20b912,00,000 per annum", 1_200_000, 1_200_000), ("Salary Range: 3,700,000 - 5,500,000 INR", 3_700_000, 5_500_000)])
+def test_rupee_salaries(text, lo, hi):
+    s = parse_salary(text, {"INR": 100.0}, "IN")
+    assert (s.min, s.max, s.currency, s.period, s.eur_year) == (lo, hi, "INR", "year", (lo + hi) / 200)
+
+
+def test_a_k_after_a_full_figure_does_not_make_millions():
+    s = parse_salary("Salary: $150,000-$170,000k annually", RATES, "US")
+    assert (s.min, s.max) == (150000, 170000)

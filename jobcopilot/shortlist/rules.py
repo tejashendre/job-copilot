@@ -73,6 +73,7 @@ class Rules:
 
         self.apply_silent = _config.eligibility_apply_when_silent()
         self.visa_signals = SignalMatcher(_config.visa_signals())
+        self.apart = _config.separate_markets()   # markets kept apart: never APPLY NOW without an open route
         cap = th.get("max_shown")
         self.max_shown = None if cap is None else int(cap)  # None: no cap
         self.portfolio = portfolio_items
@@ -180,6 +181,11 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
     `assumed` says `owner_status` is the configured assumption for an unknown market, not a confirmed fact."""
     text = f"{job.get('title') or ''}\n{job.get('description') or ''}"
     score, hits = rules.score(text)
+    # The pipeline scored the stored text, which is longer than the published copy (cut at 1,500 characters).
+    # That score chose the job for the site, so it is the one score used everywhere; the cut copy only explains it.
+    stored = round(float(job.get("fit_score") or 0), 4)
+    from_stored = stored > score
+    score = max(score, stored)
     tech = len(rules.tech_re.findall(text))
     title = job.get("title") or ""
     cold_title = rules.cold_re.findall(title)
@@ -196,7 +202,7 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
 
     a = Assessment(job_id=job.get("id", ""), klass=REVIEW, desired_score=score, groups=hits,
                    tech_hits=tech, eligibility=elig, evidence=evidence, project=project, claim_limit=limit)
-    a.reasons.append(f"desired-work score {score:.2f} ({', '.join(sorted(matched)) or 'no group matched'})")
+    a.reasons.append(f"desired-work score {score:.2f} ({', '.join(sorted(matched)) or 'no group matched'}{'; scored on the longer stored text' if from_stored else ''})")
     if uncovered:
         a.gaps.append("posting asks for " + ", ".join(uncovered) + "; no evidence item covers it yet")
     years = job.get("years_asked")
@@ -273,6 +279,13 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
         a.reasons.append(f"level reads senior ({why_level}): soft, never blocks; read the posting before applying")
     elif a.level == "early-career" and a.klass != SKIP:
         a.reasons.append(f"level reads early-career ({why_level})")
+    if a.klass == APPLY_NOW and (job.get("country") or "") in rules.apart and elig not in ("eligible", "route_open"):
+        a.klass = REVIEW
+        a.reasons.append("market kept apart (config/preferences.yaml separate_markets): no visa route, so not APPLY NOW")
+    if a.klass == APPLY_NOW and job.get("ai_verdict") == "no":   # one label, not two that contradict each other
+        a.klass = REVIEW
+        a.questions.append("the AI triage read a hard requirement you do not meet: check it before applying")
+        a.reasons.append("AI triage says no, so not APPLY NOW")
     if cold_desc and a.klass != SKIP:
         a.questions.append("description mentions " + ", ".join(cold_desc) + "; check whether the job is outbound or consultative")
     if a.klass == REVIEW and elig == "unconfirmed":
