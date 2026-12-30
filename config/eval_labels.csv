@@ -1,0 +1,4 @@
+job_url,label,reason,title,company,job_id,labelled_at,tags
+https://example.com/jobs/1,apply,duties match,Implementation Consultant,Example One,0000000000000001,2026-10-14T11:00:00Z,
+https://example.com/jobs/2,maybe,check the language level,Solutions Analyst,Example Two,0000000000000002,2026-10-14T11:01:00Z,
+https://example.com/jobs/3,no,not this kind of work,Backend Engineer,Example Three,0000000000000003,2026-10-14T11:02:00Z,

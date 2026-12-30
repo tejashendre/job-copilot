@@ -1,0 +1,50 @@
+{
+ "count": 2,
+ "results": [
+  {
+   "id": "4000000001",
+   "title": "Software Engineer",
+   "description": "Build services in Python. <b>Remote friendly.</b>",
+   "created": "2026-10-12T08:30:00Z",
+   "redirect_url": "https://www.adzuna.co.uk/jobs/land/ad/4000000001",
+   "company": {
+    "display_name": "Example Software"
+   },
+   "location": {
+    "display_name": "Manchester, Greater Manchester",
+    "area": [
+     "UK",
+     "North West England",
+     "Manchester"
+    ]
+   },
+   "category": {
+    "label": "IT Jobs",
+    "tag": "it-jobs"
+   },
+   "salary_min": 50000.0,
+   "salary_max": 60000.0,
+   "salary_is_predicted": "0",
+   "contract_time": "full_time"
+  },
+  {
+   "id": "4000000002",
+   "title": "Marketing Assistant",
+   "description": "Support the team.",
+   "created": "2026-10-11T10:00:00Z",
+   "redirect_url": "https://www.adzuna.co.uk/jobs/land/ad/4000000002",
+   "company": {
+    "display_name": "Sample Media"
+   },
+   "location": {
+    "display_name": "Bristol"
+   },
+   "category": {
+    "label": "PR, Advertising & Marketing Jobs"
+   },
+   "salary_min": 28000.0,
+   "salary_max": 28000.0,
+   "salary_is_predicted": "1"
+  }
+ ]
+}

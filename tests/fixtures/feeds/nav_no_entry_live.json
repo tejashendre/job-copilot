@@ -1,0 +1,7 @@
+{"uuid": "11111111-2222-3333-4444-555555555555", "status": "ACTIVE", "sistEndret": "2026-11-19T16:54:10+01:00",
+ "ad_content": {"uuid": "11111111-2222-3333-4444-555555555555", "title": "Data Analyst",
+  "published": "2026-11-18T12:00:00+01:00", "expires": "2026-12-19T15:51:03+01:00",
+  "description": "<p>Analyse data for our operations team.</p>", "link": "https://arbeidsplassen.nav.no/stillinger/stilling/11111111-2222-3333-4444-555555555555",
+  "employer": {"name": "Eksempel Analyse AS", "orgnr": "000000000"}, "extent": "Heltid",
+  "workLocations": [{"country": "NORGE", "address": "Gate 1", "city": "BERGEN", "postalCode": "0000", "county": "VESTLAND", "municipal": "BERGEN"}],
+  "contactList": [{"name": "Ola Kontakt", "email": "ola@example.invalid", "phone": "00000000"}]}}

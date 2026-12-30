@@ -1,0 +1,303 @@
+{
+ "total": {
+  "value": 120
+ },
+ "hits": [
+  {
+   "relevance": 1.0,
+   "id": "31586336",
+   "external_id": null,
+   "original_id": null,
+   "label": [],
+   "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31586336",
+   "logo_url": "https://arbetsformedlingen.se/rest/employer-logo-api/api/v1/organisation/5566183686/logotyper/logo.png",
+   "headline": "Business Analyst",
+   "application_deadline": "2026-11-11T23:59:59",
+   "number_of_vacancies": 1,
+   "description": {
+    "text": "Are you an analytical and solution-oriented Business Analyst with strong Power BI expertise? We are currently looking for a Business Analyst to join an international fashion company on a consulting assignment. This is an excellent opportunity for someone who enjoys working hands-on with data, reporting, and troubleshooting in a dynamic business environment.\nAbout the Role\nAs a Business Analyst, you will support the Central People Organisation with daily Power BI operations and reporting activities. Your main responsibility will be to ensure accurate, reliable, and timely reporting by managing report refresh cycles, investigating data discrepancies, and maintaining existing reporting solutions.\nThis is a hands-on, operational role where you will work independently while collaborating with stakeholders across the organisation. You will play an important part in ensuring stable reporting processes and supporting continuous improvements.\nKey Responsibilities\nManage monthly Power BI report refresh cycles, validate results, and ensure timely publication of reports.\nHandle ad hoc reporting requests and communicate with relevant stakeholders.\nInvestigate and resolve data discrepancies across reports and data sources.\nTroubleshoot refresh failures, reporting issues, and data quality concerns.\nMaintain and improve existing Power BI reporting solutions.\nCollaborate with internal stakeholders to ensure accurate and reliable reporting.\n\nYour Profile\nWe are looking for someone who has:\nStrong experience with Power BI Service and Power BI Desktop.\nExperience working with dataflows and semantic models.\nGood knowledge of Power Query (M) and existing DAX calculations.\nStrong analytical and problem-solving skills.\nThe ability to work independently and communicate effectively with different stakeholders.\nGood communication skills in English, both written and spoken.\n\nAs a person, you are structured, detail oriented, and proactive in identifying and resolving issues. You enjoy working in an operational environment where you can apply your technical expertise to ensure high quality reporting and efficient processes.\nAssignment Details\nStart date: November 1, 2026\nEnd date: January 31, 2027\nWorkload: Full-time, 100%\nRemote work: Up to 50%\nEmployment type: Consulting assignment\n\nApplication\nDoes this sound like the right opportunity for you? We look forward to receiving your application!\nApplications will be reviewed on an ongoing basis, and interviews will be conducted continuou",
+    "text_formatted": "<p>Are you an analytical and solution-oriented Business Analyst with strong Power BI expertise? We are currently looking for a Business Analyst to join an international fashion company on a consulting assignment. This is an excellent opportunity for someone who enjoys working hands-on with data, reporting, and troubleshooting in a dynamic business environment.</p><p><strong>About the Role</strong></p><p>As a Business Analyst, you will support the Central People Organisation with daily Power BI operations and reporting activities. Your main responsibility will be to ensure accurate, reliable, and timely reporting by managing report refresh cycles, investigating data discrepancies, and maintaining existing reporting solutions.</p><p>This is a hands-on, operational role where you will work independently while collaborating with stakeholders across the organisation. You will play an important part in ensuring stable reporting processes and supporting continuous improvements.</p><p><u>Key Responsibilities</u></p><ul><li>Manage monthly Power BI report refresh cycles, validate results, and ensure timely publication of reports.</li><li>Handle ad hoc reporting requests and communicate with relevant stakeholders.</li><li>Investigate and resolve data discrepancies across reports and data sources.</li><li>Troubleshoot refresh failures, reporting issues, and data quality concerns.</li><li>Maintain and improve existing Power BI reporting solutions.</li><li>Collaborate with internal stakeholders to ensure accurate and reliable reporting.</li></ul><p><strong>Your Profile</strong></p><p><u>We are looking for someone who has:</u></p><ul><li>Strong experience with Power BI Service and Power BI Desktop.</li><li>Experience working with dataflows and semantic models.</li><li>Good knowledge of Power Query (M) and existing DAX calculations.</li><li>Strong analytical and problem-solving skills.</li><li>The ability to work independently and communicate effectively with different stakeholders.</li><li>Good communication skills in English, both written and spoken.</li></ul><p>As a person, you are structured, detail oriented, and proactive in identifying and resolving issues. You enjoy working in an operational environment where you can apply your technical expertise to ensure high quality reporting and efficient processes.</p><p><strong>Assignment Details</strong></p><ul><li><strong>Start date:</strong> November 1, 2026</li><li><strong>End date:</strong> January 31, 2027</li><li><str",
+    "company_information": null,
+    "needs": null,
+    "requirements": null,
+    "conditions": null
+   },
+   "employment_type": {
+    "concept_id": "PFZr_Syz_cUq",
+    "label": "Vanlig anställning",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "salary_type": {
+    "concept_id": "oG8G_9cW_nRf",
+    "label": "Fast månads- vecko- eller timlön",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "salary_description": null,
+   "duration": {
+    "concept_id": "Xj7x_7yZ_jEn",
+    "label": "3 månader – upp till 6 månader",
+    "legacy_ams_taxonomy_id": "3"
+   },
+   "working_hours_type": {
+    "concept_id": "6YE1_gAC_R2G",
+    "label": "Heltid",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "scope_of_work": {
+    "min": 100,
+    "max": 100
+   },
+   "access": null,
+   "employer": {
+    "phone_number": null,
+    "email": null,
+    "url": "https://www.multimind.se/",
+    "organization_number": "5566183686",
+    "name": "MultiMind Holding AB",
+    "workplace": "MultMind Bemmaning"
+   },
+   "application_details": {
+    "information": null,
+    "reference": null,
+    "email": null,
+    "via_af": false,
+    "url": "https://multimind.zerolime.se/ams/?1428a315-32bf-436c-8d41-2d5df1ba3a33",
+    "other": null
+   },
+   "experience_required": true,
+   "access_to_own_car": false,
+   "driving_license_required": false,
+   "driving_license": null,
+   "occupation": {
+    "concept_id": "GrZU_ofe_QAx",
+    "label": "Controller",
+    "legacy_ams_taxonomy_id": "6318"
+   },
+   "occupation_group": {
+    "concept_id": "Uw4n_UB2_RCW",
+    "label": "Controller",
+    "legacy_ams_taxonomy_id": "2412"
+   },
+   "occupation_field": {
+    "concept_id": "X82t_awd_Qyc",
+    "label": "Administration, ekonomi, juridik",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "workplace_model": {
+    "concept_id": null,
+    "label": null
+   },
+   "workplace_address": {
+    "municipality": "Stockholm",
+    "municipality_code": "0180",
+    "municipality_concept_id": "AvNB_uwa_6n6",
+    "region": "Stockholms län",
+    "region_code": "01",
+    "region_concept_id": "CifL_Rzy_Mku",
+    "country": "Sverige",
+    "country_code": "199",
+    "country_concept_id": "i46j_HmG_v64",
+    "street_address": null,
+    "postcode": "11122",
+    "city": "Stockholm",
+    "coordinates": [
+     18.04424109108437,
+     59.33580622393467
+    ]
+   },
+   "workplace_addresses": [
+    {
+     "municipality": "Stockholm",
+     "municipality_code": "0180",
+     "municipality_concept_id": "AvNB_uwa_6n6",
+     "region": "Stockholms län",
+     "region_code": "01",
+     "region_concept_id": "CifL_Rzy_Mku",
+     "country": "Sverige",
+     "country_code": "199",
+     "country_concept_id": "i46j_HmG_v64",
+     "street_address": null,
+     "postcode": "11122",
+     "city": "Stockholm",
+     "coordinates": [
+      18.04424109108437,
+      59.33580622393467
+     ]
+    }
+   ],
+   "must_have": {
+    "skills": [],
+    "languages": [],
+    "work_experiences": [],
+    "education": [],
+    "education_level": []
+   },
+   "nice_to_have": {
+    "skills": [],
+    "languages": [],
+    "work_experiences": [],
+    "education": [],
+    "education_level": []
+   },
+   "application_contacts": [
+    {
+     "name": "Lisa Dahlberg",
+     "description": null,
+     "email": "lisa.dahlberg@multimind.se",
+     "telephone": null,
+     "contact_type": "Rekryteringskonsult"
+    }
+   ],
+   "publication_date": "2026-10-12T16:38:35",
+   "last_publication_date": "2026-11-11T23:59:59",
+   "removed": false,
+   "removed_date": null,
+   "source_type": "VIA_JOBPOSTING",
+   "timestamp": 1791815915020
+  },
+  {
+   "relevance": 1.0,
+   "id": "31582724",
+   "external_id": null,
+   "original_id": null,
+   "label": [],
+   "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31582724",
+   "logo_url": "https://arbetsformedlingen.se/rest/employer-logo-api/api/v1/organisation/5565934899/logotyper/logo.png",
+   "headline": "Credit Analyst",
+   "application_deadline": "2026-11-09T23:59:59",
+   "number_of_vacancies": 1,
+   "description": {
+    "text": "Vill du vara med och skapa smartare kreditbeslut hos en av Sveriges mest innovativa telekomoperatörer? På Tre spelar kreditanalys en viktig roll i vår tillväxt resa. Nu söker vi en analytisk och affärsdriven Credit Analyst som vill vara med och utveckla hur vi arbetar med kreditrisk, från kreditmodeller och strategier, till smartare beslutsprocesser. Kanske är det just dig vi letar efter!\n\nOm rollen Som en del av vårt team inom Revenue Assurance & Credit Management (RACM) får du en central roll i att hitta rätt balans mellan tillväxt, lönsamhet och kundupplevelse. Här får du använda din analytiska förmåga för att påverka beslut som gör skillnad på riktigt.\n\nI rollen ansvarar du för att inom ditt affärsområde analyser och följa upp kreditrisker, identifiera trender och utveckla datadrivna lösningar som stärker våra kreditbeslut. Du nöjer dig inte bara med att göra analysen, utan du vill förstå vad den faktiskt betyder för affären och kan skapa konkreta insikter och affärsmässiga beslut som skapar mervärde.\n\nHos oss handlar kreditrisk inte om att minimera risk till varje pris. Det handlar om att förstå och balansera risk, försäljning och kundupplevelse för att hitta rätt nivå av kalkylerad risk, en risk som kan skapa möjligheter, driva försäljning och bidra till lönsam tillväxt. Du behöver därför kunna lyfta blicken från analysen och ställa frågan: Vad betyder det här för affären och vad kan vi göra annorlunda utifrån det? \n\nDu kan se fram emot att \n\nTa fram analyser, rapporter och beslutsunderlag för ledning och styrgrupper samt omsätta insikter till konkreta rekommendationer och förbättringar.\n\nDriva och bidra till utvecklingsinitiativ tillsammans med interna och externa intressenter, inklusive regulatoriska initiativ och säkerställande av efterlevnad av nya regelverk.\n\nVara en del av Sveriges bästa arbetsplatser enligt Great Place To Work samt att vi är stolt samarbetspartner till Women in Tech och Tjejer Kodar\n\n\nSåhär beskriver rekryterande chef Solomon sitt ledarskap: \n\n\"Jag tror på förtroende, respekt och frihet under ansvar. Som ledare vill jag skapa en trygg och utvecklande miljö där människor vågar ta initiativ, utmana sig själva och växa. Arbetsglädje, samarbete och en stark lagkänsla är grunden för att skapa både trivsel och resultat.\"\n\nMer om dig Vi söker dig som har några års erfarenhet från en liknande roll inom exempelvis kreditrisk, riskanalys eller finansiell analys. Du är van vid att hantera stora datamängder och framför allt att omsätta di",
+    "text_formatted": "<p>Vill du vara med och skapa smartare kreditbeslut hos en av Sveriges mest innovativa telekomoperatörer? På Tre spelar kreditanalys en viktig roll i vår tillväxt resa. Nu söker vi en analytisk och affärsdriven Credit Analyst som vill vara med och utveckla hur vi arbetar med kreditrisk, från kreditmodeller och strategier, till smartare beslutsprocesser. Kanske är det just dig vi letar efter!</p>\n<p><strong>Om rollen </strong>Som en del av vårt team inom Revenue Assurance & Credit Management (RACM) får du en central roll i att hitta rätt balans mellan tillväxt, lönsamhet och kundupplevelse. Här får du använda din analytiska förmåga för att påverka beslut som gör skillnad på riktigt.</p>\n<p>I rollen ansvarar du för att inom ditt affärsområde analyser och följa upp kreditrisker, identifiera trender och utveckla datadrivna lösningar som stärker våra kreditbeslut. Du nöjer dig inte bara med att göra analysen, utan du vill förstå vad den faktiskt betyder för affären och kan skapa konkreta insikter och affärsmässiga beslut som skapar mervärde.</p>\n<p>Hos oss handlar kreditrisk inte om att minimera risk till varje pris. Det handlar om att förstå och balansera risk, försäljning och kundupplevelse för att hitta rätt nivå av kalkylerad risk, en risk som kan skapa möjligheter, driva försäljning och bidra till lönsam tillväxt. Du behöver därför kunna lyfta blicken från analysen och ställa frågan: Vad betyder det här för affären och vad kan vi göra annorlunda utifrån det? </p>\n<p><strong>Du kan se fram emot att </strong></p>\n<ul><li>Ta fram analyser, rapporter och beslutsunderlag för ledning och styrgrupper samt omsätta insikter till konkreta rekommendationer och förbättringar.</li></ul>\n<ul><li>Driva och bidra till utvecklingsinitiativ tillsammans med interna och externa intressenter, inklusive regulatoriska initiativ och säkerställande av efterlevnad av nya regelverk.</li></ul>\n<ul><li>Vara en del av Sveriges bästa arbetsplatser enligt Great Place To Work samt att vi är stolt samarbetspartner till Women in Tech och Tjejer Kodar</li></ul>\n<p><strong>Såhär beskriver rekryterande chef Solomon sitt ledarskap: </strong></p>\n<p>\"Jag tror på förtroende, respekt och frihet under ansvar. Som ledare vill jag skapa en trygg och utvecklande miljö där människor vågar ta initiativ, utmana sig själva och växa. Arbetsglädje, samarbete och en stark lagkänsla är grunden för att skapa både trivsel och resultat.\"</p>\n\n<p><strong>Mer om dig </strong>Vi söker dig som har några års erfarenh",
+    "company_information": null,
+    "needs": null,
+    "requirements": null,
+    "conditions": null
+   },
+   "employment_type": {
+    "concept_id": "PFZr_Syz_cUq",
+    "label": "Vanlig anställning",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "salary_type": {
+    "concept_id": "oG8G_9cW_nRf",
+    "label": "Fast månads- vecko- eller timlön",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "salary_description": null,
+   "duration": {
+    "concept_id": "a7uU_j21_mkL",
+    "label": "Tills vidare",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "working_hours_type": {
+    "concept_id": "6YE1_gAC_R2G",
+    "label": "Heltid",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "scope_of_work": {
+    "min": 100,
+    "max": 100
+   },
+   "access": null,
+   "employer": {
+    "phone_number": null,
+    "email": null,
+    "url": null,
+    "organization_number": "5565934899",
+    "name": "HI3G Access AB",
+    "workplace": "Tre"
+   },
+   "application_details": {
+    "information": null,
+    "reference": null,
+    "email": null,
+    "via_af": false,
+    "url": "https://easyapply.jobs/r/WJa8ElW27p1aAW4hb8zl",
+    "other": null
+   },
+   "experience_required": true,
+   "access_to_own_car": false,
+   "driving_license_required": false,
+   "driving_license": null,
+   "occupation": {
+    "concept_id": "pHrR_Hjf_MfW",
+    "label": "Kreditrådgivare",
+    "legacy_ams_taxonomy_id": "2742"
+   },
+   "occupation_group": {
+    "concept_id": "FfMN_Bw1_qYR",
+    "label": "Banktjänstemän",
+    "legacy_ams_taxonomy_id": "3312"
+   },
+   "occupation_field": {
+    "concept_id": "X82t_awd_Qyc",
+    "label": "Administration, ekonomi, juridik",
+    "legacy_ams_taxonomy_id": "1"
+   },
+   "workplace_model": {
+    "concept_id": null,
+    "label": null
+   },
+   "workplace_address": {
+    "municipality": "Stockholm",
+    "municipality_code": "0180",
+    "municipality_concept_id": "AvNB_uwa_6n6",
+    "region": "Stockholms län",
+    "region_code": "01",
+    "region_concept_id": "CifL_Rzy_Mku",
+    "country": "Sverige",
+    "country_code": "199",
+    "country_concept_id": "i46j_HmG_v64",
+    "street_address": null,
+    "postcode": "99999",
+    "city": "Stockholm",
+    "coordinates": [
+     18.06858,
+     59.329323
+    ]
+   },
+   "workplace_addresses": [
+    {
+     "municipality": "Stockholm",
+     "municipality_code": "0180",
+     "municipality_concept_id": "AvNB_uwa_6n6",
+     "region": "Stockholms län",
+     "region_code": "01",
+     "region_concept_id": "CifL_Rzy_Mku",
+     "country": "Sverige",
+     "country_code": "199",
+     "country_concept_id": "i46j_HmG_v64",
+     "street_address": null,
+     "postcode": "99999",
+     "city": "Stockholm",
+     "coordinates": [
+      18.06858,
+      59.329323
+     ]
+    }
+   ],
+   "must_have": {
+    "skills": [],
+    "languages": [],
+    "work_experiences": [],
+    "education": [],
+    "education_level": []
+   },
+   "nice_to_have": {
+    "skills": [],
+    "languages": [],
+    "work_experiences": [],
+    "education": [],
+    "education_level": []
+   },
+   "application_contacts": [],
+   "publication_date": "2026-10-12T10:06:22",
+   "last_publication_date": "2026-11-09T23:59:59",
+   "removed": false,
+   "removed_date": null,
+   "source_type": "VIA_JOBPOSTING",
+   "timestamp": 1791792382242
+  }
+ ]
+}

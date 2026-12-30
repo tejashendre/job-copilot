@@ -1,0 +1,7 @@
+[Unit]
+Description=Job Copilot daily backup of decisions, labels and registry state
+
+[Service]
+Type=oneshot
+Environment=JC_HOME=@JC_HOME@
+ExecStart=/bin/bash @REPO@/deploy/oracle/backup.sh

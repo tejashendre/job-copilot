@@ -1,0 +1,13 @@
+# SAMPLE DATA. Schools and employers you share with other people, for the warm-path finder
+# (jobcopilot/reach/paths.py). For every employer it writes a people-search link for you to open yourself.
+#   kind: school | employer
+shared_backgrounds:
+  - name: Example Business School
+    kind: school
+  - name: Northwind Retail
+    kind: employer
+  - name: Contoso Research
+    kind: employer
+
+# Your own contacts are not kept here. Paste your connections export on the Network page of the site; it is
+# stored next to events.jsonl on the server (contacts.csv), outside git.

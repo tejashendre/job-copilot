@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guide - Job Copilot</title>
+<style>
+body{font:16px/1.6 system-ui;color:#192d3b;max-width:49rem;margin:auto;padding:0 1rem 3rem}
+a{color:#145793}h2{margin-top:1.6rem}section{padding:1rem;background:#eef5fb;border-radius:8px}
+section a{display:inline-block;margin-right:1rem}p{overflow-wrap:anywhere}
+</style>
+{% include "_nav.html" %}
+<h1>Using Job Copilot</h1>
+<section>
+<a href="/shortlist?market=all&amp;focus=ai">Find an AI role</a>
+<a href="/workday">Browse Workday</a>
+<a href="/applied">Check progress</a>
+<a href="/guide.txt" download="Job-Copilot-guide.txt">Download AI instructions</a>
+<a href="/apply-queue/apply_queue.md">Download application queue</a>
+</section>
+<p>To use a chat assistant, attach the instructions and the queue together. Ask it to choose today’s strongest match and explain what you need to check.</p>
+{% for part in instructions.split('\n\n') %}
+{% if part|length < 60 %}<h2>{{ part }}</h2>{% else %}<p>{{ part }}</p>{% endif %}
+{% endfor %}
+</html>

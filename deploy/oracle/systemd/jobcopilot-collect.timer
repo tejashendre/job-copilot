@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Job Copilot collect daily
+
+[Timer]
+OnCalendar=*-*-* 05:17:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

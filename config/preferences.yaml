@@ -1,0 +1,112 @@
+# What the owner wants. Edited by the owner, read by code. Nothing here is a title or keyword list.
+# Defaults are permissive on purpose: the evidence and direction work is still in progress.
+
+markets:
+  # Priority 1: every European country (ISO 3166-1 alpha-2). Russia and Belarus left out.
+  europe: [AL, AD, AT, BA, BE, BG, CH, CY, CZ, DE, DK, EE, ES, FI, FR, GB, GR, HR, HU, IE,
+           IS, IT, LI, LT, LU, LV, MC, MD, ME, MK, MT, NL, "NO", PL, PT, RO, RS, SE, SI, SK,
+           SM, UA, XK]
+  # Priority 2: English-speaking markets with realistic work routes.
+  english_speaking: [US, CA, AU, NZ, SG]
+  # Priority 3: India, switched on by the owner on 18 Nov 2026 for AI deployment and solutions roles.
+  india: [IN]
+  # Off by default. Add a code here to switch a market off.
+  switched_off: []
+  # Gulf states are an income stop, not a destination (Career OS 2.1). Off unless added above.
+
+remote:
+  # A remote job is kept when its hiring region includes a priority market,
+  # or when it states "anywhere" / "worldwide".
+  accept_worldwide: true
+  accept_region_terms: ["europe", "emea", "eu", "uk", "india", "worldwide", "anywhere", "global"]
+
+hard_exclusions:
+  # The ONLY things that drop a job in S0. Soft requirements never appear here.
+  internships: true
+  executive_titles: false        # VP / Director / Head of are down-ranked, not dropped
+  required_languages_except: [en]  # drop when another language is required at fluent level
+  engineering_build_roles: true  # software/ML engineering where coding is the core job
+  regulated_professions: true    # doctor, nurse, pharmacist, lawyer, licensed teacher: need a local licence
+
+languages:
+  # the owner's levels (Career OS 1.10). Used to judge "required at fluent level" only.
+  en: C2
+  es: B1
+  de: A2
+  fr: A1
+  hi: native
+  mr: native
+
+freshness:
+  feed_job_expiry_days: 7        # layer B jobs unseen this long are closed
+  board_demote_after_days: 60    # a board with no S0 pass this long drops to tier 2
+  max_tier1_boards: 1500         # tier 1 = boards whose best S1 score is in the top quarter, at most this many
+  board_job_unverified_days: 8   # a board job not confirmed by a successful read this long is closed
+                                 # (7-day tier-2 rotation + 1; stops boards that always fail, such as
+                                 # Workable from cloud IPs, keeping stale jobs for ever)
+
+  max_job_age_days: 90           # purge: a job posted longer ago than this (first seen, when the source gives
+                                 # no date) is dropped in S0 and kept only as a minimal record. 0 = keep all
+  keep_ranked: 100000            # self-pruning: a live S0-pass job with none of your desired work
+                                 # (config/target_profile.yaml) that is also outside the best this many by
+                                 # pre-rank is kept only as a minimal record (reason low_rank) and judged
+                                 # again when its board is next read. Jobs you saved, applied to or labelled
+                                 # apply or maybe are never pruned. A design setting, not a measured one:
+                                 # the site shows at most 9,000 jobs and S1 embeds 15,000. 0 = keep all
+  keep_families: true            # slice F.2: a job with a primary family (F1 to F9, config/role_families.yaml)
+                                 # or REVIEW is never self-pruned, so a research, analytics or operations role
+                                 # without AI wording is kept until the site can show it. false = old behaviour
+
+apply_queue:
+  # Markets listed in their own file and section of the apply queue (shortlist/queue.py), apart from the main
+  # "outside India" list: still collected, scored and shown, and their requirements still teach the ranking.
+  # Owner, 9 Dec 2026: US roles are very hard to get under today's visa policy; keep them, but separately.
+  separate_markets: [US]
+  separate_top: 50               # rows of each separate market in apply_queue.md; the full list is in its own file
+  # Slice Q.3: every job in apply_queue.md and every APPLY NOW job gets data/jd/<id>.md (the whole posting) on the
+  # data branch. This link opens it without the VPS while the repository is public; {id} is the job id.
+  # Once the repository is private, a chat assistant reads the same path through its GitHub connector instead.
+  description_url: "https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/data/data/jd/{id}.md"
+
+learning:
+  # Ranking learned from the labels and the Apply / Save / Skip decisions (match/learn.py). It only
+  # moves scores; it never drops a job. Design weights, not measured facts: change them here.
+  enabled: true
+  role_boost: 0.15               # added to a job whose title matches a role labelled "apply" (half for "maybe")
+  role_penalty: 0.30             # taken from a job whose title matches a role refused for the role itself
+  company_boost: 0.10            # "Company I want"
+  company_penalty: 0.30          # "Company or industry not for me"
+  seniority_penalty: 0.20        # at most, for a title level whose labelled jobs were all "Too senior"
+  min_title_similarity: 0.6      # share of title words in common before a job moves at all
+  min_level_labels: 3            # labelled jobs of one level needed before that level is judged
+
+applications:
+  daily_target: 1  # applications you confirm in the portal, by India calendar day
+
+notify:
+  # Messages to the owner's own Telegram chat only: the daily digest and a failed-run alert. Needs
+  # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in the environment; without them nothing is sent.
+  telegram: true
+  site_url: https://jobs.example.com
+
+site:
+  max_jobs: 3000                 # jobs published to data/site_jobs.jsonl (S0 pass, visa not CLOSED, live)
+  # Every live S0-pass job in every market gets a fit_score: the share of your desired work
+  # (config/target_profile.yaml) found in its title and description. Two more lists are published by it:
+  max_jobs_fit: 3000             # the best this many in any market, so every market view is a filter (0 = off)
+  max_jobs_europe: 3000          # the best this many in the Europe view, whatever their S1 rank (0 = off)
+  max_jobs_india: 1000           # the same for India, where you need no visa. A starting value, not measured:
+                                 # 18 Nov 2026 published 10 India jobs of 7,823 without it (0 = off)
+  max_jobs_family: 300           # slice F.2: the best this many (visa, then S1) of each primary family F1 to F9
+                                 # and of REVIEW, whatever their fit; at most 3,000 more jobs. A starting value,
+                                 # not measured: 18 Nov 2026 published 13 F8 and 163 F4 jobs without it (0 = off)
+
+watchlist:
+  # Employers that post the work you want. A board with a live job at or above the APPLY NOW line
+  # (target_profile thresholds.apply_match) is remembered in data/watchlist.json; the best
+  # `max_boards` of them are read on every run, like tier 1, so a new role there is seen the same day.
+  max_boards: 500
+
+s1:
+  max_embed_candidates: 15000    # S0-pass jobs sent to the embedding model per run, best pre-rank first;
+                                 # the rest keep their pre-rank score, below every embedded score

@@ -1,0 +1,103 @@
+[
+ {
+  "id": "1d44203ba1fd",
+  "friendly_id": "1d44203ba1fd-electrical-estimator",
+  "name": "Electrical Estimator",
+  "url": "https://alltrade-industrial-contractors.breezy.hr/p/1d44203ba1fd-electrical-estimator",
+  "published_date": "2026-10-16T20:47:42.072Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "name": "Canada",
+    "id": "CA"
+   },
+   "state": {
+    "id": "ON",
+    "name": "Ontario"
+   },
+   "city": "Cambridge",
+   "primary": true,
+   "is_remote": false,
+   "name": "Cambridge, ON",
+   "id": "c968f60122a1"
+  },
+  "department": null,
+  "salary": "$100,000 – $145,000 / year",
+  "company": {
+   "name": "Barton Malow Canada",
+   "logo_url": null,
+   "friendly_id": "alltrade-industrial-contractors",
+   "isMultipleLocationsEnabled": false
+  },
+  "locations": [
+   {
+    "country": {
+     "name": "Canada",
+     "id": "CA"
+    },
+    "state": {
+     "id": "ON",
+     "name": "Ontario"
+    },
+    "city": "Cambridge",
+    "primary": true,
+    "is_remote": false,
+    "name": "Cambridge, ON",
+    "id": "c968f60122a1"
+   }
+  ]
+ },
+ {
+  "id": "df0b98ab4048",
+  "friendly_id": "df0b98ab4048-electrical-journeyperson-electrical-apprentice",
+  "name": "Electrical Journeyperson / Electrical Apprentice",
+  "url": "https://alltrade-industrial-contractors.breezy.hr/p/df0b98ab4048-electrical-journeyperson-electrical-apprentice",
+  "published_date": "2026-10-29T11:37:05.240Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "name": "Canada",
+    "id": "CA"
+   },
+   "state": {
+    "id": "AB",
+    "name": "Alberta"
+   },
+   "city": "Red Deer",
+   "primary": true,
+   "is_remote": false,
+   "name": "Red Deer, AB"
+  },
+  "department": null,
+  "salary": "",
+  "company": {
+   "name": "Barton Malow Canada",
+   "logo_url": null,
+   "friendly_id": "alltrade-industrial-contractors",
+   "isMultipleLocationsEnabled": false
+  },
+  "locations": [
+   {
+    "country": {
+     "name": "Canada",
+     "id": "CA"
+    },
+    "state": {
+     "id": "AB",
+     "name": "Alberta"
+    },
+    "city": "Red Deer",
+    "primary": true,
+    "is_remote": false,
+    "name": "Red Deer, AB",
+    "id": "bb3d2360e317"
+   }
+  ]
+ }
+]

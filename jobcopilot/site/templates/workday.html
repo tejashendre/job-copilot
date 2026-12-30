@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workday boards - Job Copilot</title>
+<style>
+body{font:16px/1.5 system-ui;color:#192d3b;max-width:54rem;margin:auto;padding:0 1rem 2rem}
+form,article{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;padding:.8rem 0;border-bottom:1px solid #ccd5db}
+input,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}
+input,article div{flex:1 1 15rem;min-width:0;overflow-wrap:anywhere}
+a{color:#13568e}a:visited{color:#774783}small{display:block;color:#535e68}
+</style>
+{% include "_nav.html" %}
+<h1>Workday boards</h1>
+<p>Open the employer’s board in a new tab. If it asks for a security check, complete it there. If the page is missing, try the employer’s careers search.</p>
+<form>
+<select name="view" aria-label="Board list">
+{% for key, label in [('original','16 Dec 2026 · 278 boards'),('latest','Latest failures and deferrals'),('all','All Workday boards')] %}
+<option value="{{ key }}"{% if key == view %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+</select>
+<input type="search" name="q" value="{{ q }}" placeholder="Employer or board" aria-label="Employer or board">
+<button>Search</button><a href="/workday">Reset</a>
+</form>
+<p>{{ rows|length }} boards. {% if finished %}Collection status from {{ finished }}. A blank status means no issue was recorded in this run.{% else %}Latest collection status unavailable.{% endif %}</p>
+{% for name, board, url, issue in rows %}
+<article><div><a href="{{ url }}" target="_blank" rel="noopener noreferrer"><strong>{{ name }}</strong></a>
+<small>{{ board }}</small></div><span>{{ issue }}</span>
+<a href="https://www.google.com/search?q={{ (name ~ ' careers ' ~ board.split('/')[1])|urlencode }}" target="_blank" rel="noopener noreferrer">Find careers page</a></article>
+{% endfor %}
+</html>

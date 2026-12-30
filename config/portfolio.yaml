@@ -1,0 +1,80 @@
+# SAMPLE DATA for a made-up person. Evidence for interview picks. Each item says what kind of evidence it is,
+# so no claim is stronger than its type.
+#   employment | independent_client | independent_system | unverified (listed, never written about)
+# covers: desired-work groups from target_profile.yaml. statement: one first-person sentence for a cover note
+# draft; every fact in it must be in config/capability_profile.md (tested).
+projects:
+- id: job_copilot
+  name: Job Copilot (job discovery and matching system)
+  evidence_type: independent_system
+  covers:
+  - integration
+  - prototyping
+  - testing_oversight
+  - process_transformation
+  link: null
+  claim_limit: Sample item.
+  statement: I set the requirements and acceptance checks for Job Copilot, a job search system with 13 job-board
+    adapters and human approval before anything is sent.
+- id: meeting_notes
+  name: Meeting notes tool (offline speech-to-text)
+  evidence_type: independent_system
+  covers:
+  - prototyping
+  - testing_oversight
+  link: null
+  claim_limit: Sample item.
+  statement: I tested an offline speech-to-text prototype on 5 recordings.
+- id: northwind_partner
+  name: Northwind Retail partner operations
+  evidence_type: employment
+  covers:
+  - customer_discovery
+  - process_transformation
+  - value_roi
+  - implementation
+  - solution_design
+  link: null
+  claim_limit: Sample item.
+  statement: At Northwind Retail I resolved more than 50 partner cases, coordinating Legal, Finance and IT.
+- id: freelance
+  name: Freelance workflow advice
+  evidence_type: independent_client
+  covers:
+  - customer_discovery
+  - solution_design
+  - ai_adoption
+  - implementation
+  - value_roi
+  - prototyping
+  link: null
+  claim_limit: Sample item.
+  statement: I interviewed 6 small businesses about their slowest manual work and built 3 reporting automations.
+- id: contoso_research
+  name: Contoso Research company data
+  evidence_type: employment
+  covers:
+  - customer_discovery
+  - value_roi
+  - testing_oversight
+  link: null
+  claim_limit: Sample item.
+  statement: At Contoso Research I checked more than 1,000 company profiles against public sources.
+- id: n8n_inbox
+  name: n8n support inbox prototype
+  evidence_type: unverified
+  covers:
+  - integration
+  - prototyping
+  link: null
+  claim_limit: Not in the capability profile as a finished system, so it is never written about.
+  statement: ''
+- id: video_prototype
+  name: Video prototype
+  evidence_type: unverified
+  covers:
+  - prototyping
+  - ai_adoption
+  link: null
+  claim_limit: Not in the capability profile, so it is never written about.
+  statement: ''

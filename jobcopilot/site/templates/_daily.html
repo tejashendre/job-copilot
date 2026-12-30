@@ -1,0 +1,6 @@
+<section aria-label="Daily application goal">
+  <p><strong>{{ daily.summary }} (IST)</strong> · Goal met on {{ daily.days_met }} of the last 7 days.
+  {% if daily.complete %}Today's goal is complete.
+  {% else %}<a href="{{ daily_shortlist }}">Find a role to apply for</a>. After submitting, select <strong>I applied</strong> in Job Copilot.
+  {% endif %}</p>
+</section>

@@ -1,0 +1,99 @@
+job_id,title,company,market,proposed_family,proposed_reason,reviewed_family,notes
+cab02f01f3a608f7,IT Business Analyst (m/w/d),Interne Karriereseite - Redion Germany Services GmbH,europe,F7,"Business Intelligence & Data Analytics (title: business analyst, analyst; 2 duty phrases)",,ambiguous title: business analyst
+e4517a567ed02431,Business Analyst (AI & Automation),Kesko Senukai Lithuania,europe,F7,"Business Intelligence & Data Analytics (title: business analyst, analyst; 1 duty phrases)",,ambiguous title: business analyst
+15c5c77428740b31,"Working Student - Business Analyst, Growth & Operations (m/f/d) – Dutch Market",raisin,europe,NONE,weak evidence only: no title phrase and under 3 duty phrases for F3,,ambiguous title: business analyst
+5d613d5bca20c3ce,AI Solutions Consultant,Silent Eight,europe,REVIEW,"tie between F1, F2",,ambiguous title: ai solutions consultant
+4100a2b912fc9f1d,Data Forward Deployed Engineer – Applied Data & ML Engineering,Tessera Labs,english,F1,AI Deployment & Forward-Deployed Solutions (title: forward deployed; 0 duty phrases),,ambiguous title: forward deployed engineer
+24e5427dd3aa65ca,Forward Deployed Engineer AI Gateway EMEA,Kong,europe,F1,AI Deployment & Forward-Deployed Solutions (title: forward deployed; 1 duty phrases),,ambiguous title: forward deployed engineer
+1f0e24133a49f277,Forward Deployed Engineering Manager,Auterion,europe,OUT,engineering management: leads software engineers (title: engineering manager),,ambiguous title: forward deployed engineer
+ea308251b1546972,Product Analyst (Testora),Gismart,europe,F5,Product Operations & Product Analysis (title: product analyst; 0 duty phrases),,ambiguous title: product analyst
+13ba1746adde4efd,Digital Product Analyst – Piano Analytics & Customer Value (H/F),CITECH,europe,F5,Product Operations & Product Analysis (title: product analyst; 0 duty phrases),,ambiguous title: product analyst
+bf0cec4ade4d4002,Product Analyst,Quantifind,english,F7,Business Intelligence & Data Analytics (title: analyst; 1 duty phrases),,ambiguous title: product analyst
+edb812ae86b66039,"Sales Strategy and Operations Manager, EMEA",Notion,europe,F3,"Strategy, Management & Transformation Consulting (title: strategy and operations, strategy; 3 duty phrases)",,ambiguous title: strategy & operations
+a9bf1e1d2c893800,Strategy & Operations Working Student,Clera,english,F3,"Strategy, Management & Transformation Consulting (title: strategy and operations, strategy; 1 duty phrases)",,ambiguous title: strategy & operations
+732cd68ac5496d78,Revenue Strategy & Operations,ElevenLabs,english,REVIEW,"tie between F3, F4",,ambiguous title: strategy & operations
+cd486fcccc5ae341,Technical Partner Operations Analyst,Alloy,other,REVIEW,"tie between F6, F7",,ambiguous title: partner operations
+43897c2818caba4c,Customer Success Engineer,Sprig,english,F2,Software Solutions & Customer Implementation (title: customer success engineer; 0 duty phrases),,ambiguous title: customer success engineer
+8894c38d5ef128f3,Customer Success Engineer,Delinea,english,F2,"Software Solutions & Customer Implementation (title: customer success engineer, customer success; 1 duty phrases)",,ambiguous title: customer success engineer
+81db852ce02b8854,Customer Success Engineer,Momentic,english,F2,"Software Solutions & Customer Implementation (title: customer success engineer, customer success; 1 duty phrases)",,ambiguous title: customer success engineer
+e5f7ed4aa19ed108,"Research Associate 2, Operations Sustaining","Personalis, Inc",english,F4,Business Operations & Process Excellence (3 duty phrases),,ambiguous title: research associate
+17f1112a121ddd75,AWS GTM PMO (Project Management Office),Automat-it,europe,F9,"Project, Programme & Change Delivery (title: pmo, project management office; 0 duty phrases)",,ambiguous title: pmo
+b4bbb4e16e28043d,PMO Manager,Janes,europe,F9,"Project, Programme & Change Delivery (title: pmo; 4 duty phrases)",,ambiguous title: pmo
+0288a04ce05e4607,GTM PMO and Change Management for PH Market (Project-based),tmicc,other,F9,"Project, Programme & Change Delivery (title: pmo, change management; 4 duty phrases)",,ambiguous title: pmo
+4b3a83ef65582e51,Engineering Manager – Enterprise Data Engineering,PlayStation Global,europe,OUT,engineering management: leads software engineers (title: engineering manager),,ambiguous title: engineering manager
+da54424a94d6bc4b,"Hands-on Engineering Manager, Infrastructure",Miaplaza,europe,OUT,engineering management: leads software engineers (title: engineering manager),,ambiguous title: engineering manager
+1ee9dbd8d23450ad,Software Engineering Manager - IAM Team - Control Plane - Platform,Elastic,europe,OUT,engineering management: leads software engineers (title: engineering manager),,ambiguous title: engineering manager
+22e497f6b0e4a931,Software Development Engineer in Test,Anduril Industries,europe,OUT,test engineering (title: software development engineer in test),,ambiguous title: sdet
+0138ce42e0a1b9da,Senior Software Development Engineer in Test,huron,india,OUT,test engineering (title: software development engineer in test),,ambiguous title: sdet
+de8948afe1774f3e,"Change Management Specialist, Membership Services",Whoop,europe,F9,"Project, Programme & Change Delivery (title: change management; 2 duty phrases)",,sample of F9
+b287fcf20f08bac7,"Freelance, Recovery Operations",Zefir,europe,NONE,no title or duty evidence for any family,,sample of NONE
+7f4067b426994391,"Manager, Enterprise Sales, DACH & CEE",Anthropic,europe,NONE,"weak evidence only: no title phrase and under 3 duty phrases for F1, F3",,sample of NONE
+9791a5097f17829c,"Outcomes Architect, UKI (Customer Success)",Notion,europe,F2,Software Solutions & Customer Implementation (title: outcomes architect; 0 duty phrases),,sample of F2
+362d7084e4082a46,Core Systems Engineer,Clera,europe,NONE,no title or duty evidence for any family,,sample of NONE
+be09fece8ab3a715,"Outcomes Architect, Nordics (Customer Success)",Notion,europe,F2,Software Solutions & Customer Implementation (title: outcomes architect; 0 duty phrases),,sample of F2
+da3f8aef128fffd3,Mid Market Account Executive - English Speaking,Prelude,europe,OUT,"quota sales, not consultative presales (title: account executive)",,sample of OUT
+6d1ac750fe2e8173,Account Manager Junior,Zefir,europe,NONE,no title or duty evidence for any family,,sample of NONE
+c024da1a0218db3e,"Outcomes Architect, UKI (Customer Success)",Notion,europe,F2,Software Solutions & Customer Implementation (title: outcomes architect; 0 duty phrases),,sample of F2
+cafda4968daa8f20,Enterprise Account Executive - UKI/Nordics (m/f/x),Makersite GmbH,europe,OUT,"quota sales, not consultative presales (title: account executive)",,sample of OUT
+59c13621baa3479d,Enterprise Account Executive - UKI/Nordics (m/f/x),Makersite GmbH,europe,OUT,"quota sales, not consultative presales (title: account executive)",,sample of OUT
+8403fcf96a1fba95,Enterprise Account Executive - CEE,Anthropic,europe,OUT,"quota sales, not consultative presales (title: account executive)",,sample of OUT
+07c441360f86d660,Enterprise Account Executive,SingleStore,europe,OUT,"quota sales, not consultative presales (title: account executive)",,sample of OUT
+81a6d125adf420ea,Enterprise Account Executive,SingleStore-LinkedIn,europe,OUT,"quota sales, not consultative presales (title: account executive)",,sample of OUT
+b03ddef131c13f57,CDI - UX/AI Designer - Artefact 3000 - Paris,Welcome to the Jungle,europe,NONE,no title or duty evidence for any family,,sample of NONE
+3fefc4137ad93ecd,"Solutions Consultant, Mid-Market, Nordics",Notion,europe,F3,"Strategy, Management & Transformation Consulting (title: consultant; 1 duty phrases)",,sample of F3
+c9477beb26ed78a5,"ABM Regional Manager, EMEA",Elastic,europe,NONE,weak evidence only: no title phrase and under 3 duty phrases for F3,,sample of NONE
+dbe5885cf04a1731,Electronic Trading Support Engineer - 2026/2027 Grads,Hudson River Trading,europe,F2,Software Solutions & Customer Implementation (title: support engineer; 0 duty phrases),,sample of F2
+24c7b6e9c6980bda,CX Technical Enablement Partner,Asana,europe,F2,Software Solutions & Customer Implementation (title: technical enablement; 1 duty phrases),,sample of F2
+b9e7899d4d51694f,Senior Implementation Manager,Asana,europe,F2,Software Solutions & Customer Implementation (title: implementation manager; 2 duty phrases),,sample of F2
+d3b7452c489c211b,"Product Data Analyst, International",CarGurus,europe,F7,Business Intelligence & Data Analytics (title: data analyst; 0 duty phrases),,sample of F7
+e9c30ba3852e6ae4,Senior Data Analyst,Cosuno,europe,F7,"Business Intelligence & Data Analytics (title: data analyst, analyst; 2 duty phrases)",,sample of F7
+4ae189144f9d3d8a,Data & IA Product Manager - H/F,Hubvisory,europe,F5,Product Operations & Product Analysis (title: product manager; 2 duty phrases),,sample of F5
+25b4b2ef099ba35f,Operations Manager,SPAR,europe,F4,Business Operations & Process Excellence (title: operations manager; 6 duty phrases),,sample of F4
+b07d60771847fee0,Regulatory Operations Lead,Airbnb,europe,F4,Business Operations & Process Excellence (title: operations lead; 1 duty phrases),,sample of F4
+9b1639b83cb22747,"Channel Account Manager I, Service Providers",Huntress,europe,F6,"Partner, Commercial & Revenue Operations (title: account manager; 1 duty phrases)",,sample of F6
+17271a77cb34fe94,Senior client delivery manager,Seccl,europe,F9,"Project, Programme & Change Delivery (title: delivery manager; 0 duty phrases)",,sample of F9
+14ad91949173dd79,"Deal Desk & Pricing Manager - EMEA (Cork, Hybrid)",Qumulo,europe,F6,"Partner, Commercial & Revenue Operations (title: deal desk; 3 duty phrases)",,sample of F6
+08f6a8aa8741d6ad,Partnerships Solutions Lead - X (Twitter) Partnership,Aleph,europe,F6,"Partner, Commercial & Revenue Operations (title: partnerships; 0 duty phrases)",,sample of F6
+84e3c2e59bc2177b,Product Manager Confirmé - H/F,Hubvisory,europe,F5,Product Operations & Product Analysis (title: product manager; 1 duty phrases),,sample of F5
+2994e641ce6b26a0,Founder's Associate (Ops),Clera,europe,F3,"Strategy, Management & Transformation Consulting (title: founder s associate; 0 duty phrases)",,sample of F3
+2708f90d450d4f6f,AI Integration & Automation Engineer (m/w/d) GER,Customs Support Group,remote,F1,AI Deployment & Forward-Deployed Solutions (title: ai integration; 0 duty phrases),,sample of F1
+621d93f5f57bd45f,AI Solutions Engineering Analyst,Metyis AG,europe,REVIEW,"tie between F1, F2",,sample of REVIEW
+f24226be3b086201,AI Automation Engineer,Harmattan AI,europe,F1,AI Deployment & Forward-Deployed Solutions (title: ai automation; 1 duty phrases),,sample of F1
+33167ae350a0d062,AI Automation Engineer,Signal Processing Engineer (RF Processing & Analytics),europe,F1,AI Deployment & Forward-Deployed Solutions (title: ai automation; 1 duty phrases),,sample of F1
+fab51857c80308aa,AI Implementation Analyst (Apprentice),Apprentify Group,europe,F1,AI Deployment & Forward-Deployed Solutions (title: ai implementation; 2 duty phrases),,sample of F1
+54ddad5074469904,AI Solutions Architect,Point72,other,F1,AI Deployment & Forward-Deployed Solutions (title: ai solutions; 1 duty phrases),,sample of F1
+7e2b49b5468ecfbd,AI Automation Engineer,Mayflower,europe,F1,AI Deployment & Forward-Deployed Solutions (title: ai automation; 1 duty phrases),,sample of F1
+3302fe98daff5510,"AI Solutions Engineer, Public Sector",Domino Data Lab,english,REVIEW,"tie between F1, F2",,sample of REVIEW
+f0b0d70acdb02a74,Revenue Operations,Sierra,europe,F6,"Partner, Commercial & Revenue Operations (title: revenue operations; 2 duty phrases)",,sample of F6
+37ca96f9e61d1d31,Product Owner - Client Onboarding & Servicing,wellington,other,F5,Product Operations & Product Analysis (title: product owner; 0 duty phrases),,sample of F5
+b413b3f5f0a79c22,AI & Automation Specialist,Burjline Builders,other,F4,Business Operations & Process Excellence (4 duty phrases),,sample of F4
+c72b029307b68010,"Product Manager II, Business Systems",Whoop,english,F4,Business Operations & Process Excellence (3 duty phrases),,sample of F4
+2ee8d0659edcf174,Product Specialist,ScioTeq,europe,F5,Product Operations & Product Analysis (title: product specialist; 0 duty phrases),,sample of F5
+e59327be13565af1,Revenue Operations Manager,Uniti AI,english,F6,"Partner, Commercial & Revenue Operations (title: revenue operations; 2 duty phrases)",,sample of F6
+72385d556d64c254,Technical Program Manager,Clera,english,F9,"Project, Programme & Change Delivery (title: program manager; 2 duty phrases)",,sample of F9
+e49a21eb4c0d7e16,"Analyst, AI Enablement & Value Creation",Machinify,english,F3,"Strategy, Management & Transformation Consulting (4 duty phrases)",,sample of F3
+a21a648511466723,Revenue Operations,Finch,english,F6,"Partner, Commercial & Revenue Operations (title: revenue operations; 2 duty phrases)",,sample of F6
+d0e6d17615e5d2bb,Compliance Solutions Consultant,Mitratech,other,F3,"Strategy, Management & Transformation Consulting (title: consultant; 1 duty phrases)",,sample of F3
+13c604ec143d30e8,Product Owner Service Resolution & Automation – Customer Service Transformation (m/f/d),SIXT,europe,F5,Product Operations & Product Analysis (title: product owner; 0 duty phrases),,sample of F5
+5520231e1e71bcab,Partner AI Strategy & Transformation,Artefactlinkedin,europe,F3,"Strategy, Management & Transformation Consulting (title: strategy and transformation, strategy; 2 duty phrases)",,sample of F3
+f9d6e5ecb96b9ef6,Compensation Analyst II,Smartsheet,english,F7,Business Intelligence & Data Analytics (title: analyst; 1 duty phrases),,sample of F7
+a562baadfd71803f,AI & Data Technical Consultant,ShipMonk,europe,F3,"Strategy, Management & Transformation Consulting (title: consultant; 1 duty phrases)",,sample of F3
+35c39c29309e2885,Buying & Merchandising AI Analyst, ALO,english,F7,Business Intelligence & Data Analytics (title: analyst; 3 duty phrases),,sample of F7
+393b2ca0db893c22,Product Data Analyst,Hostinger,europe,F7,"Business Intelligence & Data Analytics (title: data analyst, analyst; 3 duty phrases)",,sample of F7
+73d5b807f3a6208c,AI Product Owner – Microsoft Copilot & Anthropic Claude,massmutual,other,F5,Product Operations & Product Analysis (title: product owner; 0 duty phrases),,sample of F5
+de6a66d9b8c6a89a,Customer Operations Specialist,Coopers Group AG,europe,F4,Business Operations & Process Excellence (title: operations specialist; 0 duty phrases),,sample of F4
+7fca7709961490b3,Forward Deployed AI Solutions Architect,Qventus,english,REVIEW,"tie between F1, F2",,sample of REVIEW
+4a3c659e42042839,Procurement Operations Specialist,Fluidstack,english,F4,Business Operations & Process Excellence (title: operations specialist; 0 duty phrases),,sample of F4
+372ce380201f8c81,"Director, Revenue Operations",Sanity,english,REVIEW,"tie between F3, F6",,sample of REVIEW
+e15ba2d6fec0bc97,Technical Customer Project Manager – Neuraverse (human),Neura Robotics,europe,F9,"Project, Programme & Change Delivery (title: project manager; 0 duty phrases)",,sample of F9
+1ac79285100b062e,Implementation Consultant Professional Services (AI Companies),Stripe,english,REVIEW,"tie between F2, F3",,sample of REVIEW
+1dbdc4d69b63eb61,Analytics Engineer,Make,europe,F7,Business Intelligence & Data Analytics (title: analytics engineer; 1 duty phrases),,sample of F7
+6c7748c54e288398,2026/27 Associate Consultant - Immediate Hire,Mars & Co - New York City Area,other,REVIEW,"tie between F3, F7",,sample of REVIEW
+d22cf909e6fd460b,"Program Manager, Foundation AI",Whoop,english,F9,"Project, Programme & Change Delivery (title: program manager; 3 duty phrases)",,sample of F9
+93328d997121ee52,Engagement Manager,Smartsheet,english,F9,"Project, Programme & Change Delivery (title: engagement manager; 0 duty phrases)",,sample of F9
+f6c6c419f6fc573c,2027 AI Quant Summer Analyst,StepStone Group,other,F8,"Market, Company & Investment Research (title: analyst; 2 duty phrases)",,sample of F8
+00057f32332de1a8,Market Researcher,Notion,english,F8,"Market, Company & Investment Research (title: researcher; 1 duty phrases)",,sample of F8
+60a07ae921d5c214,"Founding M&A Dealmaker, Partner Track",Clera,english,F8,"Market, Company & Investment Research (3 duty phrases)",,sample of F8
+1bfb41f37c9f4330,Associate - Technology Transactions,Norm Law,english,F8,"Market, Company & Investment Research (3 duty phrases)",,sample of F8
+c98186f11dec8da7,Product Solutions Analyst | Housing,EliseAI,english,F8,"Market, Company & Investment Research (title: analyst; 1 duty phrases)",,sample of F8
+c7f5aa118e608abf,Data Analyst - Payment Success,Checkout.com,english,F8,"Market, Company & Investment Research (title: analyst; 1 duty phrases)",,sample of F8

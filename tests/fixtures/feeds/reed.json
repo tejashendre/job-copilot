@@ -1,0 +1,31 @@
+{
+ "results": [
+  {
+   "jobId": 50000001,
+   "employerName": "Example Analytics Ltd",
+   "jobTitle": "Data Analyst",
+   "locationName": "London",
+   "minimumSalary": 35000.0,
+   "maximumSalary": 45000.0,
+   "currency": "GBP",
+   "expirationDate": "10/11/2026",
+   "date": "12/10/2026",
+   "jobDescription": "<p>Build dashboards and reports.</p> Requires SQL.",
+   "jobUrl": "https://www.reed.co.uk/jobs/data-analyst/50000001"
+  },
+  {
+   "jobId": 50000002,
+   "employerName": "Sample Care Trust",
+   "jobTitle": "Support Worker",
+   "locationName": "Leeds",
+   "minimumSalary": null,
+   "maximumSalary": null,
+   "currency": null,
+   "expirationDate": "10/11/2026",
+   "date": "11/10/2026",
+   "jobDescription": "Support people in their homes.",
+   "jobUrl": "https://www.reed.co.uk/jobs/support-worker/50000002"
+  }
+ ],
+ "totalResults": 2
+}

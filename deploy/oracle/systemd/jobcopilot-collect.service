@@ -1,0 +1,12 @@
+[Unit]
+Description=Job Copilot daily collect (collect, enrich, visa, S0, S1, publish site file)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+Environment=JC_HOME=@JC_HOME@
+# flock: runs never overlap (single-writer rule). TimeoutStartSec: a stuck run is stopped, not left hanging.
+ExecStart=/usr/bin/flock -n @JC_HOME@/collect.lock /usr/bin/docker compose --profile collect run --rm collector
+TimeoutStartSec=4h

@@ -1,0 +1,56 @@
+# Desired work, written as responsibilities. Edited by the owner, read by code.
+# Nothing here drops a job by itself. Groups add to a score; tech and cold-sales wording
+# change the class (see jobcopilot/shortlist/rules.py). Phrases are language data.
+#
+# SAMPLE DATA: early-career, business-facing AI implementation work. Replace the groups with your own.
+status: approved
+approved_on: 2026-11-17
+
+# Levels the owner targets. Not read by code yet: senior and executive titles are already listed as a
+# soft gap by the shortlist (never a block), and config/preferences.yaml penalises levels his labels reject.
+target_levels: [analyst, associate, junior consultant]
+
+# label: the group in plain words, used in the application pack's cover note draft.
+desired_work:
+  customer_discovery:   {weight: 2, label: "customer discovery and understanding the business problem", phrases: [customer discovery, discovery, stakeholder, stakeholders, requirements, business problem, customer needs, client needs, use case, use cases, process mapping, understand the business, business analysis, business analyst, pain points, gap analysis, root cause, client-facing, customer-facing, work with clients, work with customers, business problems]}
+  solution_design:      {weight: 2, label: "designing and scoping the solution", phrases: [solution design, solution architecture, solution architect, solutions consulting, solutioning, scoping, options, recommendation, architecture]}
+  integration:          {weight: 2, label: "integrating systems and automating workflows", phrases: [integration, integrate, integrations, api, apis, webhook, webhooks, workflow automation, n8n, zapier, connect systems, system integration, automate workflows, configure ai agents, agent orchestration]}
+  prototyping:          {weight: 2, label: "prototypes and demos", phrases: [prototype, prototypes, prototyping, proof of concept, proof-of-concept, proof of value, proof-of-value, pilot, pilots, mvp, demo, demos, demonstrate, demonstration, demonstrations]}
+  ai_adoption:          {weight: 2, label: "AI deployment and adoption", phrases: [ai adoption, ai implementation, ai deployment, generative ai, llm, llms, ai solutions, ai transformation, ai-enabled, ai-assisted, adoption, agentic, agentic ai, agentic workflows, ai agents, ai workflows, forward deployed, forward-deployed, deployment strategist, applied ai, ai consulting, ai consultant, ai consultants, ai strategy, ai advisory, client site, client sites]}
+  implementation:       {weight: 2, label: "implementation and onboarding", phrases: [implementation, implement, onboarding, rollout, go-live, go live, enablement, training, deploy for customers, deploy copilots, deploy ai, agent deployment, production rollout, productionise, productionize]}
+  process_transformation: {weight: 1, label: "process improvement and change", phrases: [process improvement, process automation, business process, workflow transformation, change management, operations, transformation]}
+  value_roi:            {weight: 1, label: "measuring business value", phrases: [roi, business value, measurable, value realisation, value realization, kpi, kpis, business case, outcomes, customer outcomes, business outcomes]}
+  testing_oversight:    {weight: 1, label: "testing and human review", phrases: [testing, evaluation, human review, human-in-the-loop, human in the loop, quality assurance, validate outputs, accuracy, acceptance testing, evaluation harness]}
+
+# Technical depth that is the core of the job. Three or more hits make the role TECHNICAL STRETCH:
+# worth a look, never APPLY NOW.
+technical_core:
+  min_hits: 3
+  phrases: [kubernetes, terraform, microservices, distributed systems, cuda, gpu, pytorch, model training, fine-tuning, pre-training, backend services, low-latency, unit tests, code reviews, infrastructure as code]
+  # A title that names research, device engineering or pure software engineering is TECHNICAL STRETCH
+  # whatever the description says. Solutions, forward-deployed and AI engineer titles are not listed:
+  # they can be the hands-on solution work the owner wants, so the description decides.
+  title_phrases: [scientist, research engineer, researcher, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer, software engineer, backend engineer, frontend engineer, full stack engineer, full-stack engineer, machine learning engineer, ml engineer, data engineer, devops engineer]
+
+# Titles from another profession. They matched general words (implementation, process, integration) on the
+# first real run (15 Nov 2026) without being the work you want. SKIP, with the reason recorded. Edit freely.
+# Repetitive AI annotation and generic content production titles were added on 17 Nov 2026 (approved brief).
+other_professions:
+  title_phrases: [hr, human resources, human resource, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control, annotator, data annotation, data labeling, data labelling, data labeler, ai trainer, ai tutor, content writer, copywriter, content creator, content producer]
+
+# Wording that means the job is cold outbound sales. Any hit makes the role SKIP.
+# Consultative sales (discovery, solution scoping) is not in this list.
+cold_sales:
+  phrases: [cold call, cold calling, cold outreach, cold email, outbound prospecting, sdr, bdr, business development representative, sales development representative, appointment setter, quota-carrying]
+
+# Score = sum of min(hits, 2) x weight, divided by the maximum possible. Between 0 and 1.
+# These are design weights, not measured thresholds: change them when the labels say so.
+thresholds:
+  low_match: 0.15        # below this: SKIP (too few of your desired responsibilities)
+  review_min: 0.20       # REVIEW / CLARIFY needs at least this to be shown. Measured on 15 Nov 2026 against
+                         # the 25 labelled jobs then in view: 0.25 showed 3 of 6 relevant (4 shown), 0.20 shows
+                         # 5 of 6 (8 shown), and all 14 jobs under 0.15 were labelled no. Small sample.
+  apply_match: 0.35      # APPLY NOW needs at least this, plus confirmed eligibility
+  strong_match: 0.50     # fit colour green from here (design choice, 8 Dec 2026, not measured); yellow from
+                         # apply_match, orange from review_min, red below. Shown as a fit percentage.
+  max_shown: null        # no cap (the owner, 15 Nov 2026): every job above the thresholds is shown. Set a number to cap.

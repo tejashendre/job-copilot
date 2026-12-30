@@ -1,0 +1,255 @@
+{
+ "offset": 0,
+ "limit": 2,
+ "totalFound": 2,
+ "content": [
+  {
+   "id": "744000155022229",
+   "name": "Rigger ",
+   "uuid": "84635ce5-2dc3-4cff-a919-0318f29964e3",
+   "jobAdId": "1e9369ac-ead8-474e-bc8b-cede80b2fc51",
+   "defaultJobAd": true,
+   "refNumber": "REF32020D",
+   "company": {
+    "identifier": "Ubisoft2",
+    "name": "Ubisoft"
+   },
+   "releasedDate": "2026-10-12T13:25:38.604Z",
+   "location": {
+    "city": "Barcelona",
+    "region": "CT",
+    "country": "es",
+    "remote": false,
+    "hybrid": false,
+    "latitude": "41.3874374",
+    "longitude": "2.1686496",
+    "fullLocation": "Barcelona, CT, Spain"
+   },
+   "industry": {
+    "id": "entertainment",
+    "label": "Entertainment"
+   },
+   "department": {
+    "id": "13847731",
+    "label": "Ubisoft"
+   },
+   "function": {
+    "id": "art_creative",
+    "label": "Art/Creative"
+   },
+   "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+   },
+   "experienceLevel": {
+    "id": "associate",
+    "label": "Associate"
+   },
+   "customField": [
+    {
+     "fieldId": "56c253c2e4b0cabf01d19d37",
+     "fieldLabel": "Organizational Unit",
+     "valueId": "670ad608-9f90-4b2f-88f7-b1a896d764a2",
+     "valueLabel": "Barcelona studio"
+    },
+    {
+     "fieldId": "56c2539de4b0cabf01d19d36",
+     "fieldLabel": "Recruitment Programs",
+     "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+     "valueLabel": "N/A"
+    },
+    {
+     "fieldId": "5bb3995c6d8bc56bc081b87d",
+     "fieldLabel": "Contract",
+     "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+     "valueLabel": "Permanent"
+    },
+    {
+     "fieldId": "68e4ce369c52964c7125078a",
+     "fieldLabel": "Job Family",
+     "valueId": "ce557660-3506-47c5-9474-ecb45248af0a",
+     "valueLabel": "Animation"
+    },
+    {
+     "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "Ubisoft"
+    },
+    {
+     "fieldId": "6904811aa8fa2db78e2ee2ed",
+     "fieldLabel": "Job  Function",
+     "valueId": "232738df-f671-43a9-baba-009985fba16d",
+     "valueLabel": "Technical Animation"
+    },
+    {
+     "fieldId": "691ca2ee342dfb96e5364508",
+     "fieldLabel": "Reference Job",
+     "valueId": "826d893f-c30e-4d2b-8ef2-05bb4c16ed93",
+     "valueLabel": "Technical Animator"
+    },
+    {
+     "fieldId": "6a158e3c77b1f5657b57af9d",
+     "fieldLabel": "Management Unit L0&1 (New)",
+     "valueId": "e1df3931-286e-4c89-9b05-0d21a80c28de",
+     "valueLabel": "VANTAGE STUDIOS"
+    },
+    {
+     "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+     "fieldLabel": "Department",
+     "valueId": "13847731",
+     "valueLabel": "Ubisoft"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "es",
+     "valueLabel": "Spain"
+    },
+    {
+     "fieldId": "6904797c56f594d5ed50988d",
+     "fieldLabel": "Work flexibility",
+     "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+     "valueLabel": "Office-based"
+    },
+    {
+     "fieldId": "5def94650389ad3cc4be9d17",
+     "fieldLabel": "OU sub location (select when applicable)",
+     "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+     "valueLabel": "N/A"
+    }
+   ],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/ubisoft2/postings/744000155022229",
+   "language": {
+    "code": "en-GB",
+    "label": "English (UK)",
+    "labelNative": "English (UK)"
+   }
+  },
+  {
+   "id": "744000154996759",
+   "name": "Communication & PR Assistant - Stage (6 mois) Janvier 2027 (F/H/NB)",
+   "uuid": "c832756a-c311-43f8-8a7d-3603ea5da6c0",
+   "jobAdId": "6ef6b006-b4fb-4bca-8114-cbb3d36f36ec",
+   "defaultJobAd": true,
+   "refNumber": "REF31988L",
+   "company": {
+    "identifier": "Ubisoft2",
+    "name": "Ubisoft"
+   },
+   "releasedDate": "2026-10-12T11:53:34.526Z",
+   "location": {
+    "city": "Paris",
+    "region": "IDF",
+    "country": "fr",
+    "remote": false,
+    "hybrid": false,
+    "latitude": "48.8575475",
+    "longitude": "2.3513765",
+    "fullLocation": "Paris, IDF, France"
+   },
+   "industry": {
+    "id": "entertainment",
+    "label": "Entertainment"
+   },
+   "department": {
+    "id": "13847731",
+    "label": "Ubisoft"
+   },
+   "function": {
+    "id": "marketing",
+    "label": "Marketing"
+   },
+   "typeOfEmployment": {
+    "id": "intern",
+    "label": "Intern"
+   },
+   "experienceLevel": {
+    "id": "internship",
+    "label": "Internship"
+   },
+   "customField": [
+    {
+     "fieldId": "56c253c2e4b0cabf01d19d37",
+     "fieldLabel": "Organizational Unit",
+     "valueId": "562562fb-aed4-418b-bb83-6b3e2b09c375",
+     "valueLabel": "Central Publishing"
+    },
+    {
+     "fieldId": "56c2539de4b0cabf01d19d36",
+     "fieldLabel": "Recruitment Programs",
+     "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+     "valueLabel": "N/A"
+    },
+    {
+     "fieldId": "5bb3995c6d8bc56bc081b87d",
+     "fieldLabel": "Contract",
+     "valueId": "f932c7ce-c2d6-47b0-bce3-ff3b6f1fa952",
+     "valueLabel": "Internship"
+    },
+    {
+     "fieldId": "68e4ce369c52964c7125078a",
+     "fieldLabel": "Job Family",
+     "valueId": "fa8313e4-5090-4e1b-9bb8-7237b633f1e0",
+     "valueLabel": "Communications"
+    },
+    {
+     "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "Ubisoft"
+    },
+    {
+     "fieldId": "6904811aa8fa2db78e2ee2ed",
+     "fieldLabel": "Job  Function",
+     "valueId": "92ec0694-a1d0-486e-bbbb-da944c600d72",
+     "valueLabel": "Communications Management"
+    },
+    {
+     "fieldId": "691ca2ee342dfb96e5364508",
+     "fieldLabel": "Reference Job",
+     "valueId": "f9ab99f1-74d3-48aa-b0df-6e0650de7458",
+     "valueLabel": "Communications Management Trainee"
+    },
+    {
+     "fieldId": "6a158e3c77b1f5657b57af9d",
+     "fieldLabel": "Management Unit L0&1 (New)",
+     "valueId": "f0bd3708-c5ff-47b1-9104-b83a1b4071d2",
+     "valueLabel": "UBISOFT"
+    },
+    {
+     "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+     "fieldLabel": "Department",
+     "valueId": "13847731",
+     "valueLabel": "Ubisoft"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "fr",
+     "valueLabel": "France"
+    },
+    {
+     "fieldId": "6904797c56f594d5ed50988d",
+     "fieldLabel": "Work flexibility",
+     "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+     "valueLabel": "Office-based"
+    },
+    {
+     "fieldId": "5def94650389ad3cc4be9d17",
+     "fieldLabel": "OU sub location (select when applicable)",
+     "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+     "valueLabel": "N/A"
+    }
+   ],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/ubisoft2/postings/744000154996759",
+   "language": {
+    "code": "fr",
+    "label": "French",
+    "labelNative": "français"
+   }
+  }
+ ]
+}

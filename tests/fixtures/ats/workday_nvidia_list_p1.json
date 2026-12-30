@@ -1,0 +1,37 @@
+{
+ "total": 5,
+ "jobPostings": [
+  {
+   "title": "Software Embedded Engineer, DOCA",
+   "externalPath": "/job/Israel-Tel-Aviv/Software-Embedded-Engineer--DOCA_JR2027291-1",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR2027291"
+   ]
+  },
+  {
+   "bulletFields": [
+    "JR2028823"
+   ]
+  },
+  {
+   "title": "Senior Software Engineer, AI Developer Tools",
+   "externalPath": "/job/US-CA-Santa-Clara/Senior-Software-Engineer--AI-Developer-Tools_JR2029074",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR2029074"
+   ]
+  },
+  {
+   "title": "Senior Software System Architect, AI Factory Management",
+   "externalPath": "/job/Netherlands-Remote/Senior-Software-System-Architect--AI-Factory-Management_JR2029083",
+   "locationsText": "Netherlands, Remote",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR2029083"
+   ]
+  }
+ ]
+}

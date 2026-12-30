@@ -1,0 +1,263 @@
+# SAMPLE DATA for a made-up person. Resume source for per-job tailoring (jobcopilot/apply/resume.py).
+# The tailoring only CHOOSES and ORDERS what is written here: it never rewords a line, never adds one.
+# Every number must appear in config/capability_profile.md or resume/master_resume.tex (tested).
+# groups: desired-work groups from config/target_profile.yaml. variants: the first one whose title phrases match
+# the job title is used. min: bullets an entry always keeps. **bold** marks bold.
+header:
+  name: Sam Example
+  contact:
+  - - Pune, India (open to relocation)
+    - ''
+  - - sam@example.com
+    - mailto:sam@example.com
+variants:
+  forward_deployed:
+    label: Forward deployed and applied AI
+    title_phrases:
+    - forward deployed
+    - forward-deployed
+    - applied ai
+    - ai engineer
+    - deployment engineer
+    - ai architect
+    headline: AI Solutions • Deployment • Workflow Automation
+    summary: Project management graduate who turns a business problem into a tested AI workflow, with human checks
+      before anything is sent.
+    order:
+    - systems
+    - experience
+    - skills
+    - education
+  deployment_strategist:
+    label: AI deployment, value and adoption
+    title_phrases:
+    - deployment strategist
+    - ai deployment
+    - value engineer
+    - value consultant
+    - ai success
+    - ai adoption
+    - ai strategist
+    - ai strategy
+    headline: AI Deployment and Adoption • Customer Discovery
+    summary: Project management graduate with partner operations and research experience. Finds the problem, tests
+      an AI workflow and helps people use it.
+    order:
+    - experience
+    - systems
+    - skills
+    - education
+  solutions_consultant:
+    label: Solutions, implementation and onboarding
+    title_phrases:
+    - solution consultant
+    - solutions consultant
+    - solution engineer
+    - solutions engineer
+    - solutions architect
+    - solution architect
+    - implementation
+    - onboarding
+    - presales
+    - pre-sales
+    - customer engineer
+    - technical account
+    headline: Solutions and Implementation Consulting
+    summary: 'Project management graduate who diagnoses partner problems and coordinates the teams that fix them:
+      50+ partner cases resolved.'
+    order:
+    - experience
+    - systems
+    - skills
+    - education
+  transformation:
+    label: AI and business transformation
+    title_phrases:
+    - transformation
+    - strategy
+    - business analyst
+    - process
+    - operations
+    - consultant
+    - analyst
+    headline: Business Transformation • Process Change
+    summary: Project management graduate who maps manual work, improves it and measures the result.
+    order:
+    - experience
+    - systems
+    - projects
+    - skills
+    - education
+  research_analytics:
+    label: Research and commercial analytics
+    title_phrases: []
+    headline: Research and Analytics • Decision Support
+    summary: Research and analytics professional who checks sources, reconciles evidence and reports what the numbers
+      support.
+    order:
+    - experience
+    - skills
+    - education
+default: deployment_strategist
+family_variants:
+  F1: &id001
+  - deployment_strategist
+  - forward_deployed
+  - solutions_consultant
+  F2: *id001
+  F3:
+  - transformation
+  F4:
+  - transformation
+  F5:
+  - research_analytics
+  F6:
+  - transformation
+  F7:
+  - research_analytics
+  F8:
+  - research_analytics
+  F9:
+  - transformation
+max_bullets: 14
+sections:
+  systems:
+    title: Selected AI Systems
+    entries:
+    - heading: Job Copilot
+      meta: Python, LLM APIs, GitHub Actions
+      date: '2026'
+      min: 2
+      bullets:
+      - text: Set the requirements for a job search system with **13 job-board adapters**.
+        groups:
+        - solution_design
+        - integration
+        - ai_adoption
+      - text: Defined the acceptance checks behind **1,064 automated tests**.
+        groups:
+        - testing_oversight
+        - implementation
+      - text: Planned failover between several AI providers with one checked output format.
+        groups:
+        - integration
+        - ai_adoption
+        - solution_design
+    - heading: Meeting Notes Tool
+      meta: Offline speech-to-text
+      date: '2026'
+      bullets:
+      - text: Tested an offline speech-to-text prototype on **5 recordings**.
+        groups:
+        - testing_oversight
+        - prototyping
+      - text: Wrote the setup guide for non-technical users.
+        groups:
+        - implementation
+    - heading: Support Inbox Prototype
+      meta: n8n, LLM APIs
+      date: '2026'
+      bullets:
+      - text: Built a prototype that sorts **4 types of request** and asks a person before replying.
+        groups:
+        - integration
+        - prototyping
+        - testing_oversight
+  experience:
+    title: Professional Experience
+    entries:
+    - heading: Workflow Consultant | **Freelance**
+      place: Remote
+      meta: Workflow automation
+      date: '2026'
+      min: 2
+      bullets:
+      - text: Interviewed **6 small businesses** to find their slowest manual work.
+        groups:
+        - customer_discovery
+      - text: Built **3 reporting automations** and trained the people who use them.
+        groups:
+        - implementation
+        - ai_adoption
+      - text: Agreed the success measure with each owner before building.
+        groups:
+        - value_roi
+        - solution_design
+    - heading: Partner Operations Analyst | **Northwind Retail**
+      place: Pune, India
+      meta: Marketplace team
+      date: Jan 2025 to Dec 2025
+      min: 2
+      bullets:
+      - text: Resolved **50+ partner cases** across catalogue, billing and contracts.
+        groups:
+        - customer_discovery
+        - implementation
+        - process_transformation
+      - text: Coordinated Legal, Finance and IT to clear onboarding problems.
+        groups:
+        - implementation
+      - text: Wrote the weekly performance report for business reviews.
+        groups:
+        - value_roi
+    - heading: Research Analyst | **Contoso Research**
+      place: Pune, India
+      meta: Company data
+      date: Mar 2023 to Dec 2024
+      min: 2
+      bullets:
+      - text: Checked **1,000+ company profiles** against public sources.
+        groups:
+        - value_roi
+        - testing_oversight
+      - text: Cut own research time per profile from **30 to 10 minutes** with AI search and human checks.
+        groups:
+        - ai_adoption
+        - process_transformation
+    - heading: Research Assistant | **Example Business School**
+      place: Remote
+      meta: Part time
+      date: '2022'
+      bullets:
+      - text: Coded interview notes and checked them with a second reader.
+        groups:
+        - testing_oversight
+  projects:
+    title: Team Consulting Projects
+    entries:
+    - heading: Retail returns | Student team project
+      bullets:
+      - text: Mapped a returns process and proposed a shorter approval path.
+        groups:
+        - process_transformation
+        - solution_design
+skills:
+  title: Skills
+  lines:
+  - label: AI
+    text: LLM APIs, workflow automation, AI evaluation
+    groups:
+    - ai_adoption
+    - integration
+    - prototyping
+  - label: Implementation
+    text: n8n, REST APIs, GitHub Actions
+    groups:
+    - integration
+    - implementation
+    - testing_oversight
+  - label: Business
+    text: Requirements, process design, reporting, stakeholder management
+    groups:
+    - customer_discovery
+    - solution_design
+    - process_transformation
+    - value_roi
+  - label: Languages
+    text: English (C2), Spanish (B1), German (A2), French (A1)
+    groups: []
+education:
+  title: Education
+  lines:
+  - left: '**Example Business School** | MSc Project Management'
+    right: 2021 to 2023

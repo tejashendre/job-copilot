@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today - Job Copilot</title>
+<style>
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; color: #1b1b1b; }
+.job { border: 1px solid #ccc; border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
+.meta { color: #555; font-size: .9rem; }
+.badge { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; }
+.OPEN { background: #cfeed6; } .CHECK { background: #fdeebc; } .none { background: #e5e5e5; }
+form { display: inline; } button { cursor: pointer; } input[name=reason] { width: 10rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; }
+.desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+.job form { margin-top: .4rem; } summary { cursor: pointer; color: #345; }
+.labelbox { margin-top: .5rem; padding-top: .5rem; border-top: 1px dashed #ccc; }
+.labelbox input[name=reason] { width: 16rem; }
+.lab { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; background: #dde7f7; }
+.lab-apply { background: #cfeed6; } .lab-no { background: #f6d5d5; } .lab-maybe { background: #fdeebc; }
+.progress { font-weight: 600; }
+.segments { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
+.segments a { padding: .1rem .55rem; border: 1px solid #1b1b1b; border-radius: 999px; color: #1b1b1b; text-decoration: none; font-size: .9rem; }
+.segments a.here { background: #1b1b1b; color: #fff; }
+@media (max-width: 600px) { body { font-size: 15px; margin: .5rem auto; } input[name=reason] { width: 7rem; } }
+</style>
+</head>
+<body>
+{% set active = active or "today" %}{% include "_nav.html" %}
+{% include "_daily.html" %}
+<h1>All jobs</h1>
+<p class="meta">
+{% if nothing_new %}Nothing new since your last visit ({{ since }}), so this is every undecided job{% elif show_all %}All undecided jobs{% elif since %}New since your last visit ({{ since }}){% else %}First visit: everything is new{% endif %}
+- {{ total }} roles{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.
+{% if nothing_new %}{% elif show_all %}<a href="/">Only new since the last visit</a>{% else %}<a href="/?all=1">Show all undecided</a>{% endif %}
+</p>
+{% if kinds is none %}<p class="meta">The kinds of relevance (apply now, review, stretch) are being worked out after a restart or a new collect. Reload in a few seconds to sort the list by them.</p>{% else %}
+<p class="segments">
+  <a href="{{ link(fit='') }}"{% if not fit %} class="here"{% endif %}>Everything ({{ jobs_in_view }})</a>
+  {% for key, name in segment_names %}<a href="{{ link(fit=key) }}"{% if fit == key %} class="here"{% endif %}>{{ name }} ({{ segments.get(key, 0) }})</a>
+  {% endfor %}
+</p>
+{% endif %}
+<p class="progress"><a href="/shortlist">Europe shortlist: what to apply to today</a></p>
+<p class="progress">Labelled: {{ labels|length }} of 30 - <a href="/label">Fast label mode (one job at a time, one-click reasons)</a></p>
+<form method="get" action="/" class="filters">
+  {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+  {% if fit %}<input type="hidden" name="fit" value="{{ fit }}">{% endif %}
+  <label>Country <select name="country"><option value="">any</option>
+    {% for c in countries %}<option value="{{ c }}"{% if c == country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Visa <select name="visa"><option value="">any</option>
+    {% for v in ("OPEN", "CHECK", "unknown") %}<option value="{{ v }}"{% if v == visa %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Remote <select name="remote"><option value="">any</option>
+    {% for r in remotes %}<option value="{{ r }}"{% if r == remote %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  <button>Filter</button>
+</form>
+{% for g in rows %}{% set j = g.job %}
+<div class="job" id="job-{{ j.id }}">
+  <span class="badge {{ j.visa or 'none' }}">visa {{ j.visa or 'unknown' }}</span>
+  {% if kinds is not none %}<span class="lab">{{ dict(segment_names)[kinds.get(j.id, 'outside')] }}</span>{% endif %}
+  {% if j.id in s2 %}<span class="lab lab-{{ s2[j.id].verdict }}">AI: {{ s2[j.id].verdict }}</span>{% endif %}
+  {% if j.id in dossiers %}<span class="lab">dossier</span>{% endif %}
+  {% if j.id in labels %}<span class="lab lab-{{ labels[j.id].label }}">labelled: {{ labels[j.id].label }}</span>{% endif %}
+  <strong>{% if j.url.startswith(("http://", "https://")) %}<a href="{{ j.url }}" rel="noopener noreferrer">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</strong> at {{ j.company }}
+  <div class="meta">
+    {% if g.count > 1 %}{{ g.count }} locations{% else %}{{ g.locations[0] }}{% endif %}{% if j.remote %} - {{ j.remote }}{% endif %}
+    - score {{ '%.2f'|format(j.s1_score) }}
+    {% if j.salary_eur_year %}- about {{ '{:,.0f}'.format(j.salary_eur_year) }} EUR/year{% endif %}
+  </div>
+  <details>
+    <summary>Description and visa reasoning</summary>
+    {% if g.count > 1 %}<p class="meta">Locations: {{ g.locations|join("; ") }}</p>{% endif %}
+    <p><strong>Visa:</strong> {{ j.visa or 'unknown' }}{% if j.visa_reason %} - {{ j.visa_reason }}{% endif %}</p>
+    {% if j.knockout_question %}<p><strong>The form asks:</strong> {{ j.knockout_question }}</p>{% endif %}
+    {% if j.id in s2 %}
+    <p><strong>AI triage:</strong> {{ s2[j.id].verdict }} (soft requirements never count against a job)</p>
+    <ul>{% for r in s2[j.id].requirements %}<li>{{ r.status }}{% if r.kind == 'soft' %} (soft){% endif %}: {{ r.text }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if j.id in dossiers %}{% set d = dossiers[j.id] %}
+    <div class="dossier">
+      <p><strong>Dossier (draft, edit before use):</strong> {{ d.note }}</p>
+      <p>Value pitch options:</p>
+      <ol>{% for p in d.pitches %}<li>{{ p }}</li>{% endfor %}</ol>
+      <p>As a question: {{ d.question }}</p>
+      <p>Fit map:</p>
+      <ul>{% for f in d.fit %}<li>{{ f.status }}: {{ f.requirement }}{% if f.evidence %} - {{ f.evidence }}{% endif %}{% if f.talking_point %} - say: {{ f.talking_point }}{% endif %}</li>{% endfor %}</ul>
+      <p>Reach plan (follow up on day {{ d.follow_up_days|join(" and day ") }}, then stop):</p>
+      <ul>{% for r in d.reach %}<li>{{ r.who }} - {{ r.where }} - {{ r.angle }}</li>{% endfor %}</ul>
+      <p>Proof of work: {{ d.proof_of_work }}</p>
+    </div>
+    {% endif %}
+    <div class="desc">{{ (j.description or 'No description.')[:1500] }}</div>
+  </details>
+  <form method="post" action="/jobs/{{ j.id }}/apply"><button>Apply</button></form>
+  <form method="post" action="/jobs/{{ j.id }}/save"><button>Save</button></form>
+  <form method="post" action="/jobs/{{ j.id }}/skip">
+    <select name="tag" aria-label="skip reason"><option value="">why skip?</option>
+      {% for tag, text in reasons.items() %}<option value="{{ tag }}">{{ text }}</option>{% endfor %}</select>
+    <input name="reason" placeholder="or a note"><button>Skip</button>
+  </form>
+  <form method="post" action="/jobs/{{ j.id }}/label" class="labelbox">
+    <input type="hidden" name="back" value="{{ back }}">
+    <strong>Label:</strong>
+    <input name="reason" placeholder="one-line reason, e.g. customer onboarding, my lane" required
+           value="{{ labels[j.id].reason if j.id in labels else '' }}">
+    <button name="label" value="apply">Apply</button>
+    <button name="label" value="maybe">Maybe</button>
+    <button name="label" value="no">No</button>
+  </form>
+</div>
+{% else %}
+<p>{% if fit or country or visa or remote %}No job matches these filters. <a href="{{ '/?all=1' if show_all else '/' }}">Clear them</a>{% else %}Nothing new.{% endif %}</p>
+{% endfor %}
+{% if pages > 1 %}
+<p class="pager">
+  {% if page > 1 %}<a href="/?{{ query }}{{ '&' if query }}page={{ page - 1 }}">Previous</a>{% endif %}
+  Page {{ page }} of {{ pages }}
+  {% if page < pages %}<a href="/?{{ query }}{{ '&' if query }}page={{ page + 1 }}">Next</a>{% endif %}
+</p>
+{% endif %}
+</body>
+</html>
