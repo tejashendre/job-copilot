@@ -20,6 +20,7 @@ from jobcopilot.models import Job
 # Language levels on one scale: a requirement "at fluent level" asks for C1, "native" for native.
 _RANK = {"a1": 1, "a2": 2, "b1": 3, "b2": 4, "c1": 5, "c2": 6, "native": 7}
 _REQUIRED_RANK = {"fluent": _RANK["c1"], "native": _RANK["native"]}  # weaker levels never drop a job
+_ASKED_RANK = {**_REQUIRED_RANK, "professional": _RANK["b2"], "basic": _RANK["a2"]}
 
 
 def _code_suffix(location: str, country: str) -> bool:
@@ -70,14 +71,32 @@ class S0Rules:
             if words:
                 return f'regulated: licensed profession, title says "{words}"'
         if self.language_rule:
-            for item in job.languages_required:
-                code, _, level = item.partition(":")
-                need = _REQUIRED_RANK.get(level)
-                if need and code not in self.languages_ok and self.own_levels.get(code, 0) < need:
-                    return f"language: {code} required at {level} level"
+            missing = self.missing_language(job.languages_required)
+            if missing:
+                return f"language: {missing}"
         age = self._age_days(job)
         if age is not None and age > self.max_age_days:
             return f"stale: posted {age} days ago, over freshness.max_job_age_days ({self.max_age_days})"
+        return ""
+
+    def missing_language(self, required: list[str]) -> str:
+        """The first required language the owner does not speak at that level ("de required at fluent level"),
+        or "". Always "" when the language rule is off."""
+        for item in required if self.language_rule else []:
+            code, _, level = item.partition(":")
+            need = _REQUIRED_RANK.get(level)
+            if need and code not in self.languages_ok and self.own_levels.get(code, 0) < need:
+                return f"{code} required at {level} level"
+        return ""
+
+    def below_level(self, required: list[str]) -> str:
+        """The first required language the owner speaks below the level asked, at any level ("de asked at professional
+        level"), or "". Softer than missing_language: for a question on the list, never a drop."""
+        for item in required if self.language_rule else []:
+            code, _, level = item.partition(":")
+            need = _ASKED_RANK.get(level)
+            if need and code not in self.languages_ok and self.own_levels.get(code, 0) < need:
+                return f"{code} asked at {level} level"
         return ""
 
     def _age_days(self, job: Job) -> int | None:

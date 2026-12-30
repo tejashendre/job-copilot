@@ -16,7 +16,7 @@ from jobcopilot.collect.common import _COUNTRIES as _COUNTRY_NAMES
 from jobcopilot.collect.common import country_from_location, country_iso
 from jobcopilot.enrich.location import location_to_country
 from jobcopilot.models import role_key
-from jobcopilot.shortlist.rules import CLASS_ORDER, LEVEL_ORDER, APPLY_NOW, REVIEW, Rules, assess
+from jobcopilot.shortlist.rules import CLASS_ORDER, CODING_HEAVY, LEVEL_ORDER, APPLY_NOW, REVIEW, Rules, assess
 
 OUT_NAME = "shortlist_europe.md"
 
@@ -266,6 +266,9 @@ def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), 
     """Rows to show, best first: (job, assessment, extra locations). REVIEW needs the review_min score.
     `boost` is what the owner's own decisions and labels add to or take from a job (match/learn.py): it only
     reorders rows inside a class, it never shows or hides one. No cap unless thresholds.max_shown is a number.
+    Inside a class an early-career role in the owner's first family (rules.Assessment.first_target) comes first:
+    its fit is read from a cut description, so "Associate AI Deployment Strategist" can score below a role that
+    only shares some words. A role that asks for much hands-on coding comes after the others of its level.
     A role has one class in one country: when one copy of it is APPLY NOW, its other copies there (a feed's cut
     text, a second posting) are not listed again as REVIEW."""
     boost = boost or {}
@@ -274,8 +277,8 @@ def rows(assessed: list, rules: Rules, *, classes: tuple = (APPLY_NOW, REVIEW), 
     picked = [(j, a) for j, a in assessed
               if a.klass in classes and j.get("id") not in hidden and (not country or j.get("country") == country)
               and (a.klass != REVIEW or (a.desired_score >= rules.review_min and role(j) not in best))]
-    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], LEVEL_ORDER.get(p[1].level, 1),
-                               -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
+    picked.sort(key=lambda p: (CLASS_ORDER[p[1].klass], not p[1].first_target, LEVEL_ORDER.get(p[1].level, 1),
+                               p[1].coding >= CODING_HEAVY, -(p[1].desired_score + boost.get(p[0].get("id"), 0.0))))
     out = _merge_same_role(picked)
     return out if rules.max_shown is None else out[:rules.max_shown]
 

@@ -314,7 +314,7 @@ independent reading of each job; they never replace the desired-work score.
 Dimensions kept apart: primary family (title and duty evidence from `config/role_families.yaml`), AI
 intensity (distinct AI phrases; never decides the family), level evidence (early-career, senior or
 unstated: a title without "Senior" is unstated, not junior), work eligibility (unchanged, M14) and the final
-recommendation (unchanged until F.3). Rules: an `exclude` title (engineering management, test engineering,
+recommendation (since 30 Dec 2026 the title's family decides what may reach APPLY NOW, see below). Rules: an `exclude` title (engineering management, test engineering,
 ML research, software build, annotation and content, quota sales) is OUT with its reason; consultative
 presales titles are F2 and never caught by the sales exclusion; an ambiguous title counts for a family only
 with a duty of that family; the highest score wins only when strictly ahead and backed by a title phrase or
@@ -329,6 +329,22 @@ Measured 8 Dec 2026 against the years each posting states: senior precision 95% 
 early-career precision 78% (recall 37% to 41%); in-sample, as no older site file was kept.
 An early-career role whose title names `entry_level_apply_family` (F1) needs only the REVIEW line for APPLY NOW:
 the 1,500-character cut can leave too little of the duties after a company introduction (3 jobs on 8 Dec 2026).
+
+**What may reach APPLY NOW (30 Dec 2026, `role_families.yaml apply_gate`, `families.apply_kind`).** The desired-work
+score counts words, and "training", "operations" and "integration" are in most postings: of the 557 APPLY NOW rows
+read that day, electricians, technicians, account executives, SAP specialists and working-student jobs were on the
+list, while deployment strategists at 0.33 were not. So the kind of role comes first and the score second:
+- a clear title of a target family (F1, F2) at any level but senior needs `target_min` (0.30);
+- a title of F3 to F9, or a less certain F1 or F2 title (`less_certain`, `also`), needs the usual line (0.35) and an
+  early-career level or `ai_phrases_min` AI phrases in the posting;
+- a title that names none of these, only a general word (`not_enough_alone`) or a specialist product
+  (`specialist_titles`) stays REVIEW at most;
+- SKIP: a family of OUT; NONE with a score under the line and no ambiguous title; a student job; a title or stated
+  requirement for a language the owner does not have at the level asked. A language to check, or a posting written
+  in one the owner speaks below professional level, moves APPLY NOW to REVIEW with the question.
+Inside a level, a posting with `rules.CODING_HEAVY` (3) or more kinds of coding demand (`Job.coding_asked`, counted on
+the whole posting by enrich) comes after the others and carries a question; it is never hidden.
+Measured on the live file of 30 Dec 2026: APPLY NOW 642 to 371 published jobs, 79 of them new. In-sample: the rules were written from the same list.
 
 Shadow run on the published file of 18 Nov 2026 (7,823 jobs; descriptions cut to 1,500 characters there):
 F1 343, F2 1,289, F3 344, F4 163, F5 176, F6 178, F7 210, F8 13, F9 312, REVIEW 228, NONE 3,760, OUT 807.
@@ -345,8 +361,9 @@ Later slices, each after the one before is measured:
   S0-pass job is classified once (`families: ...` line in the collect report, by family, NONE and OUT
   included). A job with a primary family (F1 to F9) or REVIEW is never self-pruned
   (`freshness.keep_families`, default true; the report counts the jobs this kept). The publish step adds a
-  family reserve: the best `site.max_jobs_family` (300) of each of F1 to F9 and REVIEW by visa then S1,
-  whatever their fit, so at most 3,000 more jobs; NONE and OUT get none, and a CLOSED visa is never
+  family reserve: the best `site.max_jobs_family` (300) of each of F3 to F9 and REVIEW by visa then S1 (F1 and F2:
+  `site.max_jobs_target`, 1,500 each, by fit; both since 30 Dec 2026 with senior titles last),
+  whatever their fit; NONE and OUT get none, and a CLOSED visa is never
   published. Eligibility, the shortlist classes and the views are unchanged. 300 is a starting value: the
   VPS numbers of F.1 were not available, so the first F.2 collect report is the measurement (jobs kept from
   pruning, which grows the working file; site size). Pruned jobs already stored as minimal records return
@@ -535,7 +552,11 @@ preferences change reaches it within one rotation. The published file is
 `site_jobs.jsonl`: live, S0 pass, visa not CLOSED, the best `site.max_jobs` (3,000) by visa then
 S1, descriptions cut to 1,500 characters (best first; under 20 MB for 100,000 input jobs, tested).
 Next to it the fit list (the best `site.max_jobs_fit`, 3,000, by `fit_score` in any market) and the Europe
-reserve (the best `site.max_jobs_europe`, 3,000, in the Europe view) and the India reserve (`site.max_jobs_india`, 1,000), so at most 10,000 jobs are published.
+reserve (the best `site.max_jobs_europe`, 3,000, in the Europe view) and the India reserve (`site.max_jobs_india`, 2,000)
+and the family reserves (section 6). In all of these but the global list a senior or executive title comes last. A market
+kept apart (`apply_queue.separate_markets`, the US) competes in none of them: it has `site.max_jobs_separate` (500)
+places of its own, for jobs with some desired work or an open visa route, open routes first. On 30 Dec 2026 US jobs held
+3,223 of 9,887 places, and 1,790 more went to senior titles elsewhere, while 1,000 of 4,700 India jobs were published.
 Shrink guard: a run whose file would hold under half of the published one (with at least 200 published) is
 held back once: it is written to `site_jobs.jsonl.rejected`, the site keeps the previous jobs and the collect
 report says so; a second run in a row that is as small is published, so a real drop waits one run only

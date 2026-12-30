@@ -163,3 +163,26 @@ def test_a_normal_run_clears_an_old_held_back_file_and_small_sites_are_not_guard
     tiny.mkdir()
     _site(150).write(tiny)
     assert _site(10).write(tiny) == 10 and publish._lines(tiny / publish.SITE_FILE) == 10   # under 200: off
+
+
+def test_a_market_kept_apart_has_its_own_places_and_takes_none_of_the_others():
+    us = [_job(i, visa="CHECK", s1_score=0.9, country="US", fit_score=0.9) for i in range(1, 6)] + [_job(6, visa="OPEN", country="US", fit_score=0.2)]
+    de = [_job(i, visa="CHECK", s1_score=0.1, country="DE", fit_score=0.3) for i in range(7, 10)]
+    site = publish.SiteSet(3, max_jobs_fit=2, min_fit=0.15, max_jobs_separate=2, in_separate=lambda j: j.country == "US")
+    for j in us + de:
+        site.add(j, "F1")
+    out = [j.external_id for j in site.jobs()]
+    assert {"7", "8", "9"} <= set(out) and len(out) == 5
+    assert "6" in out                                 # an open route first, whatever its fit
+
+
+def test_target_families_have_a_larger_reserve_by_fit_with_senior_titles_last():
+    jobs = [_job(1, fit_score=0.9, seniority="senior"), _job(2, fit_score=0.2), _job(3, fit_score=0.5), _job(4, fit_score=0.4)]
+    site = publish.SiteSet(1, max_jobs_family=1, max_jobs_target=2, target_families=("F1",))
+    site.add(_job(9, visa="OPEN", s1_score=1.0))
+    for j in jobs:
+        site.add(j, "F1")
+    assert {j.external_id for j in site.jobs()} == {"9", "3", "4"}
+    kw = publish.reserves_from_config()
+    assert kw["target_families"] == ("F1", "F2") and kw["max_jobs_target"] == 1500 and kw["max_jobs_india"] == 2000
+    assert kw["in_separate"](_job(5, country="US")) and not kw["in_separate"](_job(5, country="IN"))

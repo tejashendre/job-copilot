@@ -111,6 +111,7 @@ class Job:
     salary_variable_eur_year: float | None = None
     salary_variable_raw: str = ""
     years_asked: int | None = None
+    coding_asked: int = 0          # how many kinds of hands-on coding demand the full posting names, 0 to 5
     languages_required: list[str] = field(default_factory=list)  # e.g. ["fr:fluent"]
     skills: list[str] = field(default_factory=list)              # ESCO skill URIs or labels
     repost_count: int = 0

@@ -18,7 +18,7 @@ _BUILDER = r"engineers?|developers?|entwickler(?:in)?|programmers?|ingénieurs?|
 
 _RULES = [
     # "<stack> engineer", "Senior Backend Developer", "Data Engineer"; "Software Engineering Manager" stays
-    re.compile(rf"\b(?:{_STACK})\s+(?:{_BUILDER})\b"),
+    re.compile(rf"\b(?:{_STACK})\s+(?:development\s+)?(?:{_BUILDER})\b"),
     # "Engineer, Backend" / "Software Engineer - Python": builder word first, stack word after a comma or dash
     re.compile(rf"\b(?:engineer|developer)\s*[,\-–(]\s*(?:{_STACK})\b"),
     # single-word or local forms

@@ -30,13 +30,17 @@ technical_core:
   # A title that names research, device engineering or pure software engineering is TECHNICAL STRETCH
   # whatever the description says. Solutions, forward-deployed and AI engineer titles are not listed:
   # they can be the hands-on solution work the owner wants, so the description decides.
-  title_phrases: [scientist, research engineer, researcher, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer, software engineer, backend engineer, frontend engineer, full stack engineer, full-stack engineer, machine learning engineer, ml engineer, data engineer, devops engineer]
+  title_phrases: [scientist, research engineer, researcher, software development engineer, embedded software, embedded systems, devsecops, penetration tester,
+    infra engineer, infosec engineer, controls engineer, test engineer, android, ios engineer, qa engineer, desktop engineer, robot, robotics, firmware, security engineer, product engineer, software engineer, backend engineer, frontend engineer, full stack engineer, full-stack engineer, machine learning engineer, ml engineer, data engineer, devops engineer]
 
 # Titles from another profession. They matched general words (implementation, process, integration) on the
 # first real run (15 Nov 2026) without being the work you want. SKIP, with the reason recorded. Edit freely.
 # Repetitive AI annotation and generic content production titles were added on 17 Nov 2026 (approved brief).
 other_professions:
-  title_phrases: [hr, human resources, human resource, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control, annotator, data annotation, data labeling, data labelling, data labeler, ai trainer, ai tutor, content writer, copywriter, content creator, content producer]
+  title_phrases: [hr, human resources, human resource, employee experience, people operations, counsel, legal, lawyer, compliance, sox, accountant, accounting, product designer, ux designer, recruiter, talent acquisition, payroll, quality control, annotator, data annotation, data labeling, data labelling, data labeler, ai trainer, ai tutor, content writer, copywriter, content creator, content producer,
+    # trades and hardware (30 Dec 2026: these cleared the APPLY NOW line on general words)
+    electrician, technician, mechanical engineer, electronics engineer, mechatronics, avionics, fpga, high voltage,
+    manufacturing engineer, network administrator, ux/ui designer, ui/ux designer, radar engineer]
 
 # Wording that means the job is cold outbound sales. Any hit makes the role SKIP.
 # Consultative sales (discovery, solution scoping) is not in this list.
