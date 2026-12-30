@@ -49,6 +49,7 @@ class Assessment:
     level: str = ""                 # early-career | senior | unstated (match/families.py level_of_job)
     work_answer: str = ""           # the owner's right-to-work sentence from config/eligibility.yaml, if recorded
     posting_refuses: bool = False   # the visa engine quoted a phrase ruling sponsorship out (negative signal)
+    target: bool = False            # a clear title of a target family (families.apply_kind)
     coding: int = 0                 # kinds of hands-on coding demand named (enrich/requirements.coding_asked)
     first_target: bool = False      # early-career, and the title names the owner's first family (listed first)
 
@@ -222,6 +223,7 @@ def assess(job: dict, rules: Rules, owner_status: str, today: str = "", *, assum
 
     a = Assessment(job_id=job.get("id", ""), klass=REVIEW, desired_score=score, groups=hits,
                    tech_hits=tech, eligibility=elig, evidence=evidence, project=project, claim_limit=limit)
+    a.target = kind == "target"
     a.reasons.append(f"desired-work score {score:.2f} ({', '.join(sorted(matched)) or 'no group matched'}{'; scored on the longer stored text' if from_stored else ''})")
     if uncovered:
         a.gaps.append("posting asks for " + ", ".join(uncovered) + "; no evidence item covers it yet")

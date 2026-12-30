@@ -81,6 +81,8 @@ signals:
     - '(?:visa |work permit )?sponsorship (?:is )?not (?:available|provided|offered|possible|supported)'
     - '(?:must|need to|needs to|required to) (?:already )?(?:have|hold|possess) (?:the |a |an )?(?:full |existing |valid |current )?(?:right|authori[sz]ation|permission|eligibility) to work'
     - '(?:must|should|need to) be (?:legally |already )?(?:authori[sz]ed|eligible|entitled|permitted) to work'
+    - 'based in (?:the )?[a-z ]{2,30}(?:with|and have) the right to work (?:here|there)'
+    - '(?:only consider|consider only)[a-z ]{0,30} (?:already )?(?:hold|have) (?:a |an )?(?:full |valid |existing )?(?:work permit|right to work)'
     - '(?:eu|uk|us) (?:citizenship|passport|work permit) (?:is )?(?:required|mandatory)'
     - 'pas de (?:sponsoring|parrainage)'
     - 'autorisation de travail (?:valide |en cours de validit[eé] )?(?:est )?(?:requise|obligatoire|exig[eé]e|indispensable)'

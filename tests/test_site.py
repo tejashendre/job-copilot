@@ -435,6 +435,7 @@ def test_apply_queue_download_needs_login_and_serves_the_queue(client):
 
 def test_apply_queue_serves_one_file_per_listed_job(shortlist_client):
     client = shortlist_client
+    assert client.get("/apply-queue/apply_today.md", auth=AUTH).text.startswith("# Apply today")
     main = client.get("/apply-queue/apply_queue.md", auth=AUTH).text
     ids = [line.split("`")[1] for line in main.splitlines() if line.startswith("- Job id: `")]
     assert ids, "the fixture queue lists no job"

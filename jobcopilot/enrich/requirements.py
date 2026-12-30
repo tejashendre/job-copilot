@@ -20,25 +20,39 @@ _YEARS_PATTERNS = [
     # "5+ years", "at least 3 years", "minimum of 2 years", "mindestens 3 Jahre", "5 ans"
     re.compile(rf"{_NUM}\s?\+?\s?{_YEARS_WORD}", re.I),
 ]
+# A requirement line that names the work and not the word experience: "- 5+ years in solutions engineering",
+# "3-5 years as a consultant". Only at the start of a line or sentence, and not a company's own age ("10 years in business").
+_YEARS_LINE = re.compile(rf"(?:^|[.:;] )\W*(?:[a-z']+:? ){{0,4}}{_NUM}\s?(?:(?:-|–|to)\s?\d{{1,2}}\s?)?\+?\s?(?:years?|yrs?) "
+                         r"(?:in|as|of|building|working|combined)\b(?! (?:business|operation|a row|the making|existence|growth))", re.I | re.M)
 _NEAR = 70  # characters around the number that must mention experience
 
 
+# Alternatives inside one line: "2+ years as a strategist OR 2+ years at a startup (alternatively: 5+ years in delivery)".
+_ALTERNATIVE = re.compile(r"\balternatively\b|\bor\b[^\n]{0,40}?\d{1,2}\s?\+?\s?(?:(?:-|–|to)\s?\d{1,2}\s?)?(?:years?|yrs?)\b", re.I)
+
+
 def years_asked(text: str) -> int | None:
-    """Largest lower bound of years of experience stated in the text, or None."""
-    best: int | None = None
+    """Largest lower bound of years of experience stated in the text, or None. A line that offers alternatives
+    asks for the smallest of them."""
+    text = text or ""
+    found: list[tuple[int, int]] = []   # (position, years)
     spans: list[tuple[int, int]] = []
     for pattern in _YEARS_PATTERNS:
-        for m in pattern.finditer(text or ""):
+        for m in pattern.finditer(text):
             if any(s <= m.start() < e for s, e in spans):
                 continue
             spans.append((m.start(), m.end()))
             window = text[max(0, m.start() - _NEAR): m.end() + _NEAR]
-            if not re.search(_EXPERIENCE, window, re.I):
-                continue
-            value = int(m.group(1))
-            if 0 < value <= MAX_YEARS:
-                best = value if best is None else max(best, value)
-    return best
+            if re.search(_EXPERIENCE, window, re.I):
+                found.append((m.start(1), int(m.group(1))))
+    found += [(m.start(1), int(m.group(1))) for m in _YEARS_LINE.finditer(text)]
+    lines: dict[int, list[int]] = {}
+    for at, value in found:
+        if 0 < value <= MAX_YEARS:
+            lines.setdefault(text.rfind("\n", 0, at) + 1, []).append(value)
+    best = [min(v) if len(set(v)) > 1 and _ALTERNATIVE.search(text[at:text.find("\n", at) if "\n" in text[at:] else None])
+            else max(v) for at, v in lines.items()]
+    return max(best, default=None)
 
 
 # Kinds of hands-on coding demand. Measured on 30 Dec 2026 on 190 whole postings of the APPLY NOW list: 21 named three

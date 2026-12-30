@@ -1,6 +1,8 @@
 """Apply queue: the jobs worth acting on, written for a chat assistant (ChatGPT, Claude) to read.
 
 Reads data/site_jobs.jsonl and writes, next to it:
+  apply_today.md          the short list to start from: the best `today_top` jobs in Europe and the same number in India,
+                          each with its whole posting, so one attached file is enough (today_jobs says which qualify)
   apply_queue.md          1. the best `top` jobs outside India and the separate markets, by profile fit;
                           2. India APPLY NOW; 3. the best `separate_top` of each separate market
   apply_queue_abroad.md   every APPLY NOW and REVIEW job outside India and the separate markets, same order
@@ -15,9 +17,12 @@ Reads data/site_jobs.jsonl and writes, next to it:
 Outside India the owner applies everywhere the profile fits: with config/eligibility.yaml
 apply_when_posting_silent, a posting silent on visas can be APPLY NOW (shortlist/rules.py, sponsor_ask), and a
 REVIEW job with no visa route is listed too, marked "sponsorship to ask"; one whose posting rules sponsorship out (the visa engine's
-quote matches a negative signal) is marked so and goes last. Otherwise early-career before unstated before
-senior, then the desired-work score; a visa route the posting shows breaks a tie. Classes come from the same rules as the shortlist page (shortlist/rules.py) and are
-not changed here: no job becomes APPLY NOW on an assumed status. TECHNICAL STRETCH and SKIP are not listed.
+quote matches a negative signal) is marked so and goes last. Otherwise early-career roles in the owner's first
+family come first, then early-career before unstated before senior, then the desired-work score; a visa route the
+posting shows breaks a tie. Classes come from the same rules as the shortlist page (shortlist/rules.py), with one
+check on top: where the whole posting was read and it requires a language the owner does not speak at that level,
+APPLY NOW becomes REVIEW, with the reason. No job becomes APPLY NOW on an assumed status. TECHNICAL STRETCH and
+SKIP are not listed.
 Jobs the owner applied to or skipped, or labelled "no", are left out. No AI call, nothing sent. Drafts only.
 """
 
@@ -28,12 +33,17 @@ from pathlib import Path
 
 from jobcopilot import config
 from jobcopilot.collect.publish import SITE_DESCRIPTION_LIMIT
-from jobcopilot.models import STORED_DESCRIPTION_LIMIT
+from jobcopilot.enrich.requirements import coding_asked, required_languages, years_asked
+from jobcopilot.match.s0 import S0Rules
+from jobcopilot.models import STORED_DESCRIPTION_LIMIT, role_key
 
 from jobcopilot.shortlist.build import _clean, india_markets, read_jobs, responsibilities, rows, view
-from jobcopilot.shortlist.rules import APPLY_NOW, LEVEL_ORDER, REVIEW, country_name, fit, work_answer
+from jobcopilot.shortlist.rules import APPLY_NOW, CODING_HEAVY, LEVEL_ORDER, REVIEW, country_name, fit, work_answer
 
+TODAY_NAME = "apply_today.md"
 QUEUE_NAME = "apply_queue.md"
+TODAY_PER_EMPLOYER = 2   # one employer may not fill the short list
+TODAY_MAX_YEARS = 3      # a posting that asks more is in apply_queue.md, not in the short list
 ABROAD_NAME = "apply_queue_abroad.md"
 REVIEW_NAME = "apply_queue_review.md"
 JSON_NAME = "apply_queue.json"
@@ -101,11 +111,11 @@ def tier_of(a) -> str:
 
 
 def _abroad_key(i: dict) -> tuple:
-    """Outside India: a posting that rules out sponsorship goes last; APPLY NOW before REVIEW; an employer found
-    by exact name on an official sponsor register before others; then early-career before unstated before
-    senior, then fit; a route shown breaks a tie."""
+    """Outside India: a posting that rules out sponsorship goes last; APPLY NOW before REVIEW; an early-career
+    role in the owner's first family before others; an employer found by exact name on an official sponsor
+    register before others; then early-career before unstated before senior, then fit; a route shown breaks a tie."""
     exact_licence = bool(i.get("licence")) and i["licence"]["strength"] == "exact"
-    return (i["posting_refuses"], i["tier"] != TIER_APPLY, not exact_licence, LEVEL_ORDER.get(i["level"], 1),
+    return (i["posting_refuses"], i["tier"] != TIER_APPLY, not i["first_target"], not exact_licence, LEVEL_ORDER.get(i["level"], 1),
             -i["score"], i["tier"] == TIER_SPONSOR)
 
 
@@ -133,6 +143,10 @@ def separate_top() -> int:
     return int((config.preferences().get("apply_queue") or {}).get("separate_top", 50))
 
 
+def today_top() -> int:
+    return int((config.preferences().get("apply_queue") or {}).get("today_top", 10))
+
+
 def file_name(market: str) -> str:
     return f"apply_queue_{market.lower()}.md"
 
@@ -158,18 +172,36 @@ def build(jobs: list[dict], hidden: set[str] | None = None, registers=None, text
     """`registers`: registry.sponsors.Registers, the saved UK and NL sponsor registers, or None.
     `texts`: job id -> full posting text (data/job_texts.jsonl); a job without one keeps its own description."""
     texts = texts or {}
+    # Years and coding are read again from the whole posting where the queue has it: the stored copy is cut.
+    jobs = [dict(j, years_asked=years_asked(texts[j["id"]]) or j.get("years_asked"), coding_asked=coding_asked(texts[j["id"]]))
+            if texts.get(j.get("id", "")) else j for j in jobs]
     v = view(jobs, market="every")
     india = india_markets()
     apart = separate_markets()
     shown = rows(v["assessed"], v["rules"], hidden=frozenset(hidden or ()))
+    s0 = S0Rules()
     items = []
     for j, a, extra in shown:
+        # The published copy is cut, so a language asked for near the end is only seen in the whole posting.
+        missing = s0.missing_language(required_languages(texts.get(j.get("id", ""), "")))
+        if missing:
+            a.gaps.append(f"language: {missing} (read in the whole posting)")
+            if a.klass == APPLY_NOW:
+                a.klass = REVIEW
+        refused = a.posting_refuses
+        if a.eligibility == "sponsor_ask":      # so is a line that rules sponsorship out
+            says = v["rules"].visa_signals.find(texts.get(j.get("id", ""), "")).negative
+            if says:
+                refused, a.klass = True, REVIEW
+                a.questions = [q for q in a.questions if not q.startswith("the posting says nothing about visas")]
+                a.reasons = [r for r in a.reasons if not r.startswith("posting silent on visas")]
+                a.reasons.append(f"the whole posting says: \"{says[0]}\"")
         t = tier_of(a)
         if not t:
             continue
-        refused = a.posting_refuses
         items.append({
-            "tier": t, "india": j.get("country") in india,
+            "tier": t, "india": j.get("country") in india, "first_target": a.first_target, "target": a.target,
+            "coding": a.coding, "years": j.get("years_asked"),
             "id": j.get("id", ""), "company": _clean(j.get("company")), "title": _clean(j.get("title")),
             "place": _clean(j.get("country")), "location": _clean(j.get("location_raw")),
             "other_locations": extra, "class": a.klass, "level": a.level or "unstated",
@@ -188,7 +220,7 @@ def build(jobs: list[dict], hidden: set[str] | None = None, registers=None, text
     ordered = sorted((i for i in items if not i["india"]), key=_abroad_key)   # stable: rows() order breaks ties
     abroad = [i for i in ordered if i["place"] not in apart]
     separate = {m: [i for i in ordered if i["place"] == m] for m in apart}
-    india_items = [i for i in items if i["india"]]
+    india_items = sorted((i for i in items if i["india"]), key=lambda i: i["tier"] != TIER_APPLY)   # keeps rows() order
     counts = {"abroad": len(abroad), "abroad_apply": sum(i["tier"] == TIER_APPLY for i in abroad),
               "abroad_review": sum(i["tier"] != TIER_APPLY and not i["posting_refuses"] for i in abroad),
               "abroad_refused": sum(i["posting_refuses"] for i in abroad),
@@ -200,6 +232,44 @@ def build(jobs: list[dict], hidden: set[str] | None = None, registers=None, text
                            for m, x in separate.items()}}
     return {"abroad": abroad, "separate": separate, "india": india_items, "counts": counts,
             "published": len(jobs), "hidden": len(hidden or ())}
+
+
+def today_jobs(q: dict, top: int) -> dict[str, list[dict]]:
+    """The short list, titles of the target families first, then in queue order: APPLY NOW, at least a yellow fit, the
+    whole posting read, at most TODAY_MAX_YEARS years asked, not coding-heavy, no more than TODAY_PER_EMPLOYER of one
+    employer and none of `applied_employers`. A job left out here is still in apply_queue.md."""
+    applied = {role_key(c, "")[0] for c in (config.preferences().get("apply_queue") or {}).get("applied_employers") or []}
+    line = float(config.target_profile()["thresholds"]["apply_match"])
+    europe = set(config.preferences()["markets"]["europe"])
+    out = {}
+    for name, items in (("Europe", [i for i in q["abroad"] if i["place"] in europe]), ("India", q["india"])):
+        picked, employers = [], {}
+        for i in sorted(items, key=lambda i: not i["target"]):   # stable: queue order inside each
+            who = role_key(i["company"], "")[0]
+            if (i["tier"] != TIER_APPLY or i["score"] < line or i["text_cut"] or not i["text"] or who in applied
+                    or i["coding"] >= CODING_HEAVY or (i["years"] or 0) > TODAY_MAX_YEARS or employers.get(who, 0) >= TODAY_PER_EMPLOYER):
+                continue
+            employers[who] = employers.get(who, 0) + 1
+            picked.append(i)
+        out[name] = picked[:top]
+    return out
+
+
+def today_text(q: dict, head: list[str], top: int) -> str:
+    lists = today_jobs(q, top)
+    out = ["# Apply today", "", *head, GUIDE.replace('- Tailor from the job\'s "Full job description" file: it holds the whole posting, not a summary.\n', ""),
+           "Each posting is in this file, below its job's lines. Start here. " + " and ".join(f"{len(x)} jobs in {m}" for m, x in lists.items()) + ", best first, each with "
+           f"its whole posting. The longer list is {QUEUE_NAME}. A job leaves when the owner marks it applied or "
+           "skipped on the site, or when its board closes it; the next one moves up.", ""]
+    for m, x in lists.items():
+        out += [f"## {m}", ""] + [f"{n}. {i['title']} - {i['company']} ({i['location'] or i['place']}): {i['url']}"
+                                 for n, i in enumerate(x, 1)] + ["" if x else "None today.", ""]
+    for m, x in lists.items():
+        for n, i in enumerate(x, 1):
+            block = _block(n, {**i, "jd": "", "duties": []})
+            block[0] = block[0].replace("### ", f"## {m} ")
+            out += block + ["### Full posting", "", i["text"].strip(), ""]
+    return "\n".join(out)
 
 
 def _block(n: int, i: dict) -> list[str]:
@@ -296,6 +366,7 @@ def render(q: dict, today: str = "", top: int = TOP_ABROAD, sep_top: int | None 
         + _blocks(q["abroad"])))
     files[REVIEW_NAME] = _clean_text("\n".join(["# Apply queue: India review list", ""] + head + [GUIDE]
                                                + _blocks([i for i in q["india"] if i["tier"] != TIER_APPLY])))
+    files[TODAY_NAME] = _clean_text(today_text(q, head, today_top()))
     for i in with_jd:
         files[i["jd"]] = jd_text(i, today)
     return files

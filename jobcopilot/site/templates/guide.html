@@ -13,9 +13,10 @@ section a{display:inline-block;margin-right:1rem}p{overflow-wrap:anywhere}
 <a href="/workday">Browse Workday</a>
 <a href="/applied">Check progress</a>
 <a href="/guide.txt" download="Job-Copilot-guide.txt">Download AI instructions</a>
-<a href="/apply-queue/apply_queue.md">Download application queue</a>
+<a href="/apply-queue/apply_today.md">Download today's jobs</a>
+<a href="/apply-queue/apply_queue.md">Download the longer queue</a>
 </section>
-<p>To use a chat assistant, attach the instructions and the queue together. Ask it to choose today’s strongest match and explain what you need to check.</p>
+<p>To use a chat assistant, attach the instructions and today's jobs together. Ask it to choose today’s strongest match and explain what you need to check.</p>
 {% for part in instructions.split('\n\n') %}
 {% if part|length < 60 %}<h2>{{ part }}</h2>{% else %}<p>{{ part }}</p>{% endif %}
 {% endfor %}
