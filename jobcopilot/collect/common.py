@@ -12,7 +12,7 @@ import httpx
 
 from jobcopilot.models import DESCRIPTION_LIMIT
 
-USER_AGENT = "jobcopilot/4.0 (personal job search; reads public job boards only; +https://github.com/tejashendre/job-copilot-open)"
+USER_AGENT = "jobcopilot/4.0 (personal job search; reads public job boards only; +https://github.com/tejashendre/job-copilot)"
 TIMEOUT = 20.0
 
 
